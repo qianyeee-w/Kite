@@ -4,7 +4,7 @@
 
 > 给新加入的 agent：读完根目录的 `AGENTS.md` 后读这一份。它记录项目做到了哪里、我们怎么协作，以及开发中踩过的坑。每完成一个阶段或做出重要决定，都要更新这份文件。
 
-最后更新：2026-12-07（界面规格「放线」K1–K9、P1–P3 全部完成，用户真机走查通过；线 B：host B1–B3 完成，等真机验证；中继线 A 验收通过；中继 App 端 A3；中继电脑端 A2；中继服务端 A1；协议加入多 agent 和中继；抽出 packages/core；改名为 Kite；发布 v0.1.0；确定下一阶段：改名 Kite、中继、多 agent，ADR 0015–0017；rc.2 走查的问题修进 rc.3；新版界面第一批 A1–A7 和第二批 B1–B6 全部完成，第三批 C1 完成，下一项 C2（图片附件）；M3 进行中：T1–T5 完成，`v0.1.0-rc.1` 已发布；新增开发优先级建议）
+最后更新：2026-12-07（界面规格「放线」K1–K9、P1–P3 全部完成，用户真机走查通过；线 B 真机验收通过，ADR 0015–0017 这一阶段结束；线 B：host B1–B3 完成；中继线 A 验收通过；中继 App 端 A3；中继电脑端 A2；中继服务端 A1；协议加入多 agent 和中继；抽出 packages/core；改名为 Kite；发布 v0.1.0；确定下一阶段：改名 Kite、中继、多 agent，ADR 0015–0017；rc.2 走查的问题修进 rc.3；新版界面第一批 A1–A7 和第二批 B1–B6 全部完成，第三批 C1 完成，下一项 C2（图片附件）；M3 进行中：T1–T5 完成，`v0.1.0-rc.1` 已发布；新增开发优先级建议）
 
 ## 1. 进度
 
@@ -16,7 +16,7 @@
 | **M2 Android App** | **完成**（T1–T12，小米 Android 17 真机验证，电脑端用 Linux 的 `dsh web`） | `docs/plans/m2-android.md`（第 6 节验收清单）、`docs/plans/m2-device-verification.md`（真机验证结果） |
 | **M3 v1 发布** | **完成**（`v0.1.0` 已发布，清单还剩两项没勾） | `docs/plans/m3-release.md` |
 
-**当前进度（2026-12-07）**：`v0.1.0` 已发布（M3 还剩两项没勾，见下面「发布 v0.1.0」）。之后的几项都已完成：改名 Kite、中继（线 A，用户验收通过）、host（线 B，B1–B3 在 `main` 上，[`plans/host-device-verification.md`](plans/host-device-verification.md) 的结果还没填）、界面规格「放线」（K1–K9、P1–P3，在开发分支 `claude/peaceful-sagan-xvg40c` 上，还没合进 `main`，用户真机走查通过）。这些都还没有发新版本。**通知里直接审批（2026-12-07，ADR 0018）已完成，用户真机验收通过**：审批通知带「拒绝」「允许」（agent 给了时还有「以后都允许」，先确认），提问通知带「解锁后回答」；锁屏时两道解锁检查，解锁后在线、事项还在才提交，不重试不排队。方案、做法和真机验收清单在 [`plans/notification-actions.md`](plans/notification-actions.md)。**准备发 v0.2.0（2026-12-07，用户确认）**：host 和 App、插件共用版本号一起发布（ADR 0019，发布工作流多打 `kite-host-X.Y.Z.tgz`），CHANGELOG 写好 0.2.0 一节，README 补上 host 和中继，版本号改为 `0.2.0-rc.1`。下一步（每步先问用户）：开 PR 把开发分支合进 `main`，推标签 `v0.2.0-rc.1`，用户走查后发正式版。
+**当前进度（2026-12-07）**：`v0.1.0` 已发布（M3 还剩两项没勾，见下面「发布 v0.1.0」）。之后的几项都已完成：改名 Kite、中继（线 A，用户验收通过）、host（线 B，B1–B3 在 `main` 上，2026-12-01 用户按 [`plans/host-device-verification.md`](plans/host-device-verification.md) 真机验收通过）、界面规格「放线」（K1–K9、P1–P3，在开发分支 `claude/peaceful-sagan-xvg40c` 上，还没合进 `main`，用户真机走查通过）。这些都还没有发新版本。**通知里直接审批（2026-12-07，ADR 0018）已完成，用户真机验收通过**：审批通知带「拒绝」「允许」（agent 给了时还有「以后都允许」，先确认），提问通知带「解锁后回答」；锁屏时两道解锁检查，解锁后在线、事项还在才提交，不重试不排队。方案、做法和真机验收清单在 [`plans/notification-actions.md`](plans/notification-actions.md)。**准备发 v0.2.0（2026-12-07，用户确认）**：host 和 App、插件共用版本号一起发布（ADR 0019，发布工作流多打 `kite-host-X.Y.Z.tgz`），CHANGELOG 写好 0.2.0 一节，README 补上 host 和中继，版本号改为 `0.2.0-rc.1`。下一步（每步先问用户）：开 PR 把开发分支合进 `main`，推标签 `v0.2.0-rc.1`，用户走查后发正式版。
 
 创建／导入项目（[`plans/project-create-import.md`](plans/project-create-import.md)）和 Android 视觉改版（[`plans/android-visual-refresh.md`](plans/android-visual-refresh.md)）已实现，自动化检查都通过。还差的人工验证并入 M3：Windows Desktop 上创建／导入的手动流程并入 T7；视觉改版的人工走查和截图并入 T6。M3 的范围仍是自用、私有仓库、中文文档。
 
@@ -54,7 +54,9 @@
 
 **发布 v0.1.0（2026-11-29）**：用户在 rc.3 上走查完毕（Windows 官方 Desktop 场景 1–7 通过，不关闭电池优化锁屏也能收到通知，结果见 [`plans/m3-release-verification.md`](plans/m3-release-verification.md)），决定发布 `v0.1.0`。T6 只写了最小版：README 快速开始和 [`release.md`](release.md)（发版手册）；`user-guide.md` 和截图改名之后再写。发布后用户用 `v0.1.0` 覆盖安装 rc 版，配对保留。M3 清单还剩两项没勾：release 包和 debug 包同时安装（没有验证）、用户手册（改名后再写）。
 
-**线 B：host B1（2026-11-30，ADR 0017）**：方案在 [`plans/host.md`](plans/host.md)（B1 host + 通用 ACP 适配器，B2 开机自启和 Windows，B3 App）。先实测了 `agy acp`（[调研](research/antigravity-acp.md)）和「一个 agent 进程托管多个会话」（两种 agent 都可以）。用户的决定：只列 host 自己建的会话；Claude Code 的 ACP 适配器作为依赖锁定版本；思考强度 B1 就做（`protocol.md` 新增「思考强度」）。B1 完成：`host/`（说明见 `host/AGENTS.md`），`security.md` 新增「host」一节；测试和真实 agent 冒烟结果见方案第 9 节。B2（安装包、开机自启、兼容性）和 B3（App 接 host、插件补 `agents`）也已完成（方案第 13 节），等你在 Windows 和手机上按 [`plans/host-device-verification.md`](plans/host-device-verification.md) 验证。
+**线 B：host B1（2026-11-30，ADR 0017）**：方案在 [`plans/host.md`](plans/host.md)（B1 host + 通用 ACP 适配器，B2 开机自启和 Windows，B3 App）。先实测了 `agy acp`（[调研](research/antigravity-acp.md)）和「一个 agent 进程托管多个会话」（两种 agent 都可以）。用户的决定：只列 host 自己建的会话；Claude Code 的 ACP 适配器作为依赖锁定版本；思考强度 B1 就做（`protocol.md` 新增「思考强度」）。B1 完成：`host/`（说明见 `host/AGENTS.md`），`security.md` 新增「host」一节；测试和真实 agent 冒烟结果见方案第 9 节。B2（安装包、开机自启、兼容性）和 B3（App 接 host、插件补 `agents`）也已完成（方案第 13 节）。**2026-12-01 用户按 [`plans/host-device-verification.md`](plans/host-device-verification.md) 在 Windows 和手机上验收通过，线 B 结束。**
+
+**收尾（2026-12-01 开始）**：ADR 0015–0017 这一阶段的开发都已完成。收尾按顺序做：真机跑 B3 新增的「以后都允许」界面测试；修 main 上失败的 3 个界面测试；core 里状态文件损坏的报错不再写死「重启 DSH」；发布新版本（改名、中继、host 进正式版），补用户手册。之后开哪项新功能由用户从 `roadmap.md` 的候选里选（开发优先级仍是建议稿）。
 
 **下一阶段：改名 Kite、中继、多 agent（2026-11-28 确定）**：用户确认 ADR [0015](decisions/0015-rename-to-kite.md)（原仓库改名为 Kite，applicationId 改为 `io.github.qianyeeew.kite`）、[0016](decisions/0016-relay-transport.md)（自建中继，只转发密文；**现阶段只做中继，IPv6 直连和打洞只预留设计**）、[0017](decisions/0017-standalone-host-multi-agent.md)（抽出 `packages/core`，DSH 仍是插件，新增独立程序 `host/` 用通用 ACP 适配器接 Antigravity 和 Claude Code）。只自用，不开源。顺序：
 
