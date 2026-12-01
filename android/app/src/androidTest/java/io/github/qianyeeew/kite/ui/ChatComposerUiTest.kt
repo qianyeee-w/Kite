@@ -175,7 +175,7 @@ class ChatComposerUiTest {
         var back: OnBackPressedDispatcher? = null
         var view: View? = null
         val models = ModelList(models = listOf(ModelOption("test", "测试来源", "测试模型", "测试模型"), ModelOption("test", "测试来源", "m2", "第二个模型")))
-        val presets = PermissionPresetList(presets = listOf(PermissionPreset("read-only", "Read only"), PermissionPreset("auto", "Auto")))
+        val presets = PermissionPresetList(presets = listOf(PermissionPreset("read-only", "Read only"), PermissionPreset("safe", "Safe")))
         compose.setContent {
             back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             view = LocalView.current
@@ -205,13 +205,13 @@ class ChatComposerUiTest {
         compose.onNodeWithTag(KEYBOARD_PANEL_TAG).assertIsDisplayed()
         compose.onNodeWithTag("chat-model:test/测试模型").assertIsSelected()
         save("composer-models")
-        // 换成审批方式：已知的三种用中文名和说明，DSH 给的其他方式照常列出
+        // 换成审批方式：已知的用中文名和说明，DSH 给的其他方式照常列出（不要用 auto 等 host 的模式名，它们也有中文名）
         compose.onNodeWithTag("chat-preset").performClick()
         compose.onAllNodesWithTag(KEYBOARD_PANEL_TAG).assertCountEquals(1)
         compose.onNodeWithTag("chat-model:test/m2").assertDoesNotExist()
         compose.onNodeWithText(text(R.string.design_permission_read_only_hint)).assertIsDisplayed()
-        compose.onNodeWithText("Auto").assertIsDisplayed()
-        compose.onNodeWithTag("chat-preset:auto").performClick()
+        compose.onNodeWithText("Safe").assertIsDisplayed()
+        compose.onNodeWithTag("chat-preset:safe").performClick()
         compose.onNodeWithTag(KEYBOARD_PANEL_TAG).assertDoesNotExist()
         compose.onNodeWithTag("chat-input").assertTextContains("先看一下")
         // 点输入框：面板让位
@@ -224,7 +224,7 @@ class ChatComposerUiTest {
         compose.onNodeWithTag(KEYBOARD_PANEL_TAG).assertIsDisplayed()
         compose.runOnIdle { back!!.onBackPressed() }
         compose.onNodeWithTag(KEYBOARD_PANEL_TAG).assertDoesNotExist()
-        compose.runOnIdle { assertEquals(listOf("auto"), chosen) }
+        compose.runOnIdle { assertEquals(listOf("safe"), chosen) }
     }
 
     /**
@@ -373,13 +373,16 @@ class ChatComposerUiTest {
         }
         compose.onNodeWithTag("chat-input").performClick()
         compose.onNodeWithTag("chat-send").assertIsNotEnabled()
+        // 配置行在键盘弹出时藏在键盘后面（设计规格 6.10），所以这里不看它显不显示，只看按住前后位置不变
+        val optionsBefore = compose.onNodeWithTag("chat-composer-options").fetchSemanticsNode().boundsInRoot
         holdSendKey()
         compose.onNodeWithTag(USAGE_BUBBLE_TAG).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.usage_context_low)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.usage_context_amount, "40k", "131k")).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.usage_session_value, "182k", "12k")).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.usage_percent, 76)).assertIsDisplayed()
-        compose.onNodeWithTag("chat-composer-options").assertIsDisplayed()
+        assertEquals(optionsBefore, compose.onNodeWithTag("chat-composer-options").fetchSemanticsNode().boundsInRoot)
+        compose.onNodeWithTag(KEYBOARD_PANEL_TAG).assertDoesNotExist()
         compose.runOnIdle { assertEquals(1, refreshed) }
         save("composer-usage")
         compose.onNodeWithTag("chat-send").performTouchInput { up() }
@@ -423,7 +426,8 @@ class ChatComposerUiTest {
         compose.onNodeWithText(context.getString(R.string.usage_session_value, "0", "0")).assertIsDisplayed()
         compose.onNodeWithTag("chat-context-almost-full").assertDoesNotExist()
         compose.runOnIdle { state = state.copy(usage = SessionUsage(ContextUsage(110_000, 131_072), null)) }
-        compose.onNodeWithTag("chat-context-almost-full").assertIsDisplayed()
+        // 「上下文快满」在配置行里，键盘弹出时跟着藏在键盘后面，所以只看它出现了
+        compose.onNodeWithTag("chat-context-almost-full").assertExists()
         compose.onNodeWithText(text(R.string.usage_context_full)).assertIsDisplayed()
         save("composer-almost-full")
         compose.onNodeWithText(text(R.string.usage_session)).assertDoesNotExist()
