@@ -299,8 +299,9 @@ class AttentionCardUiTest {
         compose.onNodeWithText(text(R.string.attention_allow)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.attention_reject)).assertIsDisplayed()
         // 命令这一块有上限，最后几行要在里面滑下去才看得到
-        val scroll = compose.onNodeWithTag(APPROVAL_TARGET_SCROLL_TAG).fetchSemanticsNode().boundsInRoot
-        val target = compose.onNodeWithTag("approval-target").fetchSemanticsNode().boundsInRoot
+        // boundsInRoot 会被滚动区域裁剪，要比较布局尺寸
+        val scroll = compose.onNodeWithTag(APPROVAL_TARGET_SCROLL_TAG).fetchSemanticsNode().size
+        val target = compose.onNodeWithTag("approval-target").fetchSemanticsNode().size
         assertTrue(target.height > scroll.height)
         compose.onNodeWithTag(APPROVAL_TARGET_SCROLL_TAG).performTouchInput { swipeUp() }
         compose.onNodeWithText(text(R.string.attention_allow)).assertIsDisplayed()
