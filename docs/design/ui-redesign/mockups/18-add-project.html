@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>添加项目</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;600&display=swap">
+<!-- 设计规格 7.15。可以点：文件夹、面包屑、常用、输入路径、新建文件夹（试试输入 blog 或带斜杠的名称）、添加。示例数据是一台虚构电脑上的文件夹。 -->
+<style>
+:root{
+--page:#FAFAF8;--panel:#FFFFFF;--border:#E3E2DD;--fill:#F1F0EC;
+--divider:#E9E8E3;--text:#16181C;--text2:#5F646C;--accent:#16181C;
+--on-accent:#FFFFFF;--wait:#8A5200;--wait-dot:#C77700;--danger:#B3261E;
+--ground:#ECEBE6;--hl:#FFF4E0;
+--font:'IBM Plex Sans SC','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#E9E8E3;display:flex;justify-content:center;color:var(--text);font:16px/1.6 var(--font)}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:none;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--wait-dot);outline-offset:2px}
+
+.phone{width:390px;height:880px;background:var(--page);overflow:hidden;display:flex;flex-direction:column;font-size:15px;line-height:22px;position:relative}
+.sb{height:34px;flex-shrink:0;padding:0 24px;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600}
+.top{display:flex;align-items:center;gap:2px;padding:2px 12px 2px 4px;flex-shrink:0}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;flex-shrink:0}
+.ib:active{background:var(--fill)}
+.ttl{flex:1;display:flex;flex-direction:column}
+.ttl b{font-weight:500}
+.ttl span{font-size:12px;line-height:16px;color:var(--text2)}
+svg.i{stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.loc{display:flex;align-items:center;gap:4px;padding:0 8px 0 20px;flex-shrink:0}
+.crumbs{flex:1;display:flex;align-items:center;overflow-x:auto;scrollbar-width:none;white-space:nowrap;font-size:14px}
+.crumbs::-webkit-scrollbar{display:none}
+.crumbs button{height:36px;padding:0 6px;border-radius:8px;color:var(--text2);flex-shrink:0}
+.crumbs button:last-child{color:var(--text);font-weight:600}
+.crumbs .sep{color:var(--text2);opacity:.6;flex-shrink:0}
+.pathrow{margin:4px 16px 6px;display:flex;gap:8px;align-items:center}
+.pathrow input{flex:1;height:44px;border:1px solid var(--accent);border-radius:12px;background:var(--panel);color:var(--text);padding:0 12px;font:14px var(--mono)}
+.quick{display:flex;gap:6px;padding:4px 20px 10px;overflow-x:auto;scrollbar-width:none;flex-shrink:0;align-items:center}
+.quick::-webkit-scrollbar{display:none}
+.quick .lab{font-size:12.5px;color:var(--text2);flex-shrink:0;margin-right:2px}
+.quick button{height:30px;padding:0 12px;border-radius:15px;background:var(--fill);font-size:13px;flex-shrink:0}
+.quick button.on{background:var(--accent);color:var(--on-accent)}
+.body{flex:1;overflow-y:auto;padding:0 20px 12px}
+.sec{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--text2);padding:8px 0 4px;border-bottom:1px solid var(--divider)}
+.row{width:100%;display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 0;border-bottom:1px solid var(--divider);text-align:left}
+.row:active{background:var(--fill)}
+.row .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .tag{font-size:12.5px;color:var(--text2);flex-shrink:0}
+.row.hl{background:var(--hl);margin:0 -20px;padding:6px 20px;width:calc(100% + 40px)}
+.row.dim .n{color:var(--text2)}
+.foot{font-size:13px;color:var(--text2);padding:12px 0}
+.foot button{color:var(--text);text-decoration:underline;text-underline-offset:3px}
+.new{margin:10px 0 6px;background:var(--panel);border:1px solid var(--accent);border-radius:20px;padding:14px 14px 12px}
+.new label{font-size:13px;color:var(--text2);display:block;margin-bottom:6px}
+.new input{width:100%;height:44px;border:1px solid var(--border);border-radius:12px;background:var(--page);color:var(--text);padding:0 12px;font:16px var(--font)}
+.new .msg{font-size:13px;line-height:20px;margin-top:6px;color:var(--text2)}
+.new .msg.bad{color:var(--danger)}
+.new .msg button{color:var(--text);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.new .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.pill{height:40px;padding:0 16px;border-radius:20px;background:var(--fill);font-size:14px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.pill.pri{background:var(--accent);color:var(--on-accent);font-weight:600}
+.pill:disabled{opacity:.38;cursor:default}
+.bar{flex-shrink:0;padding:10px 16px 18px;border-top:1px solid var(--divider);background:var(--page);display:flex;flex-direction:column;gap:10px}
+.bar .btns{display:flex;gap:8px}
+.bar .pill.pri{flex:1;min-width:0;overflow:hidden}
+.bar .pill.pri span{overflow:hidden;text-overflow:ellipsis}
+.note{font-size:13px;line-height:20px;display:flex;gap:8px;align-items:flex-start}
+.note .dot{width:8px;height:8px;border-radius:4px;background:var(--wait-dot);margin-top:6px;flex-shrink:0}
+.note.wait{color:var(--wait)}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--on-accent) 35%,transparent);border-top-color:var(--on-accent);animation:sp .9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.empty{padding:48px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.empty b{font-size:17px;font-weight:600}
+.empty p{font-size:14px;color:var(--text2);max-width:26ch}
+/* home after success */
+.home{flex:1;display:flex;flex-direction:column;padding:0 20px}
+.home .h{height:44px;display:flex;align-items:center;font-size:17px;font-weight:600;gap:6px}
+.toast{margin-top:auto;font-size:13px;color:var(--text2);padding:0 4px 8px;display:flex;gap:6px;align-items:center}
+.comp{background:var(--panel);border:1px solid var(--accent);border-radius:22px;padding:14px 16px 10px;margin-bottom:18px}
+.comp .proj{font-size:13px;color:var(--text2);margin-bottom:8px}
+.comp .proj b{color:var(--text);font-weight:500}
+.comp .ph{color:var(--text2);min-height:44px}
+.ghost{opacity:.45}
+</style>
+</head>
+<body>
+<div class="phone" id="phone" aria-live="polite"></div>
+<script>
+
+{
+const HOME = '/home/qianye';
+const FS = {
+  '/home/qianye': ['code', 'work', 'Documents', 'Downloads', 'notes', '.config', '.cache', '.ssh'],
+  '/home/qianye/code': ['blog', 'clash-config', 'dsh-plugins', 'kite', 'scratch', '.trash'],
+  '/home/qianye/code/kite': ['android', 'docs', 'host', 'packages', 'plugin', 'relay', '.git', '.github'],
+  '/home/qianye/work': ['infra', 'report-2026'],
+  '/home/qianye/Documents': ['合同', '照片整理'],
+  '/': ['home', 'etc', 'opt', 'srv', 'tmp', 'var'],
+  '/home': ['qianye'],
+  '/srv': ['www'],
+};
+const REGISTERED = new Set(['/home/qianye/code/kite', '/home/qianye/code/blog', '/home/qianye/work/infra']);
+const QUICK = ['/home/qianye', '/home/qianye/code', '/home/qianye/work'];
+const START = '/home/qianye/code';
+
+const S = {};
+function reset(over) {
+  Object.assign(S, { path: START, back: [], hidden: false, pathEdit: false, pathText: '', pathErr: false, creating: false, name: '',
+    busy: false, note: null, hl: null, retry: null, offline: false, done: null, left: false }, over || {});
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const join = (p, n) => (p === '/' ? '' : p) + '/' + n;
+const base = p => p === HOME ? '主目录' : (p === '/' ? '/' : p.split('/').pop());
+const kids = p => (FS[p] || []).slice().sort((a, b) => a.localeCompare(b, 'zh'));
+const ICON = {
+  back: '<svg class="i" width="20" height="20" viewBox="0 0 24 24" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg>',
+  folder: '<svg class="i" width="20" height="20" viewBox="0 0 24 24" stroke-width="1.7"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>',
+  chev: '<svg class="i" width="16" height="16" viewBox="0 0 24 24" stroke-width="2" style="color:var(--text2)"><path d="M9 6l6 6-6 6"/></svg>',
+  type: '<svg class="i" width="20" height="20" viewBox="0 0 24 24" stroke-width="1.8"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg>',
+  plus: '<svg class="i" width="16" height="16" viewBox="0 0 24 24" stroke-width="2.2"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
+  check: '<svg class="i" width="14" height="14" viewBox="0 0 24 24" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+};
+
+function crumbs(p) {
+  const parts = [];
+  if (p === HOME || p.startsWith(HOME + '/')) {
+    parts.push([HOME, '主目录']);
+    let acc = HOME;
+    p.slice(HOME.length).split('/').filter(Boolean).forEach(seg => { acc += '/' + seg; parts.push([acc, seg]); });
+  } else {
+    parts.push(['/', '/']);
+    let acc = '';
+    p.split('/').filter(Boolean).forEach(seg => { acc += '/' + seg; parts.push([acc, seg]); });
+  }
+  return parts.map(([to, label], i) => (i ? '<span class="sep">›</span>' : '') + `<button data-go="${esc(to)}">${esc(label)}</button>`).join('');
+}
+
+function nameCheck(n) {
+  if (!n) return { ok: false, msg: '会建在「' + base(S.path) + '」里，建好直接加成项目。' };
+  if (/[\/\\:*?"<>|]/.test(n) || /[\x00-\x1f]/.test(n)) return { ok: false, bad: true, msg: '名称里不能有 / \\ : * ? " < > |' };
+  if (n === '.' || n === '..' || /[ .]$/.test(n)) return { ok: false, bad: true, msg: '名称不能是 . 或 ..，也不能以空格或点结尾' };
+  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i.test(n)) return { ok: false, bad: true, msg: 'Windows 不允许用这个名称' };
+  if (n.length > 128) return { ok: false, bad: true, msg: '名称最多 128 个字' };
+  if (kids(S.path).includes(n)) return { ok: false, bad: true, exists: true, msg: '「' + base(S.path) + '」里已经有 ' + n + ' 了。' };
+  return { ok: true, msg: '会建在「' + base(S.path) + '」里，建好直接加成项目。' };
+}
+
+function go(p, push = true) {
+  if (S.busy || p === S.path) return;
+  if (push) S.back.push(S.path);
+  Object.assign(S, { path: p, creating: false, name: '', note: null, hl: null, retry: null, pathEdit: false, hidden: false });
+  render();
+}
+
+function finish(path) {
+  S.busy = true; render();
+  setTimeout(() => { S.busy = false; REGISTERED.add(path); S.done = path; render(); }, 700);
+}
+
+function render() {
+  const el = document.getElementById('phone');
+  const sb = '<div class="sb"><span>22:51</span><span>5G ▮▮▮ 80</span></div>';
+  if (S.left) {
+    el.innerHTML = sb + `<div class="home"><div class="h">DESKTOP-6P76P1G</div>
+      <div class="ghost" style="font-size:13px;color:var(--text2);margin-top:8px">最近</div>
+      <div class="ghost" style="padding:12px 0;border-bottom:1px solid var(--divider)">排查代理服务器连接失败</div>
+      <div class="toast">离开了添加项目，什么都没改。</div>
+      <button class="pill" style="margin:0 auto 18px" data-act="again">回到添加项目</button></div>`;
+    return;
+  }
+  if (S.done) {
+    el.innerHTML = sb + `<div class="home"><div class="h">DESKTOP-6P76P1G</div>
+      <div class="ghost" style="font-size:13px;color:var(--text2);margin-top:8px">最近</div>
+      <div class="ghost" style="padding:12px 0;border-bottom:1px solid var(--divider)">排查代理服务器连接失败</div>
+      <div class="ghost" style="padding:12px 0;border-bottom:1px solid var(--divider)">整理发布说明</div>
+      <div class="toast">${ICON.check}已添加项目 ${esc(base(S.done))}</div>
+      <div class="comp"><div class="proj">项目 <b>${esc(base(S.done))}</b> ⌄</div><div class="ph">在 ${esc(base(S.done))} 里新建任务</div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text2)"><span>deepseek-flash ⌄ · 改文件不问 ⌄</span><span style="width:30px;height:30px;border-radius:15px;background:var(--fill);display:grid;place-items:center">↑</span></div></div>
+      <button class="pill" style="margin:0 auto 18px" data-act="again">再试一次</button></div>`;
+    return;
+  }
+  const registered = REGISTERED.has(S.path);
+  let html = sb + `<div class="top"><button class="ib" aria-label="离开" data-act="close">${ICON.back}</button>
+    <div class="ttl"><b>添加项目</b><span>DESKTOP-6P76P1G</span></div></div>`;
+  html += `<div class="loc"><div class="crumbs" id="crumbs">${crumbs(S.path)}</div>
+    <button class="ib" aria-label="输入路径" data-act="pathedit" style="color:var(--text2)">${ICON.type}</button></div>`;
+  if (S.pathEdit) {
+    html += `<form class="pathrow" id="pathform"><input id="pathinput" value="${esc(S.pathText)}" aria-label="电脑上的路径" autocomplete="off" spellcheck="false"><button class="pill pri">前往</button></form>`;
+    if (S.pathErr) html += '<div style="font-size:13px;color:var(--danger);padding:0 20px 6px">电脑上找不到这个文件夹，或者没有权限读取。</div>';
+  }
+  html += '<div class="quick"><span class="lab">常用</span>' + QUICK.map(q => `<button class="${q === S.path ? 'on' : ''}" data-go="${q}">${esc(base(q))}</button>`).join('') + '</div>';
+
+  html += '<div class="body" id="body">';
+  if (S.offline) {
+    html += `<div class="empty"><b>电脑现在连不上</b><p>DESKTOP-6P76P1G 不在线。连上以后会自动刷新这一页。</p><button class="pill" data-act="online">重试</button></div></div>`;
+    el.innerHTML = html + `<div class="bar"><div class="btns"><button class="pill" disabled>${ICON.plus}新建文件夹</button><button class="pill pri" disabled><span>添加</span></button></div></div>`;
+    return;
+  }
+  if (S.creating) {
+    const c = nameCheck(S.name);
+    html += `<form class="new" id="newform"><label for="newname">新文件夹的名称</label>
+      <input id="newname" value="${esc(S.name)}" autocomplete="off" spellcheck="false" ${S.busy ? 'disabled' : ''}>
+      <div class="msg ${c.bad ? 'bad' : ''}">${esc(c.msg)}${c.exists ? ` <button type="button" data-act="useexisting">改为添加它</button>` : ''}</div>
+      <div class="acts"><button type="button" class="pill" data-act="cancelnew" ${S.busy ? 'disabled' : ''}>取消</button>
+      <button class="pill pri" ${c.ok && !S.busy ? '' : 'disabled'}>${S.busy ? '<span class="spin"></span>正在建' : '建好并添加'}</button></div></form>`;
+  }
+  const all = kids(S.path);
+  const shown = all.filter(n => S.hidden || !n.startsWith('.'));
+  const hiddenCount = all.length - all.filter(n => !n.startsWith('.')).length;
+  html += `<div class="sec"><span>${esc(base(S.path))} 里的文件夹</span><span>${shown.length}</span></div>`;
+  if (!shown.length) html += '<div class="foot">这里没有文件夹。可以直接把这里加成项目，或者新建一个。</div>';
+  shown.forEach(n => {
+    const p = join(S.path, n);
+    const reg = REGISTERED.has(p);
+    html += `<button class="row ${S.hl === p ? 'hl' : ''} ${n.startsWith('.') ? 'dim' : ''}" data-go="${esc(p)}">${ICON.folder}<span class="n">${esc(n)}</span>${reg ? '<span class="tag">已添加</span>' : ''}${ICON.chev}</button>`;
+  });
+  if (hiddenCount) html += `<div class="foot"><button data-act="hidden">${S.hidden ? '收起隐藏文件夹' : '还有 ' + hiddenCount + ' 个隐藏文件夹'}</button></div>`;
+  html += '</div>';
+
+  // bottom bar
+  let note = '';
+  if (S.note === 'partial') note = `<div class="note wait"><span class="dot"></span><span>${esc(base(S.retry))} 已经建好，但还没加成项目。重试只会添加它，不会再建一次。</span></div>`;
+  if (S.note === 'uncertain-found') note = `<div class="note wait"><span class="dot"></span><span>没收到电脑的回复，不确定刚才建好没有。已经重新读了一遍，列表里有 ${esc(base(S.hl))}，确认是它就点添加。</span></div>`;
+  if (S.note === 'uncertain-missing') note = `<div class="note wait"><span class="dot"></span><span>没收到电脑的回复。重新读了一遍，列表里没有 kite-app，可以再建一次。</span></div>`;
+  let target = S.path, label;
+  if (S.retry) { target = S.retry; label = '重试添加 ' + base(S.retry); }
+  else if (S.hl) { target = S.hl; label = '添加 ' + base(S.hl); }
+  else label = registered ? '用这个项目' : '添加 ' + base(S.path);
+  const busy = S.busy && !S.creating;
+  html += `<div class="bar">${note}<div class="btns">
+    <button class="pill" data-act="new" ${S.creating || S.busy || S.retry ? 'disabled' : ''}>${ICON.plus}新建文件夹</button>
+    <button class="pill pri" data-act="add" data-target="${esc(target)}" ${S.creating || S.busy ? 'disabled' : ''}>${busy ? '<span class="spin"></span><span>正在添加</span>' : '<span>' + esc(label) + '</span>'}</button></div></div>`;
+  el.innerHTML = html;
+  const cr = document.getElementById('crumbs'); if (cr) cr.scrollLeft = cr.scrollWidth;
+  const ni = document.getElementById('newname');
+  if (ni && !S.busy && document.activeElement !== ni) { ni.focus({ preventScroll: true }); ni.setSelectionRange(ni.value.length, ni.value.length); }
+  const pi = document.getElementById('pathinput'); if (pi) pi.focus({ preventScroll: true });
+}
+
+const phone = document.getElementById('phone');
+phone.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.go) return go(b.dataset.go);
+  const a = b.dataset.act;
+  if (a === 'close') { if (!S.busy) { S.left = true; render(); } return; }
+  if (a === 'pathedit') { S.pathEdit = !S.pathEdit; S.pathText = S.path; S.pathErr = false; render(); }
+  if (a === 'hidden') { S.hidden = !S.hidden; render(); }
+  if (a === 'new') { S.creating = true; S.name = ''; render(); }
+  if (a === 'cancelnew') { S.creating = false; render(); }
+  if (a === 'useexisting') { const p = join(S.path, S.name); S.creating = false; go(p); }
+  if (a === 'online') { S.offline = false; render(); }
+  if (a === 'again') { reset(); render(); }
+  if (a === 'add') {
+    const t = b.dataset.target;
+    if (REGISTERED.has(t) && !S.retry) { S.done = t; render(); return; }
+    S.note = null; finish(t);
+  }
+});
+phone.addEventListener('input', e => {
+  if (e.target.id === 'newname') {
+    // 只更新提示和按钮，不重画输入框，免得打断中文输入法
+    S.name = e.target.value;
+    const c = nameCheck(S.name);
+    const msg = phone.querySelector('.new .msg');
+    msg.className = 'msg' + (c.bad ? ' bad' : '');
+    msg.innerHTML = esc(c.msg) + (c.exists ? ' <button type="button" data-act="useexisting">改为添加它</button>' : '');
+    phone.querySelector('.new .pill.pri').disabled = !c.ok;
+  }
+  if (e.target.id === 'pathinput') S.pathText = e.target.value;
+});
+phone.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'pathform') {
+    const p = S.pathText.trim().replace(/\/+$/, '') || '/';
+    const expanded = p.startsWith('~') ? HOME + p.slice(1) : p;
+    if (expanded in FS) { S.pathErr = false; go(expanded); } else { S.pathErr = true; render(); }
+  }
+  if (e.target.id === 'newform') {
+    if (!nameCheck(S.name).ok || S.busy) return;
+    const p = join(S.path, S.name);
+    S.busy = true; render();
+    setTimeout(() => {
+      FS[S.path] = (FS[S.path] || []).concat(S.name); FS[p] = [];
+      S.busy = false; S.creating = false; REGISTERED.add(p); S.done = p; render();
+    }, 800);
+  }
+});
+
+reset();
+render();
+}
+</script>
+</body>
+</html>
