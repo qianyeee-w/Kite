@@ -60,6 +60,6 @@
 
 验证（2026-12-05，云端开发机）：
 
-- Android `test lint ktlintCheck assembleDebug compileDebugAndroidTestKotlin`：见下方结果。`ProjectFlowTest` 19 项（重复点击、离开和返回时不重复写入，只重试登记，回执丢失不重发并高亮，名称不合规或重名不发送，失败的跳转不改变操作目标，旧插件、撤销、指纹错误整页拦住），`ProjectPathsTest` 8 项（面包屑、Windows 路径、名称规则的反向用例）。
+- Android `test lint ktlintCheck assembleDebug compileDebugAndroidTestKotlin`：全部通过，JVM 单元测试 435 项、0 失败。`ProjectFlowTest` 19 项（重复点击、离开和返回时不重复写入，只重试登记，回执丢失不重发并高亮，名称不合规或重名不发送，失败的跳转不改变操作目标，旧插件、撤销、指纹错误整页拦住），`ProjectPathsTest` 8 项（面包屑、Windows 路径、名称规则的反向用例）。
 - `AddProjectUiTest`（11 项）和 `HomeLayoutUiTest` 的两项改动在 `androidTest`，需要真机，**这次没有跑**。
 - 真机上用 Windows 和 Linux 电脑各走一遍创建和添加，**还没做**。
