@@ -14,13 +14,13 @@
 - `plugin/src/dsh/facade.js`：目录异常转换、通过公开 `workspace/create` 登记工作区，精简响应。
 - `plugin/src/server/routes.js`：三个必须认证的白名单操作。
 - Android `data/api/`：目录和登记的数据结构、接口与错误码。
-- Android `ui/sessions/ProjectFlow.kt`、`ProjectPicker.kt`：在新建会话中进入目录选择，创建／导入后明确点击「开始会话」。进程存活时跨界面重建保留操作状态。
+- Android `ui/sessions/ProjectFlow.kt`、`ProjectPaths.kt`、`AddProjectScreen.kt`：首页「⋯」→「添加项目」页（2026-12-05 起，见下方「交互改版」）。进程存活时跨界面重建保留操作状态。
 
 ## 恢复规则
 
 - 名称冲突时不覆盖，不自动导入。
 - 创建成功、登记失败：保留目录，按钮只重试登记。
-- 创建回执丢失或返回结果不可确认：停止重复创建，刷新后由用户选择已有目录导入。
+- 创建回执丢失或返回结果不可确认：停止重复创建，只读地重读父目录；出现同名目录时高亮，由用户确认后登记。
 - 导入／登记按实际路径重试，由官方接口复用工作区。
 - 切换页面或 App 进程退出后，仍可浏览目录并重新导入，不在后台自动补写操作。
 
@@ -48,3 +48,18 @@
 首页工作区分组、项目选择和新建会话入口已与视觉改版合并；保留创建成功后显式点击「开始会话」以及失败恢复规则。整体验证结果见 [`android-visual-refresh.md`](android-visual-refresh.md)。
 
 未实际执行的项目不视为通过。
+
+## 交互改版（2026-12-05）
+
+用户反馈原来的流程「非常不易用」：先要选创建还是导入；要导入的目录得先点进去再按「导入当前目录」，看不出加的是哪个；顶上一个路径框加四个小按钮；每次从主目录找起；成功后还停在「工作区已准备好」，要再点一次。看过可点的原型后确认改成一个「添加项目」页，规则见设计规格 7.15，样稿 `docs/design/ui-redesign/mockups/18-add-project.html`。
+
+- 只改 App。三个接口和上面的恢复规则不变，不需要升级电脑端。protocol.md 里「成功后由用户点击『开始会话』」改为回到首页、在新任务里选上这个项目。
+- `ProjectFlow` 去掉创建／导入两种模式，改为：从已有项目最常在的文件夹开始（读不出来时退回主目录）；记住走过的文件夹，系统返回手势一层层退回；新建文件夹的编辑区；主按钮的目标（当前文件夹、建好未登记的那个、回执丢失后重读时找到的同名目录）。
+- 新文件夹名称在 App 里先按电脑端 `validateDirectoryName` 的规则检查（`ProjectPaths.kt` 的 `folderNameProblem`），再比对当前列表里的重名（Windows 不分大小写）。电脑端仍然会再检查一次。
+- 面包屑、上一层、「常用」都由 App 按电脑返回的路径拼出来（Linux 和 Windows 盘符路径），拼出来的路径照常交给电脑检查。
+
+验证（2026-12-05，云端开发机）：
+
+- Android `test lint ktlintCheck assembleDebug compileDebugAndroidTestKotlin`：见下方结果。`ProjectFlowTest` 19 项（重复点击、离开和返回时不重复写入，只重试登记，回执丢失不重发并高亮，名称不合规或重名不发送，失败的跳转不改变操作目标，旧插件、撤销、指纹错误整页拦住），`ProjectPathsTest` 8 项（面包屑、Windows 路径、名称规则的反向用例）。
+- `AddProjectUiTest`（11 项）和 `HomeLayoutUiTest` 的两项改动在 `androidTest`，需要真机，**这次没有跑**。
+- 真机上用 Windows 和 Linux 电脑各走一遍创建和添加，**还没做**。

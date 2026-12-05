@@ -78,7 +78,7 @@ android/app/src/main/java/io/github/qianyeeew/kite/
 
 ## 约定
 
-创建／导入项目在 `ui/sessions/ProjectFlow.kt`（状态与恢复）和 `ProjectPicker.kt`（目录选择界面）。目录路径由电脑返回，手机不自行拼接 Windows／Linux 路径。创建回执不明时禁止自动重发；已知目录已创建时只重试登记。协议与验收见 `docs/plans/project-create-import.md`。
+添加项目（设计规格 7.15）在 `ui/sessions/ProjectFlow.kt`（状态与恢复）、`ProjectPaths.kt`（路径和名称规则）和 `AddProjectScreen.kt`（页面）。面包屑、上一层、「常用」和 `~` 由手机按电脑返回的路径拼出来（Linux 和 Windows 盘符路径），**只用于浏览**，电脑照常检查；新建和登记只用电脑返回的路径（当前文件夹、列表里的一项、创建接口返回的路径），新文件夹名称作为单独的字段交给电脑。创建回执不明时禁止自动重发；已知目录已创建时只重试登记。协议与验收见 `docs/plans/project-create-import.md`。
 
 - **证书校验只能写在一个地方**（`data/net/`），所有网络请求都必须经过它。不允许出现第二个绕过校验的 OkHttpClient；每台主机的客户端都由 `data/net/` 中的工厂创建。HostnameVerifier 的写法见 `docs/security.md`「App 端的证书校验」。
 - 指纹校验必须有单元测试，至少覆盖：指纹正确时通过、指纹错误时拒绝、没有证书时拒绝，以及 TrustManager 和 HostnameVerifier 各自单独都能拦住错误的指纹。

@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
@@ -168,13 +169,23 @@ class SessionListViewModel(
     /** 这台电脑上各会话的草稿。 */
     drafts: Flow<Map<String, String>> = flowOf(emptyMap()),
 ) : ViewModel() {
-    val projects = ProjectFlow(viewModelScope, projectBackend)
-
     /** 卡片里直接处理审批和提问，和会话页同一套提交逻辑（设计规格 7.1）。 */
     val attention = AttentionHandler(viewModelScope, responder, resolvedEvents)
 
     /** 已登记的项目（显示项目名）。页面可见时刷新。 */
     val catalog = WorkspaceCatalog(viewModelScope, creator::workspaces)
+
+    /** 添加项目（设计规格 7.15）。第一次打开时从已有项目最常在的文件夹开始。 */
+    val projects = ProjectFlow(viewModelScope, projectBackend) { catalog.state.value.workspaces }
+
+    private val mutableProjectAdded = MutableStateFlow<Workspace?>(null)
+
+    /** 刚加好的项目：首页底部提示一次「已添加项目」。 */
+    val projectAdded = mutableProjectAdded.asStateFlow()
+
+    fun projectAddedShown() {
+        mutableProjectAdded.value = null
+    }
 
     /** 「⋯」菜单里换了分组方式。 */
     fun chooseGrouping(grouping: HomeGrouping) {
@@ -248,13 +259,14 @@ class SessionListViewModel(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     /**
-     * 项目创建或导入好了：在新任务里选上它（新建会话等用户写好任务再开始，不再立即创建）。
+     * 项目加好了：在新任务里选上它（新建会话等用户写好任务再开始），提示一次，
      * 刷新项目目录，让新项目出现在列表里。
      */
     fun useProject(workspace: Workspace) {
-        if (projects.state.value?.workspace != workspace) return
+        if (projects.state.value?.added != workspace) return
         projects.dismiss()
         newTask.chooseProject(ProjectPick.Existing(workspace))
+        mutableProjectAdded.value = workspace
         catalog.refresh()
     }
 

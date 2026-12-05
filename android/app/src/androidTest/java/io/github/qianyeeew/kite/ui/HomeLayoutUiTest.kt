@@ -61,7 +61,6 @@ import io.github.qianyeeew.kite.ui.sessions.CreateError
 import io.github.qianyeeew.kite.ui.sessions.HomeGrouping
 import io.github.qianyeeew.kite.ui.sessions.NewTaskActions
 import io.github.qianyeeew.kite.ui.sessions.NewTaskState
-import io.github.qianyeeew.kite.ui.sessions.ProjectMode
 import io.github.qianyeeew.kite.ui.sessions.ProjectPick
 import io.github.qianyeeew.kite.ui.sessions.ReconnectLine
 import io.github.qianyeeew.kite.ui.sessions.SessionListContent
@@ -490,15 +489,21 @@ class HomeLayoutUiTest {
         compose.runOnIdle { assertEquals(listOf<ProjectPick>(ProjectPick.Existing(workspaces[0])), started) }
     }
 
-    /** 「⋯」里的新建项目和导入已有项目进入现有的创建／导入流程。 */
-    @Test fun moreMenuOffersCreateAndImport() {
-        val modes = mutableListOf<ProjectMode>()
-        render(onProject = { modes += it })
+    /** 「⋯」里只有一项「添加项目」（设计规格 7.15），原来分开的创建、导入不再出现。 */
+    @Test fun moreMenuOffersASingleAddProject() {
+        var opened = 0
+        render(onAddProject = { opened++ })
         compose.onNodeWithTag("home-more").performClick()
-        compose.onNodeWithTag("home-project-import").performClick()
-        compose.onNodeWithTag("home-more").performClick()
-        compose.onNodeWithTag("home-project-create").performClick()
-        compose.runOnIdle { assertEquals(listOf(ProjectMode.IMPORT, ProjectMode.CREATE), modes) }
+        compose.onNodeWithTag("home-project-create").assertDoesNotExist()
+        compose.onNodeWithTag("home-project-import").assertDoesNotExist()
+        compose.onNodeWithTag("home-add-project").assertTextEquals(text(R.string.project_add)).performClick()
+        compose.runOnIdle { assertEquals(1, opened) }
+    }
+
+    /** 加好项目回到首页：底部提示一次「已添加项目」。 */
+    @Test fun addedProjectIsAnnouncedOnce() {
+        render(projectAdded = workspaces[1])
+        compose.onNodeWithText(context.getString(R.string.project_added_notice, "工具脚本")).assertIsDisplayed()
     }
 
     /** 会话没能创建：留在首页，提示原因，写的字还在。 */
@@ -529,7 +534,9 @@ class HomeLayoutUiTest {
         newTask: () -> NewTaskState = { NewTaskState() },
         newTaskProject: () -> ProjectPick = { ProjectPick.Existing(workspaces[0]) },
         newTaskActions: NewTaskActions = NewTaskActions(),
-        onProject: (ProjectMode) -> Unit = {},
+        onAddProject: () -> Unit = {},
+        projectAdded: Workspace? = null,
+        onProjectAddedShown: () -> Unit = {},
         onHostDetail: (String) -> Unit = {},
         onSettings: () -> Unit = {},
         hosts: List<HostRow> =
@@ -570,7 +577,6 @@ class HomeLayoutUiTest {
                     newTask = newTask(),
                     defaultProject = newTaskProject(),
                     newTaskActions = newTaskActions,
-                    onProject = onProject,
                     navigation =
                         SessionListNavigation(
                             onBack = null,
@@ -584,11 +590,14 @@ class HomeLayoutUiTest {
                             hosts = hosts,
                             onSwitchHost = onSwitch,
                             onOpenHostDetail = onHostDetail,
+                            onAddProject = onAddProject,
                         ),
                     attentionActions = actions,
                     onGrouping = onGrouping,
                     onToggleUnread = onToggleUnread,
                     onDismissReconnect = onDismissReconnect,
+                    projectAdded = projectAdded,
+                    onProjectAddedShown = onProjectAddedShown,
                 )
             }
         }

@@ -71,6 +71,7 @@ import io.github.qianyeeew.kite.R
 import io.github.qianyeeew.kite.data.api.ApprovalDecision
 import io.github.qianyeeew.kite.data.api.Attention
 import io.github.qianyeeew.kite.data.api.SessionSummary
+import io.github.qianyeeew.kite.data.api.Workspace
 import io.github.qianyeeew.kite.data.live.LinkStatus
 import io.github.qianyeeew.kite.ui.CodeTextStyles
 import io.github.qianyeeew.kite.ui.DesignTheme
@@ -130,6 +131,8 @@ class SessionListNavigation(
     val onOpenHostDetail: (hostId: String) -> Unit = {},
     /** 新任务已经开始（会话已创建）：把没完成的步骤交给会话页，然后进入会话。 */
     val onTaskStarted: (StartedTask) -> Unit = { onOpenSession(it.sessionId) },
+    /** 「⋯」里的「添加项目」（设计规格 7.15）。 */
+    val onAddProject: () -> Unit = {},
 )
 
 @Composable
@@ -140,7 +143,7 @@ fun SessionListScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val newTask by viewModel.newTask.state.collectAsStateWithLifecycle()
     val defaultProject by viewModel.defaultProject.collectAsStateWithLifecycle()
-    val project by viewModel.projects.state.collectAsStateWithLifecycle()
+    val projectAdded by viewModel.projectAdded.collectAsStateWithLifecycle()
     val attentionNotice by viewModel.attention.notice.collectAsStateWithLifecycle()
     val preparer = LocalImagePreparer.current
     // 项目名来自电脑上登记的项目：页面可见并且在线时刷新一次
@@ -183,25 +186,15 @@ fun SessionListScreen(
                 onRemoveImage = viewModel.newTask::removeImage,
                 onImagesUnavailable = viewModel.newTask::explainImages,
             ),
-        onProject = viewModel.projects::open,
         attentionActions = AttentionCardActions.of(viewModel.attention),
         onGrouping = viewModel::chooseGrouping,
         onToggleUnread = viewModel::toggleUnreadOnly,
         onDismissReconnect = viewModel::dismissReconnect,
         attentionNotice = attentionNotice,
         onDismissAttentionNotice = viewModel.attention::dismissNotice,
+        projectAdded = projectAdded,
+        onProjectAddedShown = viewModel::projectAddedShown,
     )
-    project?.let { selection ->
-        ProjectPickerDialog(
-            state = selection,
-            hostName = current.hostName,
-            onBrowse = viewModel.projects::browse,
-            onName = viewModel.projects::name,
-            onSubmit = viewModel.projects::submit,
-            onDismiss = viewModel.projects::dismiss,
-            onStartSession = { selection.workspace?.let(viewModel::useProject) },
-        )
-    }
 }
 
 /**
@@ -216,13 +209,15 @@ fun SessionListContent(
     newTask: NewTaskState = NewTaskState(),
     defaultProject: ProjectPick = ProjectPick.None,
     newTaskActions: NewTaskActions = NewTaskActions(),
-    onProject: (ProjectMode) -> Unit = {},
     attentionActions: AttentionCardActions = AttentionCardActions(),
     onGrouping: (HomeGrouping) -> Unit = {},
     onToggleUnread: () -> Unit = {},
     onDismissReconnect: () -> Unit = {},
     attentionNotice: Resolution? = null,
     onDismissAttentionNotice: () -> Unit = {},
+    /** 刚加好的项目：底部提示一次「已添加项目」（设计规格 7.15）。 */
+    projectAdded: Workspace? = null,
+    onProjectAddedShown: () -> Unit = {},
 ) {
     var choosingRepair by remember { mutableStateOf(false) }
     // 电脑列表（设计规格 6.10）
@@ -269,6 +264,13 @@ fun SessionListContent(
             onDismissAttentionNotice()
         }
     }
+    val addedText = projectAdded?.let { stringResource(R.string.project_added_notice, it.title) }
+    LaunchedEffect(projectAdded) {
+        if (addedText != null) {
+            snackbar.showSnackbar(addedText)
+            onProjectAddedShown()
+        }
+    }
     Scaffold(
         topBar = {
             HomeTopBar(
@@ -277,7 +279,7 @@ fun SessionListContent(
                 open = panel == HomePanel.HOSTS,
                 onToggle = { panel = if (panel == HomePanel.HOSTS) null else HomePanel.HOSTS },
             ) {
-                HomeMoreMenu(state.grouping, onGrouping, onProject, navigation.onOpenSettings)
+                HomeMoreMenu(state.grouping, onGrouping, navigation.onAddProject, navigation.onOpenSettings)
             }
         },
         bottomBar = {
@@ -525,13 +527,13 @@ private fun HomeTopBar(
 }
 
 /**
- * 顶栏右边的「⋯」：分组方式（项目、日期、状态），新建项目、导入已有项目，电脑与设置。
+ * 顶栏右边的「⋯」：分组方式（项目、日期、状态），添加项目，电脑与设置。
  */
 @Composable
 private fun HomeMoreMenu(
     grouping: HomeGrouping,
     onGrouping: (HomeGrouping) -> Unit,
-    onProject: (ProjectMode) -> Unit,
+    onAddProject: () -> Unit,
     onSettings: () -> Unit,
 ) {
     val colors = DesignTheme.colors
@@ -584,11 +586,8 @@ private fun HomeMoreMenu(
                 ) { close { onGrouping(option) } }
             }
             DesignDivider(Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
-            MenuRow(stringResource(R.string.project_create), R.drawable.ic_dsh_folder, tag = "home-project-create") {
-                close { onProject(ProjectMode.CREATE) }
-            }
-            MenuRow(stringResource(R.string.project_import), R.drawable.ic_dsh_folder, tag = "home-project-import") {
-                close { onProject(ProjectMode.IMPORT) }
+            MenuRow(stringResource(R.string.project_add), R.drawable.ic_dsh_folder, tag = "home-add-project") {
+                close(onAddProject)
             }
             MenuRow(
                 stringResource(R.string.computers_and_settings),
