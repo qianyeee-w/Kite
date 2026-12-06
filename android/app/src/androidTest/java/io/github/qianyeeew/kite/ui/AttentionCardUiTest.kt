@@ -168,6 +168,10 @@ class AttentionCardUiTest {
                 )
             }
         }
+        // 多个问题时每题前面写第几题，问题的小标题照旧
+        compose.onNodeWithTag("question-position-q1", useUnmergedTree = true).assertTextEquals("1 / 2")
+        compose.onNodeWithTag("question-position-q2", useUnmergedTree = true).assertTextEquals("2 / 2")
+        compose.onNodeWithText("选择").assertExists()
         compose.onNodeWithText("方案A").performClick()
         compose.onNodeWithText("方案B").performClick()
         compose.onNodeWithText("甲").performClick()
@@ -269,6 +273,8 @@ class AttentionCardUiTest {
                 )
             }
         }
+        // 只有一个问题时不写第几题
+        compose.onNodeWithTag("question-position-q1", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithText("通知").performClick()
         assertEquals(1, toggled)
         assertEquals(emptyList<String>(), handlerAnswers)

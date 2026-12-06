@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -44,15 +45,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.qianyeeew.kite.R
 import io.github.qianyeeew.kite.ui.DesignTheme
 
 // ---------------------------------------------------------------------------
-// 原地展开的选择（设计规格 6.10）：选项插在触发它的那一行旁边，把别的内容推开，不盖在任何东西上面。
+// 原地展开的选择（设计规格 6.10；行的样子按放线规格第 10 节，和「放进哪个项目」一样）：
+// 选项插在触发它的那一行旁边，把别的内容推开，不盖在任何东西上面。
 // 不另开窗口，所以输入框的焦点和键盘都保持原样。全应用不用浮在上面的菜单，也不用居中的选择对话框。
 // ---------------------------------------------------------------------------
 
@@ -62,8 +64,8 @@ private const val EXPAND_MILLIS = 180
 /** 只有名字的选项行高 48。 */
 private val ChoiceRowHeight = 48.dp
 
-/** 带说明的行：上下各 9，名字一行 22、间隔 2、说明一行 18。 */
-private val ChoiceRowWithSubtitleHeight = 60.dp
+/** 带说明的行：上下各 6，名字一行 21、间隔 2、说明一行 18，至少 54（和「放进哪个项目」的项目行一样）。 */
+private val ChoiceRowWithSubtitleHeight = 54.dp
 
 /** 最多同时显示 5 行，超出时在选项区里上下滚动。 */
 private const val MAX_VISIBLE_ROWS = 5
@@ -130,10 +132,11 @@ fun InlinePanel(
 }
 
 /**
- * 选项行（设计规格 6.10）。只有名字的行高 48；带 [subtitle] 的行名字 15 号、说明 12.5 号灰字，上下各 9。
- * 当前选中的一项名字用字重 500，最右边一个勾，不用单选圆圈。名字放不下时折行，不截断。
+ * 选项行，和「放进哪个项目」的项目行同一种样子（设计规格第 10 节）：名字 15/21，下面一行 12.5 号灰字说明；
+ * 只有名字的行高 48，带 [subtitle] 的至少 54。当前选中的一项名字用字重 600，最右边一个墨色的勾，不用单选圆圈。
+ * 名字放不下时折行，不截断。同一组里的行之间不加线，换一组或换成操作时由调用方加细线。
  * [trailing] 是右边的灰色小字（状态、数量），颜色可以用 [trailingColor] 换掉。
- * [muted] 的名字用次要文字色（例如「不指定项目」）。
+ * [muted] 的名字用次要文字色（例如「不指定项目」）。[choice] 为 false 的是操作（例如「电脑与设置」），不是一个选项。
  */
 @Composable
 fun ChoiceRow(
@@ -149,6 +152,7 @@ fun ChoiceRow(
     leadingTint: Color = Color.Unspecified,
     trailingIcon: Int? = null,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp),
+    choice: Boolean = true,
 ) {
     val colors = DesignTheme.colors
     val hasSubtitle = !subtitle.isNullOrBlank()
@@ -156,27 +160,30 @@ fun ChoiceRow(
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = ChoiceRowHeight)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { this.selected = selected }
-            .padding(contentPadding)
-            .padding(vertical = if (hasSubtitle) 9.dp else 6.dp),
+            .heightIn(min = if (hasSubtitle) ChoiceRowWithSubtitleHeight else ChoiceRowHeight)
+            .then(
+                if (choice) {
+                    Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                } else {
+                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                },
+            ).padding(contentPadding)
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (leadingIcon !=
-            null
-        ) {
+        if (leadingIcon != null) {
             Icon(painterResource(leadingIcon), null, Modifier.size(18.dp), tint = leadingTint.takeOrElse { colors.text })
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 21.sp),
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (muted) colors.textSecondary else colors.text,
             )
             if (hasSubtitle) {
-                Text(subtitle, style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
+                Text(subtitle, style = MaterialTheme.typography.labelMedium.copy(lineHeight = 18.sp), color = colors.textSecondary)
             }
         }
         if (trailing != null) {

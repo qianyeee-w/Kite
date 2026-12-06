@@ -604,16 +604,20 @@ private fun QuestionContent(
     val colors = DesignTheme.colors
     val direct = set.questions.size == 1 && !set.questions.single().multiSelect
     TicketHeader(stringResource(R.string.attention_decide), modifier = Modifier.padding(horizontal = 4.dp))
-    set.questions.forEach { question ->
+    val count = set.questions.size
+    set.questions.forEachIndexed { index, question ->
         QuestionBlock(
             attention,
             question,
             ui.drafts[question.id] ?: QuestionDraft(),
             ui.problems[question.id],
             direct = direct,
-            withCustom = set.questions.size > 1,
+            withCustom = count > 1,
             enabled = !ui.submitting,
             actions = actions,
+            // 多个问题时每题前面写第几题，题和题之间多空一点（票据里不加分隔线）
+            position = if (count > 1) index + 1 to count else null,
+            modifier = Modifier.padding(top = if (index > 0) 10.dp else 0.dp),
         )
     }
     StatusLine(ui, onRetry = if (direct) ({ actions.onSubmit(attention) }) else null)
@@ -654,16 +658,25 @@ private fun QuestionBlock(
     withCustom: Boolean,
     enabled: Boolean,
     actions: AttentionCardActions,
+    position: Pair<Int, Int>?,
+    modifier: Modifier = Modifier,
 ) {
     val colors = DesignTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        question.header?.takeIf { it.isNotBlank() && withCustom }?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.onKiteSecondary,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val header = question.header?.takeIf { it.isNotBlank() && withCustom }
+        if (position != null || header != null) {
+            Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                position?.let { (number, count) ->
+                    Text(
+                        stringResource(R.string.attention_question_position, number, count),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onKite,
+                        modifier = Modifier.testTag("question-position-${question.id}"),
+                    )
+                }
+                header?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = colors.onKiteSecondary) }
+            }
         }
         Text(
             question.question,
@@ -673,12 +686,15 @@ private fun QuestionBlock(
         )
         question.options.forEach { option ->
             val checked = option.label in draft.selected
+            val well = RoundedCornerShape(16.dp)
             Row(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 60.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(TICKET_WELL)
+                    .clip(well)
+                    // 选上的那项：白底、墨色描边（和「用已有的文件夹」里选中的行一样）
+                    .background(if (checked && !direct) Color.White else TICKET_WELL)
+                    .let { if (checked && !direct) it.border(1.5.dp, colors.onKite, well) else it }
                     .let {
                         when {
                             direct ->

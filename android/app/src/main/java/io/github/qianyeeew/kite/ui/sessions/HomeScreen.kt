@@ -635,6 +635,7 @@ private fun HostPanel(
             },
             Modifier.testTag("home-computers-settings"),
             trailingIcon = R.drawable.ic_dsh_chevron_right,
+            choice = false,
         )
     }
 }

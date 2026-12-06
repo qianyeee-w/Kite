@@ -16,8 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.qianyeeew.kite.R
 import io.github.qianyeeew.kite.ui.DesignTheme
 import io.github.qianyeeew.kite.ui.common.BlockButton
@@ -84,7 +87,7 @@ private fun ActionRow(
     ) {
         Text(
             text,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal),
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 21.sp),
             color = if (enabled) colors.text else colors.textSecondary,
             modifier = Modifier.weight(1f),
         )
@@ -114,19 +117,35 @@ fun ForkConfirmPanel(
             .testTag("fork-confirm"),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(stringResource(R.string.fork_title), style = MaterialTheme.typography.titleMedium, color = colors.text)
-        Text(stringResource(R.string.fork_body), style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
-        Text(stringResource(R.string.fork_files), style = MaterialTheme.typography.bodySmall, color = colors.text)
+        Text(
+            stringResource(R.string.fork_title),
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, lineHeight = 24.sp),
+            fontWeight = FontWeight.SemiBold,
+            color = colors.text,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            stringResource(R.string.fork_body),
+            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
+            color = colors.textSecondary,
+        )
+        Text(stringResource(R.string.fork_files), style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp), color = colors.text)
         if (failed) {
             Text(
                 stringResource(R.string.fork_failed),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
                 color = colors.danger,
                 modifier = Modifier.testTag("fork-failed"),
             )
         }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BlockButton(stringResource(R.string.action_cancel), onCancel, Modifier.weight(1f).testTag("fork-cancel"), enabled = !running)
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            BlockButton(
+                stringResource(R.string.action_cancel),
+                onCancel,
+                Modifier.weight(1f).testTag("fork-cancel"),
+                enabled = !running,
+                tall = true,
+            )
             BlockButton(
                 stringResource(
                     when {
@@ -139,6 +158,7 @@ fun ForkConfirmPanel(
                 Modifier.weight(1f).testTag("fork-confirm-button"),
                 primary = true,
                 enabled = !running,
+                tall = true,
             )
         }
     }
