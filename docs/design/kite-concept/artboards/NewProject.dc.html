@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Kite 新建项目</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2448D8}a:hover{color:#16309E}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #2448D8;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F2F4F7;color:#161B2E;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;position:relative;overflow:hidden;display:flex;flex-direction:column">
+  <div style="height:36px;flex-shrink:0"></div>
+  <header style="height:58px;flex-shrink:0;display:flex;align-items:center;gap:2px;padding:0 16px 0 4px">
+    <a href="NewTask.dc.html" aria-label="返回新任务，草稿保留" style="width:44px;height:44px;display:grid;place-items:center;color:#161B2E">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <div style="flex:1;min-width:0">
+      <div style="font-size:16px;line-height:22px;font-weight:600">新建项目</div>
+      <div style="font-size:12.5px;line-height:17px;color:#565D72">建在书房台式机上</div>
+    </div>
+  </header>
+
+  <nav aria-label="建在哪个文件夹里" style="display:flex;align-items:center;gap:2px;padding:0 14px 6px;flex-shrink:0;font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:14px">
+    <button type="button" style="height:40px;padding:0 8px;border:0;border-radius:10px;background:transparent;color:#2448D8;font-family:inherit;font-size:inherit">~</button>
+    <span aria-hidden="true" style="color:#8B93A6">/</span>
+    <span aria-current="location" style="padding:0 8px;font-weight:600">code</span>
+    <span aria-hidden="true" style="color:#8B93A6">/</span>
+  </nav>
+
+  <main style="flex:1;overflow:hidden;padding:4px 16px 0;display:flex;flex-direction:column;gap:18px">
+    <div style="background:#FFFFFF;border-radius:18px;box-shadow:0 0 0 1.5px #161B2E;padding:14px 16px 14px">
+      <label for="pname" style="display:block;font-size:12.5px;line-height:18px;color:#565D72">新文件夹的名字</label>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#161B2E" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M12 10.5v5M9.5 13h5"></path></svg>
+        <input id="pname" value="kite-docs" style="flex:1;min-width:0;height:40px;border:0;padding:0;background:transparent;font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:18px;color:#161B2E;caret-color:#2E5BFF">
+      </div>
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid #EDEFF3;font-size:13px;line-height:20px;color:#3A4056">会建在 <span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12.5px;color:#161B2E">~/code/kite-docs</span>，建好后就是这个任务的项目。</div>
+    </div>
+
+    <section aria-labelledby="exist">
+      <h2 id="exist" style="margin:0 4px 4px;font-size:13px;line-height:20px;font-weight:600;color:#565D72">code 里已经有的</h2>
+      <ul style="list-style:none;margin:0;padding:0">
+        <sc-for list="{{ dirs }}" as="d" hint-placeholder-count="5">
+          <li style="display:flex;align-items:center;gap:12px;min-height:44px;padding:0 4px;border-bottom:1px solid #E1E5EB;color:#3A4056">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8B93A6" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+            <span style="flex:1;font-size:14px">{{ d.name }}</span>
+            <span style="font-size:12.5px;color:#565D72">{{ d.note }}</span>
+          </li>
+        </sc-for>
+      </ul>
+    </section>
+  </main>
+
+  <div style="flex-shrink:0;padding:12px 16px 22px;display:flex;gap:10px">
+    <a href="Folders.dc.html" style="flex:1;height:52px;border-radius:26px;border:1.5px solid #161B2E;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#161B2E;font-size:15px;font-weight:600;text-decoration:none">换个位置</a>
+    <a href="NewTask.dc.html" style="flex:1.4;height:52px;border-radius:26px;background:#161B2E;display:flex;align-items:center;justify-content:center;color:#FFFFFF;font-size:15px;font-weight:600;text-decoration:none">新建并用它</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      dirs: [
+        { name: 'dsh-notes', note: '已是项目' },
+        { name: 'kite', note: '已是项目' },
+        { name: 'notes-app', note: '' },
+        { name: 'playground', note: '' },
+        { name: 'scripts', note: '' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

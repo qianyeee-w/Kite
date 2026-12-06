@@ -43,19 +43,18 @@ button:focus-visible,a:focus-visible{outline:2px solid #8FA8FF;outline-offset:2p
       <sc-for list="{{ running }}" as="r" hint-placeholder-count="3">
         <a href="Session.dc.html" style="display:flex;flex-direction:column;gap:9px;padding:14px 2px;border-bottom:1px solid #262C3B;text-decoration:none;color:#E9ECF3">
           <div style="display:flex;align-items:center;gap:10px">
-            <span style="width:22px;height:22px;flex-shrink:0;border-radius:7px;background:#E9ECF3;color:#10131C;display:grid;place-items:center;font-weight:700;font-size:11.5px">{{ r.agent }}</span>
-            <span style="flex:1;min-width:0;font-size:15px;line-height:21px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.title }}</span>
+                        <span style="flex:1;min-width:0;font-size:15px;line-height:21px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.title }}</span>
             <span style="font-size:12.5px;color:#A3AABB;font-variant-numeric:tabular-nums">{{ r.time }}</span>
           </div>
-          <div style="display:flex;align-items:center;gap:10px;padding-left:32px;min-width:0">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0">
             <span aria-hidden="true" style="display:flex;align-items:flex-end;gap:2px;height:17px;padding:0 2px;border-bottom:1px solid #3A4152;flex-shrink:0">
               <sc-for list="{{ r.bars }}" as="b" hint-placeholder-count="12"><i style="display:block;width:3px;height:{{ b.h }}px;background:{{ b.c }};border-radius:1px 1px 0 0"></i></sc-for>
               <i class="kpulse" style="display:block;width:7px;height:7px;border-radius:50%;background:#7D9BFF;margin:0 0 -4px 3px"></i>
             </span>
-            <span style="min-width:0;font-size:12.5px;line-height:18px;color:#A3AABB;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.verb }} <span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;color:#D3D8E3">{{ r.obj }}</span></span>
+            <span style="min-width:0;font-size:12.5px;line-height:18px;color:#A3AABB;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="color:#E9ECF3;font-weight:600">{{ r.agent }}</span> {{ r.verb }} <span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;color:#D3D8E3">{{ r.obj }}</span></span>
           </div>
           <sc-if value="{{ r.hasPlan }}" hint-placeholder-val="{{ false }}">
-            <div style="padding-left:32px;font-size:12.5px;line-height:18px;color:#A3AABB">计划第 3 步，共 5 步：补 relay-e2e 用例</div>
+            <div style="font-size:12.5px;line-height:18px;color:#A3AABB">计划第 3 步，共 5 步：补 relay-e2e 用例</div>
           </sc-if>
         </a>
       </sc-for>
@@ -68,14 +67,14 @@ button:focus-visible,a:focus-visible{outline:2px solid #8FA8FF;outline-offset:2p
           <span style="flex:1;font-size:15px;line-height:21px;font-weight:700">发布 v0.2 安装包</span>
           <span style="font-size:12.5px;color:#A3AABB">6 分钟前</span>
         </div>
-        <div style="font-size:13px;line-height:19px;color:#E9ECF3">已推送到 release，CI 在跑</div>
+        <div style="font-size:13px;line-height:19px;color:#E9ECF3"><span style="font-weight:600">Claude Code</span> 已推送到 release，CI 在跑</div>
       </a>
       <a href="Diff.dc.html" style="display:flex;flex-direction:column;gap:3px;padding:12px 2px;text-decoration:none;color:#E9ECF3">
         <div style="display:flex;align-items:center;gap:10px">
           <span style="flex:1;font-size:15px;line-height:21px;font-weight:500">整理配对页文案</span>
           <span style="font-size:12.5px;color:#A3AABB">28 分钟前</span>
         </div>
-        <div style="font-size:13px;line-height:19px;color:#A3AABB">改了 3 个文件，多 42 行，少 7 行</div>
+        <div style="font-size:13px;line-height:19px;color:#A3AABB"><span style="color:#E9ECF3;font-weight:600">Claude Code</span> 改了 3 个文件，多 42 行，少 7 行</div>
       </a>
     </section>
   </main>
@@ -99,9 +98,9 @@ class Component extends DCLogic {
   renderVals() {
     return {
       running: [
-        { agent: 'D', title: '修复中继断线重连', time: '14 分钟', verb: '运行', obj: 'npm run relay-e2e', hasPlan: true, bars: this.tail('rrsrexrrexfeexxrx') },
-        { agent: 'A', title: '首页最近列表加未读标记', time: '6 分钟', verb: '修改', obj: 'HomeScreen.kt', hasPlan: false, bars: this.tail('rsrrtreers') },
-        { agent: 'C', title: '给 host 写 Windows 安装说明', time: '1 分钟', verb: '读取', obj: 'host/AGENTS.md', hasPlan: false, bars: this.tail('rrt') }
+        { agent: 'DSH', title: '修复中继断线重连', time: '14 分钟', verb: '在运行', obj: 'npm run relay-e2e', hasPlan: true, bars: this.tail('rrsrexrrexfeexxrx') },
+        { agent: 'Antigravity', title: '首页最近列表加未读标记', time: '6 分钟', verb: '在改', obj: 'HomeScreen.kt', hasPlan: false, bars: this.tail('rsrrtreers') },
+        { agent: 'Claude Code', title: '给 host 写 Windows 安装说明', time: '1 分钟', verb: '在读', obj: 'host/AGENTS.md', hasPlan: false, bars: this.tail('rrt') }
       ]
     };
   }
