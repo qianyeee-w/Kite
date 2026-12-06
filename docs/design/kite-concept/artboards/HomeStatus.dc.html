@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Kite 首页状态 三种表现</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:1330px;height:1000px;box-sizing:border-box;background:#F7F8FA;color:#161B2E;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;padding:40px;overflow:hidden">
+  <h1 style="margin:0;font-size:24px;line-height:32px;font-weight:700">首页最上面怎么回答「有没有事等你」</h1>
+  <p style="margin:6px 0 0;font-size:14px;line-height:22px;color:#565D72">原来是一个 58 号的大数字，没事时是 32 号的「没有事等你」，两种状态大小不一，大数字也显得粗。下面三种换法，每种画了有事和没事两个状态。</p>
+  <div style="margin-top:28px;display:grid;grid-template-columns:repeat(3, 390px);gap:40px">
+      <section style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px"><h2 style="margin:0;font-size:18px;line-height:26px;font-weight:700">A. 等你当成一段</h2></div>
+        <p style="margin:0;font-size:13.5px;line-height:21px;color:#3A4056;min-height:63px">和「正在做」「最近结果」一样只是一个小标题，黄色票据自己就是答案，右上角写第几件。最安静，但首页少了一个「脸」，没事的时候也要占一块地方。</p>
+        <div style="margin-top:6px;font-size:12.5px;font-weight:600;color:#565D72">有事的时候</div>
+        <div style="width:390px;height:300px;border-radius:24px;overflow:hidden;background:#F2F4F7;box-shadow:0 0 0 1px #D5DAE2">
+            <div style="height:20px"></div>
+            <div style="height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px 0 20px">
+              <span style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1 L15 7 L8 19 L1 7 Z" fill="#FFC83D" stroke="#161B2E" stroke-width="1.5" stroke-linejoin="round"></path></svg>全部电脑<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#565D72" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#161B2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>
+            </div>
+            <div style="padding:0 20px">
+              <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:4px">
+                <span style="font-size:13px;line-height:20px;font-weight:600;color:#565D72">等你</span>
+                <span style="font-size:12.5px;color:#565D72">另有 2 个在进行</span>
+              </div>
+              <div style="position:relative;padding-bottom:10px">
+                <div aria-hidden="true" style="position:absolute;left:18px;right:18px;bottom:0;height:30px;border-radius:0 0 18px 18px;background:#FFE9AE"></div>
+                <div style="position:relative">
+              <div style="margin-top:8px;background:#FFC83D;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px">
+                <div style="display:flex;align-items:flex-start;gap:10px">
+                  <div style="flex:1"><div style="font-size:15px;line-height:20px;font-weight:600">发布 v0.2 安装包</div><div style="font-size:12.5px;line-height:17px;color:#4D4111">Claude Code，2 分钟前</div></div>
+                  <span style="height:24px;padding:0 9px;border-radius:12px;background:#161B2E;color:#FFC83D;font-size:12.5px;line-height:24px;font-weight:700;font-variant-numeric:tabular-nums">1 / 2</span>
+                </div>
+                <div style="background:rgba(22,27,46,.08);border-radius:14px;padding:11px 14px 40px;font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:15px;line-height:23px">git push --force origin release</div>
+              </div></div>
+              </div></div>
+          </div>
+        <div style="margin-top:10px;font-size:12.5px;font-weight:600;color:#565D72">没事的时候</div>
+        <div style="width:390px;height:300px;border-radius:24px;overflow:hidden;background:#F2F4F7;box-shadow:0 0 0 1px #D5DAE2">
+            <div style="height:20px"></div>
+            <div style="height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px 0 20px">
+              <span style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1 L15 7 L8 19 L1 7 Z" fill="#FFC83D" stroke="#161B2E" stroke-width="1.5" stroke-linejoin="round"></path></svg>全部电脑<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#565D72" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#161B2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>
+            </div>
+            <div style="padding:0 20px">
+              <div style="margin-top:4px;font-size:13px;line-height:20px;font-weight:600;color:#565D72">等你</div>
+              <div style="margin-top:8px;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;box-shadow:inset 0 0 0 1px #D5DAE2">
+                <span aria-hidden="true" style="width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #B9BFCC;flex-shrink:0"></span>
+                <span style="flex:1;display:flex;flex-direction:column"><span style="font-size:15px;line-height:21px;font-weight:600">没有事等你</span><span style="font-size:12.5px;line-height:18px;color:#565D72">需要你的时候，手机会响</span></span>
+              </div>
+              <div aria-hidden="true" style="height:8px;margin:18px -20px 0;background:#E6E9EF"></div>
+              <div style="margin-top:20px;font-size:13px;line-height:20px;font-weight:600;color:#565D72">正在做</div>
+              <div style="display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #DDE1E8"><span style="flex:1;font-size:15px;line-height:21px;font-weight:500">修复中继断线重连</span><span style="height:24px;padding:0 9px;border-radius:12px;background:#E3E6EC;font-size:12.5px;line-height:24px;color:#2C3247;font-weight:600">kite</span></div>
+              <div style="display:flex;align-items:center;gap:10px;padding:12px 0"><span style="flex:1;font-size:15px;line-height:21px;font-weight:500">首页最近列表加未读标记</span><span style="height:24px;padding:0 9px;border-radius:12px;background:#E3E6EC;font-size:12.5px;line-height:24px;color:#2C3247;font-weight:600">kite</span></div></div>
+          </div>
+      </section>
+      <section style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px"><h2 style="margin:0;font-size:18px;line-height:26px;font-weight:700">B. 一句话，黄色记号笔</h2><span style="height:24px;padding:0 10px;border-radius:12px;background:#161B2E;color:#FFFFFF;font-size:12.5px;line-height:24px;font-weight:600">推荐，已用在首页</span></div>
+        <p style="margin:0;font-size:13.5px;line-height:21px;color:#3A4056;min-height:63px">两种状态同一个字号（30 号），只差有没有黄色：有事时用记号笔划出「2 件事」，没事时就是一句平常的话。黄色仍然只属于你，大字也不再一大一小。</p>
+        <div style="margin-top:6px;font-size:12.5px;font-weight:600;color:#565D72">有事的时候</div>
+        <div style="width:390px;height:300px;border-radius:24px;overflow:hidden;background:#F2F4F7;box-shadow:0 0 0 1px #D5DAE2">
+            <div style="height:20px"></div>
+            <div style="height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px 0 20px">
+              <span style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1 L15 7 L8 19 L1 7 Z" fill="#FFC83D" stroke="#161B2E" stroke-width="1.5" stroke-linejoin="round"></path></svg>全部电脑<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#565D72" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#161B2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>
+            </div>
+            <div style="padding:0 20px">
+              <h1 style="margin:6px 0 0;font-size:30px;line-height:42px;font-weight:700;letter-spacing:-0.01em"><span style="position:relative;display:inline-block;white-space:nowrap;margin:0 5px 0 3px"><span aria-hidden="true" style="position:absolute;left:-4px;right:-4px;bottom:3px;height:15px;background:#FFC83D;border-radius:5px 8px 6px 9px;transform:rotate(-1.5deg)"></span><span style="position:relative">2 件事</span></span>等你</h1>
+              <p style="margin:6px 0 0;font-size:14px;line-height:20px;color:#565D72">另有 2 个任务在进行，两台电脑都在线</p>
+              <div style="margin-top:14px;background:#FFC83D;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px">
+                <div style="display:flex;align-items:flex-start;gap:10px">
+                  <div style="flex:1"><div style="font-size:15px;line-height:20px;font-weight:600">发布 v0.2 安装包</div><div style="font-size:12.5px;line-height:17px;color:#4D4111">Claude Code，2 分钟前</div></div>
+                  <span style="height:24px;padding:0 9px;border-radius:12px;background:rgba(22,27,46,.1);font-size:12.5px;line-height:24px;font-weight:600">kite</span>
+                </div>
+                <div style="background:rgba(22,27,46,.08);border-radius:14px;padding:11px 14px 40px;font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:15px;line-height:23px">git push --force origin release</div>
+              </div></div>
+          </div>
+        <div style="margin-top:10px;font-size:12.5px;font-weight:600;color:#565D72">没事的时候</div>
+        <div style="width:390px;height:300px;border-radius:24px;overflow:hidden;background:#F2F4F7;box-shadow:0 0 0 1px #D5DAE2">
+            <div style="height:20px"></div>
+            <div style="height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px 0 20px">
+              <span style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1 L15 7 L8 19 L1 7 Z" fill="#FFC83D" stroke="#161B2E" stroke-width="1.5" stroke-linejoin="round"></path></svg>全部电脑<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#565D72" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#161B2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>
+            </div>
+            <div style="padding:0 20px">
+              <h1 style="margin:6px 0 0;font-size:30px;line-height:42px;font-weight:700;letter-spacing:-0.01em">没有事等你</h1>
+              <p style="margin:6px 0 0;font-size:14px;line-height:20px;color:#565D72">2 个任务在进行。需要你的时候，手机会响。</p>
+              <div aria-hidden="true" style="height:8px;margin:20px -20px 0;background:#E6E9EF"></div>
+              <div style="margin-top:20px;font-size:13px;line-height:20px;font-weight:600;color:#565D72">正在做</div>
+              <div style="display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #DDE1E8"><span style="flex:1;font-size:15px;line-height:21px;font-weight:500">修复中继断线重连</span><span style="height:24px;padding:0 9px;border-radius:12px;background:#E3E6EC;font-size:12.5px;line-height:24px;color:#2C3247;font-weight:600">kite</span></div>
+              <div style="display:flex;align-items:center;gap:10px;padding:12px 0"><span style="flex:1;font-size:15px;line-height:21px;font-weight:500">首页最近列表加未读标记</span><span style="height:24px;padding:0 9px;border-radius:12px;background:#E3E6EC;font-size:12.5px;line-height:24px;color:#2C3247;font-weight:600">kite</span></div></div>
+          </div>
+      </section>
+      <section style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px"><h2 style="margin:0;font-size:18px;line-height:26px;font-weight:700">C. 三个数字</h2></div>
+        <p style="margin:0;font-size:13.5px;line-height:21px;color:#3A4056;min-height:63px">等你、在做、新结果三个数一起报，信息最全。但看起来像仪表盘，「等你」不再一眼突出，0 也要占一格。</p>
+        <div style="margin-top:6px;font-size:12.5px;font-weight:600;color:#565D72">有事的时候</div>
+        <div style="width:390px;height:300px;border-radius:24px;overflow:hidden;background:#F2F4F7;box-shadow:0 0 0 1px #D5DAE2">
+            <div style="height:20px"></div>
+            <div style="height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px 0 20px">
+              <span style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1 L15 7 L8 19 L1 7 Z" fill="#FFC83D" stroke="#161B2E" stroke-width="1.5" stroke-linejoin="round"></path></svg>全部电脑<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#565D72" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#161B2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>
+            </div>
+            <div style="padding:0 20px"><div style="display:flex;gap:8px;margin-top:6px"><div style="flex:1;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:#FFC83D"><span style="font-size:24px;line-height:30px;font-weight:700;font-variant-numeric:tabular-nums">2</span><span style="font-size:12.5px;line-height:17px;color:#4D4111;font-weight:600">等你</span></div><div style="flex:1;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:#E6E9EF"><span style="font-size:24px;line-height:30px;font-weight:700;font-variant-numeric:tabular-nums;color:#161B2E">2</span><span style="font-size:12.5px;line-height:17px;color:#565D72">在做</span></div><div style="flex:1;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:#E6E9EF"><span style="font-size:24px;line-height:30px;font-weight:700;font-variant-numeric:tabular-nums;color:#161B2E">3</span><span style="font-size:12.5px;line-height:17px;color:#565D72">新结果</span></div></div>
+              <div style="margin-top:14px;background:#FFC83D;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px">
+                <div style="display:flex;align-items:flex-start;gap:10px">
+                  <div style="flex:1"><div style="font-size:15px;line-height:20px;font-weight:600">发布 v0.2 安装包</div><div style="font-size:12.5px;line-height:17px;color:#4D4111">Claude Code，2 分钟前</div></div>
+                  <span style="height:24px;padding:0 9px;border-radius:12px;background:rgba(22,27,46,.1);font-size:12.5px;line-height:24px;font-weight:600">kite</span>
+                </div>
+                <div style="background:rgba(22,27,46,.08);border-radius:14px;padding:11px 14px 40px;font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:15px;line-height:23px">git push --force origin release</div>
+              </div></div>
+          </div>
+        <div style="margin-top:10px;font-size:12.5px;font-weight:600;color:#565D72">没事的时候</div>
+        <div style="width:390px;height:300px;border-radius:24px;overflow:hidden;background:#F2F4F7;box-shadow:0 0 0 1px #D5DAE2">
+            <div style="height:20px"></div>
+            <div style="height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 16px 0 20px">
+              <span style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1 L15 7 L8 19 L1 7 Z" fill="#FFC83D" stroke="#161B2E" stroke-width="1.5" stroke-linejoin="round"></path></svg>全部电脑<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#565D72" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#161B2E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>
+            </div>
+            <div style="padding:0 20px"><div style="display:flex;gap:8px;margin-top:6px"><div style="flex:1;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;box-shadow:inset 0 0 0 1px #D5DAE2"><span style="font-size:24px;line-height:30px;font-weight:700;font-variant-numeric:tabular-nums;color:#8B93A6">0</span><span style="font-size:12.5px;line-height:17px;color:#565D72">等你</span></div><div style="flex:1;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:#E6E9EF"><span style="font-size:24px;line-height:30px;font-weight:700;font-variant-numeric:tabular-nums;color:#161B2E">2</span><span style="font-size:12.5px;line-height:17px;color:#565D72">在做</span></div><div style="flex:1;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:#E6E9EF"><span style="font-size:24px;line-height:30px;font-weight:700;font-variant-numeric:tabular-nums;color:#161B2E">3</span><span style="font-size:12.5px;line-height:17px;color:#565D72">新结果</span></div></div>
+              <div aria-hidden="true" style="height:8px;margin:18px -20px 0;background:#E6E9EF"></div>
+              <div style="margin-top:20px;font-size:13px;line-height:20px;font-weight:600;color:#565D72">正在做</div>
+              <div style="display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #DDE1E8"><span style="flex:1;font-size:15px;line-height:21px;font-weight:500">修复中继断线重连</span><span style="height:24px;padding:0 9px;border-radius:12px;background:#E3E6EC;font-size:12.5px;line-height:24px;color:#2C3247;font-weight:600">kite</span></div>
+              <div style="display:flex;align-items:center;gap:10px;padding:12px 0"><span style="flex:1;font-size:15px;line-height:21px;font-weight:500">首页最近列表加未读标记</span><span style="height:24px;padding:0 9px;border-radius:12px;background:#E3E6EC;font-size:12.5px;line-height:24px;color:#2C3247;font-weight:600">kite</span></div></div>
+          </div>
+      </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1330,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
