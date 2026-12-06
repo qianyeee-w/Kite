@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import io.github.qianyeeew.kite.data.live.ConnectionManager
 import io.github.qianyeeew.kite.service.NotificationTargets
@@ -34,7 +35,12 @@ class MainActivity : ComponentActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // 启动页（设计规格「启动页」）：只等配过的电脑从手机上读出来，不等网络；首页第一帧画好就退场
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        val gate = StartupGate(lifecycleScope, listOf(container.hosts.hosts))
+        splash.setKeepOnScreenCondition { !gate.ready }
+        splash.setOnExitAnimationListener(::playSplashExit)
         // targetSdk 35 起系统强制全面屏，边距由 Scaffold 处理（ADR 0010、0011）
         enableEdgeToEdge()
         handleNotification(intent)

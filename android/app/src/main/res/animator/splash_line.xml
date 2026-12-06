@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 进场：线从左下角往上放出去（前 75ms 不动，到 450ms 放完） -->
+<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="750">
+    <propertyValuesHolder
+        android:propertyName="trimPathEnd"
+        android:valueType="floatType">
+        <keyframe
+            android:fraction="0"
+            android:value="0" />
+        <keyframe
+            android:fraction="0.1"
+            android:value="0" />
+        <keyframe
+            android:fraction="0.6"
+            android:interpolator="@interpolator/splash_ease"
+            android:value="1" />
+        <keyframe
+            android:fraction="1"
+            android:value="1" />
+    </propertyValuesHolder>
+</objectAnimator>

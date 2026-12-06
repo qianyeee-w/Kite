@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 启动页的动画图标（windowSplashScreenAnimatedIcon），进场 750ms：先铺底色，线放出去，风筝升起、偏一点再停稳。
+     安卓 12 起由系统播放；8–11 上 core-splashscreen 只画不动的那一帧（splash_kite.xml 本身就是停稳的样子）。 -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/splash_kite">
+    <target
+        android:name="line"
+        android:animation="@animator/splash_line" />
+    <target
+        android:name="kite"
+        android:animation="@animator/splash_kite" />
+    <target
+        android:name="kite_body"
+        android:animation="@animator/splash_kite_body" />
+    <target
+        android:name="kite_bones"
+        android:animation="@animator/splash_kite_bones" />
+</animated-vector>

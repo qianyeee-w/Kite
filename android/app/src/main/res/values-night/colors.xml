@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 深色启动页（画板 SplashDark）：墨底、鸢黄风筝、纸色线，避免夜里一屏亮黄 -->
+    <color name="splash_background">#10131C</color>
+    <color name="splash_kite">#FFC83D</color>
+    <!-- 风筝的骨架：墨色的 22% -->
+    <color name="splash_bone">#38161B2E</color>
+    <color name="splash_line">#F2F4F7</color>
+    <color name="splash_line_clear">#00F2F4F7</color>
+</resources>

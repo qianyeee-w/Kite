@@ -33,12 +33,14 @@
         android:usesCleartextTraffic="false">
 
         <!-- singleTop：点通知时复用已经打开的界面（onNewIntent），不再叠一个新的。
+             Theme.Kite.Starting：启动页，MainActivity 里 installSplashScreen() 后换回 Theme.Kite。
              adjustResize：键盘高度只通过 insets 交给 Compose（imePadding）。不写时系统可能选 adjustPan，
              把整个窗口往上推，再加上 imePadding，键盘高度就算了两次（输入框停在屏幕中间） -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
+            android:theme="@style/Theme.Kite.Starting"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

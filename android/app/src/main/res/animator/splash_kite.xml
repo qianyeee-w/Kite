@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 进场：风筝从左下方升起（190ms 起），被风带着偏一点（525ms 偏到右边 5 度、高出 1.5），再停稳 -->
+<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="750">
+    <propertyValuesHolder
+        android:propertyName="translateX"
+        android:valueType="floatType">
+        <keyframe
+            android:fraction="0"
+            android:value="-8" />
+        <keyframe
+            android:fraction="0.25"
+            android:value="-8" />
+        <keyframe
+            android:fraction="0.7"
+            android:interpolator="@interpolator/splash_ease"
+            android:value="0" />
+        <keyframe
+            android:fraction="1"
+            android:value="0" />
+    </propertyValuesHolder>
+    <propertyValuesHolder
+        android:propertyName="translateY"
+        android:valueType="floatType">
+        <keyframe
+            android:fraction="0"
+            android:value="10" />
+        <keyframe
+            android:fraction="0.25"
+            android:value="10" />
+        <keyframe
+            android:fraction="0.7"
+            android:interpolator="@interpolator/splash_ease"
+            android:value="-1.5" />
+        <keyframe
+            android:fraction="0.85"
+            android:interpolator="@interpolator/splash_ease"
+            android:value="0.5" />
+        <keyframe
+            android:fraction="1"
+            android:interpolator="@interpolator/splash_ease"
+            android:value="0" />
+    </propertyValuesHolder>
+    <propertyValuesHolder
+        android:propertyName="rotation"
+        android:valueType="floatType">
+        <keyframe
+            android:fraction="0"
+            android:value="-8" />
+        <keyframe
+            android:fraction="0.25"
+            android:value="-8" />
+        <keyframe
+            android:fraction="0.7"
+            android:interpolator="@interpolator/splash_ease"
+            android:value="5" />
+        <keyframe
+            android:fraction="0.85"
+            android:interpolator="@interpolator/splash_ease"
+            android:value="-2" />
+        <keyframe
+            android:fraction="1"
+            android:interpolator="@interpolator/splash_ease"
+            android:value="0" />
+    </propertyValuesHolder>
+    <propertyValuesHolder
+        android:propertyName="scaleX"
+        android:valueType="floatType">
+        <keyframe
+            android:fraction="0"
+            android:value="0.86" />
+        <keyframe
+            android:fraction="0.25"
+            android:value="0.86" />
+        <keyframe
+            android:fraction="0.7"
+            android:interpolator="@interpolator/splash_ease"
+            android:value="1" />
+        <keyframe
+            android:fraction="1"
+            android:value="1" />
+    </propertyValuesHolder>
+    <propertyValuesHolder
+        android:propertyName="scaleY"
+        android:valueType="floatType">
+        <keyframe
+            android:fraction="0"
+            android:value="0.86" />
+        <keyframe
+            android:fraction="0.25"
+            android:value="0.86" />
+        <keyframe
+            android:fraction="0.7"
+            android:interpolator="@interpolator/splash_ease"
+            android:value="1" />
+        <keyframe
+            android:fraction="1"
+            android:value="1" />
+    </propertyValuesHolder>
+</objectAnimator>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 启动页的图标（停稳的那一帧）：和桌面图标同一只风筝，108 单位的画布。
+     线从左下角 (30, 80) 连到风筝，越往下越淡，最下面完全透明，不会被系统的圆形遮罩切出硬边。
+     安卓 8–11 和系统关掉动画时就显示这一帧；动画见 splash_icon.xml，从这一帧倒推回去再放出来。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:name="line"
+        android:pathData="M30,80C44,74 58,60 61.95,40.01"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="61.95"
+                android:endY="40.01"
+                android:startX="30"
+                android:startY="80"
+                android:type="linear">
+                <item
+                    android:color="@color/splash_line_clear"
+                    android:offset="0" />
+                <item
+                    android:color="@color/splash_line"
+                    android:offset="0.45" />
+                <item
+                    android:color="@color/splash_line"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group
+        android:name="kite"
+        android:pivotX="60"
+        android:pivotY="46">
+        <path
+            android:name="kite_body"
+            android:fillColor="@color/splash_kite"
+            android:pathData="M65.84,28.03L75.93,44.55L54.16,63.97L47.97,35.47Z" />
+        <path
+            android:name="kite_bones"
+            android:pathData="M65.84,28.03L54.16,63.97M47.97,35.47L75.93,44.55"
+            android:strokeWidth="1.4"
+            android:strokeColor="@color/splash_bone"
+            android:strokeLineCap="round" />
+    </group>
+</vector>
