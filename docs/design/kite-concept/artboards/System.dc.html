@@ -170,7 +170,7 @@ class Component extends DCLogic {
     const mono = "'Atkinson Hyperlegible Mono',ui-monospace,monospace";
     return {
       rules: [
-        { n: '1', t: '一眼回答：有没有事等我', d: '首页第一行就是答案。有事时用黄色记号笔划出「2 件事」，没事时同样大小写「没有事等你」。' },
+        { n: '1', t: '一眼回答：有没有事等我', d: '有事时首页最上面就是黄色票据，右上角写第几件、共几件；没事时这一段不显示，首页从「正在做」开始。' },
         { n: '2', t: '黄色只属于你', d: '整个 App 只有「轮到你」是黄的。看到黄色，就是要你动手；别处一律不用黄。' },
         { n: '3', t: '后果看得见', d: '审批把命令放大，用易读等宽字；已知的危险写法划线并说明后果。危险命令要按住一秒才允许。' },
         { n: '4', t: '结果先于过程', d: '一轮结束先给改了哪些文件和最后一句话。过程折成一条尾巴，想看再展开成一条线。' },
@@ -201,7 +201,7 @@ class Component extends DCLogic {
         { name: '朱', hex: '#FF876B' }
       ],
       type: [
-        { role: '首页状态', sample: '2 件事等你', size: 30, lh: 42, w: 700, ff: ui, spec: '30/42 700' },
+        { role: '分段小标题', sample: '等你　正在做　最近结果', size: 13, lh: 20, w: 600, ff: ui, spec: '13/20 600' },
         { role: '页面标题', sample: '已拒绝连接', size: 26, lh: 34, w: 700, ff: ui, spec: '26/34 700' },
         { role: '问题', sample: '迁移前要先备份吗？', size: 18, lh: 26, w: 700, ff: ui, spec: '18/26 700' },
         { role: '顶栏、电脑名', sample: '修复中继断线重连', size: 16, lh: 22, w: 600, ff: ui, spec: '16/22 600' },
