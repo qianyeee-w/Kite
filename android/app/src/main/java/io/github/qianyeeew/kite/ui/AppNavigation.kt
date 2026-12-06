@@ -331,6 +331,8 @@ private fun homeDeps(
     saveLastProject = { container.settings.setLastProject(hostId, it) },
     lastAgent = container.settings.lastAgent(hostId),
     saveLastAgent = { container.settings.setLastAgent(hostId, it) },
+    lastDirectory = container.settings.lastDirectory(hostId),
+    saveLastDirectory = { container.settings.setLastDirectory(hostId, it) },
     seen = container.reads.records.map { it[hostId] },
     reconnect = container.reads.reconnects.map { it[hostId] },
     dismissReconnect = { container.reads.dismiss(hostId) },

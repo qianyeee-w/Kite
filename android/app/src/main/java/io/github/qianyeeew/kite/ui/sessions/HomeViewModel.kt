@@ -125,6 +125,9 @@ class HostHomeDeps(
     val saveLastProject: suspend (String) -> Unit = {},
     val lastAgent: Flow<String?> = flowOf(null),
     val saveLastAgent: suspend (String) -> Unit = {},
+    /** 「用已有的文件夹」「新建项目」上次用的位置（电脑上的路径）。 */
+    val lastDirectory: Flow<String?> = flowOf(null),
+    val saveLastDirectory: suspend (String) -> Unit = {},
     /** 这台电脑上哪些结果看过（[io.github.qianyeeew.kite.data.seen.ReadTracker.records]）。 */
     val seen: Flow<SeenRecord?> = flowOf(null),
     /** 这台电脑的重连提示（[io.github.qianyeeew.kite.data.seen.ReadTracker.reconnects]）。 */
@@ -154,7 +157,8 @@ class HostHome(
     /** 已登记的项目（显示项目名）。页面可见、电脑在线时刷新。 */
     val catalog = WorkspaceCatalog(scope, deps.creator::workspaces)
 
-    val projects = ProjectFlow(scope, deps.projectBackend)
+    private val lastDirectory = deps.lastDirectory.stateIn(scope, SharingStarted.Eagerly, null)
+    val projects = ProjectFlow(scope, deps.projectBackend, lastDirectory::value, deps.saveLastDirectory)
 
     private val agents = states.map { it[hostId]?.agents.orEmpty() }.stateIn(scope, SharingStarted.Eagerly, emptyList())
     private val lastAgent = deps.lastAgent.stateIn(scope, SharingStarted.Eagerly, null)
