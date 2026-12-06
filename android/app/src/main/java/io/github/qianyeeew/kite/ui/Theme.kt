@@ -54,6 +54,8 @@ data class DesignColors(
     val kite: Color,
     /** 黄字：纸上的「等你决定」「还差一步」这类等你处理的提示文字。 */
     val waitingText: Color,
+    /** 首页一叠票据下面露出的那一条（后面还有几件）。 */
+    val kiteStack: Color,
     /** 朱：失败、移除、危险写法的说明文字。 */
     val danger: Color,
     /** 朱（图形）：危险写法的划线、尾巴里失败的那一根。 */
@@ -124,6 +126,7 @@ internal val LightDesignColors =
         textSecondary = Color(0xFF565D72),
         kite = Color(0xFFFFC83D),
         waitingText = Color(0xFF8C5B00),
+        kiteStack = Color(0xFFFFE9AE),
         danger = Color(0xFFB42A12),
         dangerMark = Color(0xFFC8371D),
         run = Color(0xFF2E5BFF),
@@ -156,6 +159,7 @@ internal val DarkDesignColors =
         textSecondary = Color(0xFFA3AABB),
         kite = Color(0xFFFFC83D),
         waitingText = Color(0xFFFFD873),
+        kiteStack = Color(0xFF6E5A27),
         danger = Color(0xFFFF876B),
         dangerMark = Color(0xFFFF876B),
         run = Color(0xFF7D9BFF),

@@ -1,9 +1,6 @@
 package io.github.qianyeeew.kite.ui.sessions
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,17 +15,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -52,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -60,45 +53,34 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.qianyeeew.kite.R
-import io.github.qianyeeew.kite.data.api.ApprovalDecision
-import io.github.qianyeeew.kite.data.api.Attention
-import io.github.qianyeeew.kite.data.api.SessionSummary
+import io.github.qianyeeew.kite.data.api.Workspace
 import io.github.qianyeeew.kite.data.live.LinkStatus
-import io.github.qianyeeew.kite.ui.CodeTextStyles
 import io.github.qianyeeew.kite.ui.DesignTheme
-import io.github.qianyeeew.kite.ui.attention.ApprovalAction
 import io.github.qianyeeew.kite.ui.attention.AttentionCardActions
-import io.github.qianyeeew.kite.ui.attention.AttentionError
 import io.github.qianyeeew.kite.ui.attention.AttentionUi
+import io.github.qianyeeew.kite.ui.attention.HomeTicket
 import io.github.qianyeeew.kite.ui.attention.Resolution
-import io.github.qianyeeew.kite.ui.attention.approvalAction
-import io.github.qianyeeew.kite.ui.attention.approvalTarget
 import io.github.qianyeeew.kite.ui.chat.LocalImagePreparer
 import io.github.qianyeeew.kite.ui.common.ChoiceChevron
 import io.github.qianyeeew.kite.ui.common.ChoiceRow
 import io.github.qianyeeew.kite.ui.common.Covered
 import io.github.qianyeeew.kite.ui.common.DesignDivider
 import io.github.qianyeeew.kite.ui.common.InlinePanel
+import io.github.qianyeeew.kite.ui.common.KiteMark
 import io.github.qianyeeew.kite.ui.common.LocalPanelDismiss
 import io.github.qianyeeew.kite.ui.common.PillButton
-import io.github.qianyeeew.kite.ui.common.PillPair
-import io.github.qianyeeew.kite.ui.common.PillSize
-import io.github.qianyeeew.kite.ui.common.StatusMark
-import io.github.qianyeeew.kite.ui.common.StatusMarker
-import io.github.qianyeeew.kite.ui.common.designPanel
+import io.github.qianyeeew.kite.ui.common.SectionBand
+import io.github.qianyeeew.kite.ui.common.SectionHeader
 import io.github.qianyeeew.kite.ui.common.dismissPanelOnOutsideTap
 import io.github.qianyeeew.kite.ui.common.relativeTime
 import io.github.qianyeeew.kite.ui.common.rememberPanelDismiss
 import io.github.qianyeeew.kite.ui.common.serverNow
-import io.github.qianyeeew.kite.ui.common.sessionTitleText
 import io.github.qianyeeew.kite.ui.hosts.HostRow
 import io.github.qianyeeew.kite.ui.hosts.PairMethodDialog
 import io.github.qianyeeew.kite.ui.hosts.color
@@ -130,6 +112,10 @@ class SessionListNavigation(
     val onOpenHostDetail: (hostId: String) -> Unit = {},
     /** 新任务已经开始（会话已创建）：把没完成的步骤交给会话页，然后进入会话。 */
     val onTaskStarted: (StartedTask) -> Unit = { onOpenSession(it.sessionId) },
+    /** 首页底部的「所有会话」和「还有 N 个结果」。 */
+    val onOpenAllSessions: () -> Unit = {},
+    /** 票据上改动预览的「看全部」。 */
+    val onOpenApprovalChange: (attentionId: String) -> Unit = {},
 )
 
 @Composable
@@ -154,9 +140,11 @@ fun SessionListScreen(
         onStopOrDispose {}
     }
     val current = state ?: return
-    // 卡片上显示过的事项在别处被处理时，提示「已在其他地方处理」。放在界面里做：视图模型的状态没人看时就停
-    LaunchedEffect(current.sections.active) {
-        viewModel.attention.shown(current.sections.active.mapNotNull(::attentionIdOf))
+    // 票据上显示过的事项在别处被处理时，提示「已在其他地方处理」。只算最上面那张：后面的只露出标题。
+    // 放在界面里做：视图模型的状态没人看时就停
+    val shown = current.sections.waiting.take(1)
+    LaunchedEffect(shown) {
+        viewModel.attention.shown(shown.mapNotNull(::attentionIdOf))
     }
     SessionListContent(
         state = current,
@@ -184,9 +172,8 @@ fun SessionListScreen(
                 onImagesUnavailable = viewModel.newTask::explainImages,
             ),
         onProject = viewModel.projects::open,
-        attentionActions = AttentionCardActions.of(viewModel.attention),
+        attentionActions = AttentionCardActions.of(viewModel.attention) { navigation.onOpenApprovalChange(it.attentionId) },
         onGrouping = viewModel::chooseGrouping,
-        onToggleUnread = viewModel::toggleUnreadOnly,
         onDismissReconnect = viewModel::dismissReconnect,
         attentionNotice = attentionNotice,
         onDismissAttentionNotice = viewModel.attention::dismissNotice,
@@ -205,9 +192,13 @@ fun SessionListScreen(
 }
 
 /**
- * 首页（设计规格 7.1）：顶栏是电脑名和「⋯」菜单；进行中卡片（等你处理的在前，然后是运行中的）；「最近」一行；
- * 最近的会话，默认按项目分组（「⋯」里可以改成按日期或状态），项目组名右边的加号在这个项目里新建任务；
- * 底部是收起的输入框「新任务」和下面的「模型 · 审批方式」。页面不加大标题，没有搜索图标（搜索还没做）。
+ * 首页（设计规格 docs/design/kite-concept/README.md「首页的排列」、画板 `Main`）：顶栏是风筝记号、电脑名和「⋯」菜单。
+ * 下面三段，顺序固定：
+ * - 等你：一叠黄色票据，等得最久的在最上面，可以直接处理；没有事等你时整段不显示。
+ * - 正在做：按开始时间，新开始的在上。
+ * - 一条色带，然后是最近结果：默认按项目分组（每组最多 2 条，「还有 N 个结果」进所有会话），可以切换成按时间；
+ *   项目组标题右边的「＋」在这个项目里开新任务。最底下是「所有会话」。
+ * 底部是收起的输入框「新任务」和下面的「模型 · 审批方式」。
  */
 @Composable
 fun SessionListContent(
@@ -219,7 +210,6 @@ fun SessionListContent(
     onProject: (ProjectMode) -> Unit = {},
     attentionActions: AttentionCardActions = AttentionCardActions(),
     onGrouping: (HomeGrouping) -> Unit = {},
-    onToggleUnread: () -> Unit = {},
     onDismissReconnect: () -> Unit = {},
     attentionNotice: Resolution? = null,
     onDismissAttentionNotice: () -> Unit = {},
@@ -227,8 +217,6 @@ fun SessionListContent(
     var choosingRepair by remember { mutableStateOf(false) }
     // 电脑列表（设计规格 6.10）
     var panel by remember { mutableStateOf<HomePanel?>(null) }
-    // 收起的组（按组的 key 记）
-    var folded by rememberSaveable { mutableStateOf(listOf<String>()) }
     // 从收起的输入框下面直接点了模型或审批方式：展开时先打开面板，不弹键盘
     var startMenu by remember { mutableStateOf<NewTaskMenu?>(null) }
     // 新任务：写过的字在收起后保留（设计规格 7.6）
@@ -277,7 +265,7 @@ fun SessionListContent(
                 open = panel == HomePanel.HOSTS,
                 onToggle = { panel = if (panel == HomePanel.HOSTS) null else HomePanel.HOSTS },
             ) {
-                HomeMoreMenu(state.grouping, onGrouping, onProject, navigation.onOpenSettings)
+                HomeMoreMenu(onProject, navigation.onOpenSettings)
             }
         },
         bottomBar = {
@@ -304,22 +292,23 @@ fun SessionListContent(
         val sections = state.sections
         val now = serverNow(System.currentTimeMillis(), state.clockOffsetMillis)
         val workspaces = remember(state.workspaces) { state.workspaces.associateBy { it.workspaceId } }
+        val stale = Modifier.alpha(if (online) 1f else STALE_ALPHA)
         // 面板展开时，除了面板和触发它的那一行，其余内容都盖一层页面底色，点了收起
         val covered = panel != null
         LazyColumn(
             Modifier.padding(padding).fillMaxSize().testTag("home-list"),
             state = listState,
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 16.dp),
         ) {
             item(key = "host-panel") {
                 HostPanel(state, navigation, visible = panel == HomePanel.HOSTS, onDone = uncover)
             }
             navigation.hint?.let { hint ->
-                item(key = "hint") { Covered(covered, uncover, Modifier.padding(bottom = 12.dp)) { hint() } }
+                item(key = "hint") { Covered(covered, uncover, Modifier.padding(top = 10.dp, bottom = 2.dp)) { hint() } }
             }
             if (!online) {
                 item(key = "status") {
-                    Covered(covered, uncover) {
+                    Covered(covered, uncover, Modifier.padding(top = 10.dp)) {
                         StatusBanner(
                             state.status,
                             hasSessions = state.sessions.isNotEmpty(),
@@ -329,74 +318,99 @@ fun SessionListContent(
                     }
                 }
             }
-            if (sections.active.isNotEmpty()) {
-                item(key = "active") {
-                    Covered(covered, uncover) {
-                        ActiveCard(
-                            sections.active,
-                            state.attentionUi,
-                            now,
-                            enabled = online,
-                            attentionActions,
-                            navigation,
-                            Modifier.alpha(if (online) 1f else STALE_ALPHA),
-                        )
+            state.reconnect?.let { line ->
+                item(key = "reconnect") { Covered(covered, uncover, Modifier.padding(top = 10.dp)) { ReconnectNotice(line) } }
+            }
+            sections.waiting.firstOrNull()?.let { top ->
+                item(key = "waiting") {
+                    Covered(covered, uncover, Modifier.padding(top = 6.dp)) {
+                        WaitingStack(
+                            total = sections.waiting.size,
+                            next = sections.waiting.getOrNull(1)?.let { waitingTitle(it) },
+                            modifier = stale,
+                        ) {
+                            WaitingTicket(top, state, workspaces, now, online, attentionActions, navigation, sections.waiting.size)
+                        }
                     }
                 }
             }
-            state.reconnect?.let { line ->
-                item(key = "reconnect") { Covered(covered, uncover) { ReconnectNotice(line) } }
+            if (sections.running.isNotEmpty()) {
+                item(key = "running-heading") {
+                    Covered(covered, uncover, Modifier.padding(top = if (sections.waiting.isEmpty()) 6.dp else 24.dp)) {
+                        SectionHeader(
+                            stringResource(R.string.home_section_running),
+                            Modifier.padding(start = 2.dp, end = 2.dp, bottom = 2.dp),
+                        )
+                    }
+                }
+                items(sections.running, key = { "running:${it.sessionId}" }) { session ->
+                    Covered(covered, uncover) {
+                        RunningRow(session, projectNameOf(session, workspaces), agentNameOf(state.agents, session.agent)) {
+                            navigation.onOpenSession(session.sessionId)
+                        }
+                    }
+                }
             }
             if (sections.recent.isNotEmpty()) {
-                val groups = recentGroups(sections.recent, state.grouping, state.workspaces, sections.unread, now)
-                val allFolded = groups.all { it.key in folded }
+                // 上面是还在进行的事，下面是做完的事，中间隔一条通栏的色带
+                val active = sections.waiting.isNotEmpty() || sections.running.isNotEmpty()
+                if (active) item(key = "band") { Covered(covered, uncover) { SectionBand(bleed = 20.dp) } }
                 item(key = "recent-heading") {
-                    Covered(covered, uncover) {
-                        RecentHeading(
-                            sections,
-                            onToggleUnread = onToggleUnread,
-                            allFolded = allFolded,
-                            onToggleAll = { folded = if (allFolded) emptyList() else groups.map { it.key } },
-                        )
-                    }
+                    Covered(
+                        covered,
+                        uncover,
+                        Modifier.padding(top = if (active) 0.dp else 6.dp),
+                    ) { RecentHeader(state.grouping, onGrouping) }
                 }
-                // 每组一张卡片（和「进行中」卡片同一种样式），整组是列表里的一项
-                items(groups, key = { "group:${it.key}" }) { group ->
-                    val isFolded = group.key in folded
-                    Covered(covered, uncover, Modifier.padding(bottom = 12.dp)) {
-                        GroupCard(
-                            group,
-                            folded = isFolded,
-                            targeted = (target as? ProjectPick.Existing)?.workspace?.workspaceId == group.workspace?.workspaceId,
-                            onToggle = { folded = if (isFolded) folded - group.key else folded + group.key },
-                            onNewTask =
-                                group.workspace?.takeIf { online }?.let { workspace ->
-                                    {
-                                        // 点加号：输入框提示「在 <项目> 工作区新建任务」，不弹键盘；点输入框再开始写
-                                        newTaskActions.onChooseProject(ProjectPick.Existing(workspace))
-                                        newTaskActions.onExpand()
-                                    }
-                                },
-                        ) {
-                            group.sessions.forEach { session ->
-                                RecentRow(
-                                    session,
-                                    // 电脑有多个 agent 时，项目名后面写会话属于哪个 agent
-                                    project =
-                                        listOfNotNull(
-                                            if (state.grouping == HomeGrouping.PROJECT) null else projectNameOf(session, workspaces),
-                                            agentLabel(state, session),
-                                        ).joinToString(" · ").ifEmpty { null },
-                                    unread = session.sessionId in sections.unread,
-                                    draft = state.drafts[session.sessionId],
-                                    online = online,
-                                    now = now,
-                                    modifier = Modifier.alpha(if (online) 1f else STALE_ALPHA),
-                                    horizontalPadding = 16.dp,
-                                ) { navigation.onOpenSession(session.sessionId) }
+                val byTime = state.grouping == HomeGrouping.TIME
+                val limit = homeRowLimit(state.grouping)
+                recentGroups(sections.recent, state.grouping, state.workspaces, now).forEach { group ->
+                    if (!byTime) {
+                        item(key = "group:${group.key}") {
+                            Covered(covered, uncover) {
+                                RecentGroupHeader(
+                                    group,
+                                    targeted = (target as? ProjectPick.Existing)?.workspace?.workspaceId == group.workspace?.workspaceId,
+                                    onNewTask =
+                                        group.workspace?.takeIf { online }?.let { workspace ->
+                                            {
+                                                // 点「＋」：输入框提示「在 <项目> 工作区新建任务」，不弹键盘；点输入框再开始写
+                                                newTaskActions.onChooseProject(ProjectPick.Existing(workspace))
+                                                newTaskActions.onExpand()
+                                            }
+                                        },
+                                )
                             }
                         }
                     }
+                    items(group.sessions.take(limit), key = { "recent:${it.sessionId}" }) { session ->
+                        Covered(covered, uncover) {
+                            ResultRow(
+                                session,
+                                agent = agentNameOf(state.agents, session.agent),
+                                // 按项目分组时组名就是项目，按时间时每行带项目胶囊
+                                project = if (byTime) projectNameOf(session, workspaces) else null,
+                                unread = session.sessionId in sections.unread,
+                                draft = state.drafts[session.sessionId],
+                                online = online,
+                                time = relativeTime(resultTime(session), now),
+                                modifier = stale,
+                            ) { navigation.onOpenSession(session.sessionId) }
+                        }
+                    }
+                    val more = group.sessions.size - limit
+                    if (more > 0) {
+                        item(key = "more:${group.key}") {
+                            Covered(covered, uncover) {
+                                MoreResults(more, Modifier.testTag("group-more:${group.key}"), navigation.onOpenAllSessions)
+                            }
+                        }
+                    }
+                }
+            }
+            if (state.sessions.isNotEmpty()) {
+                item(key = "all-sessions") {
+                    Covered(covered, uncover, Modifier.padding(top = 14.dp)) { AllSessionsEntry(onClick = navigation.onOpenAllSessions) }
                 }
             }
             if (state.sessions.isEmpty() && state.otherAttention.isEmpty() && online) {
@@ -500,6 +514,7 @@ private fun HomeTopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                KiteMark(height = 20.dp)
                 Text(
                     state.hostName,
                     style = MaterialTheme.typography.titleLarge,
@@ -525,12 +540,10 @@ private fun HomeTopBar(
 }
 
 /**
- * 顶栏右边的「⋯」：分组方式（项目、日期、状态），新建项目、导入已有项目，电脑与设置。
+ * 顶栏右边的「⋯」：新建项目、导入已有项目，电脑与设置。最近结果的排法在「最近结果」右边切换。
  */
 @Composable
 private fun HomeMoreMenu(
-    grouping: HomeGrouping,
-    onGrouping: (HomeGrouping) -> Unit,
     onProject: (ProjectMode) -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -562,28 +575,6 @@ private fun HomeMoreMenu(
             border = BorderStroke(1.dp, colors.panelBorder),
             modifier = Modifier.widthIn(min = 220.dp).testTag("home-more-menu"),
         ) {
-            Text(
-                stringResource(R.string.home_grouping),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.textSecondary,
-                modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 2.dp),
-            )
-            HomeGrouping.entries.forEach { option ->
-                val selected = option == grouping
-                MenuRow(
-                    stringResource(
-                        when (option) {
-                            HomeGrouping.PROJECT -> R.string.home_group_by_project
-                            HomeGrouping.DATE -> R.string.home_group_by_date
-                            HomeGrouping.STATUS -> R.string.home_group_by_status
-                        },
-                    ),
-                    icon = if (selected) R.drawable.ic_dsh_check else null,
-                    selected = selected,
-                    tag = "home-group:${option.name}",
-                ) { close { onGrouping(option) } }
-            }
-            DesignDivider(Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
             MenuRow(stringResource(R.string.project_create), R.drawable.ic_dsh_folder, tag = "home-project-create") {
                 close { onProject(ProjectMode.CREATE) }
             }
@@ -633,105 +624,6 @@ private fun MenuRow(
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal),
             color = colors.text,
         )
-    }
-}
-
-/**
- * 最近列表的一组：一张卡片（面板底、描边、圆角 20）。第一行是组名（15 号 500）、会话数（浅灰小块），
- * 按项目分组时左边有文件夹图标、右边有加号（在这个项目里新建任务，[onNewTask] 为 null 时没有）；最右边的小箭头收起时朝右。
- * 点这一行收起或展开。收起时组名下面一行灰字是这组最新一条会话的标题；展开时下面是这组的会话（[rows]）。
- * [targeted]：刚点过这个项目的加号，加号垫一层浅填充。
- */
-@Composable
-private fun GroupCard(
-    group: RecentGroup,
-    folded: Boolean,
-    targeted: Boolean,
-    onToggle: () -> Unit,
-    onNewTask: (() -> Unit)?,
-    rows: @Composable () -> Unit,
-) {
-    val colors = DesignTheme.colors
-    val name = group.name ?: stringResource(group.titleRes ?: R.string.home_group_no_project)
-    val turn by animateFloatAsState(if (folded) -90f else 0f, tween(180), label = "group-chevron")
-    val shape = RoundedCornerShape(20.dp)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .designPanel(shape)
-            .clip(shape)
-            .animateContentSize(tween(180)),
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 52.dp)
-                .clickable(
-                    role = Role.Button,
-                    onClickLabel = stringResource(if (folded) R.string.home_group_expand else R.string.home_group_collapse, name),
-                    onClick = onToggle,
-                ).padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp)
-                .testTag("group:${group.key}"),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (group.name != null) {
-                Icon(painterResource(R.drawable.ic_dsh_folder), null, Modifier.size(18.dp), tint = colors.textSecondary)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        name,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Text(
-                        group.sessions.size.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.textSecondary,
-                        modifier =
-                            Modifier
-                                .background(colors.fill, RoundedCornerShape(10.dp))
-                                .padding(horizontal = 8.dp, vertical = 1.dp),
-                    )
-                }
-                if (folded) {
-                    group.sessions.firstOrNull()?.let { latest ->
-                        Text(
-                            sessionTitleText(latest.title),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.testTag("group-latest:${group.key}"),
-                        )
-                    }
-                }
-            }
-            if (onNewTask != null) {
-                Box(
-                    Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(if (targeted) colors.fill else Color.Transparent)
-                        .clickable(role = Role.Button, onClick = onNewTask)
-                        .testTag("group-new-task:${group.key}"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_dsh_plus),
-                        stringResource(R.string.new_task_in_project_action, name),
-                        Modifier.size(18.dp),
-                        tint = if (targeted) colors.text else colors.textSecondary,
-                    )
-                }
-            }
-            Icon(painterResource(R.drawable.ic_dsh_chevron_down), null, Modifier.size(12.dp).rotate(turn), tint = colors.textSecondary)
-        }
-        if (!folded) rows()
     }
 }
 
@@ -805,390 +697,41 @@ private fun StatusBanner(
     }
 }
 
-/** 进行中卡片：面板底、描边、圆角 20，行与行之间一条分隔线。 */
+/** 「等你」最上面的那张票据：会话的标题、agent、项目和等了多久；子代理发起的事项用事项本身的说明，点了进处理页。 */
 @Composable
-private fun ActiveCard(
-    items: List<ActiveItem>,
-    attentionUi: Map<String, AttentionUi>,
+private fun WaitingTicket(
+    item: WaitingItem,
+    state: SessionListState,
+    workspaces: Map<String, Workspace>,
     now: Long,
-    enabled: Boolean,
+    online: Boolean,
     actions: AttentionCardActions,
     navigation: SessionListNavigation,
-    modifier: Modifier,
+    total: Int,
 ) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .padding(bottom = 14.dp)
-            .designPanel(RoundedCornerShape(20.dp))
-            .padding(horizontal = 16.dp)
-            .testTag("home-active"),
-    ) {
-        items.forEachIndexed { index, item ->
-            if (index > 0) DesignDivider()
+    val attention = item.attention
+    val session = (item as? WaitingItem.Session)?.session
+    HomeTicket(
+        title = waitingTitle(item),
+        meta =
+            ticketMeta(
+                agentNameOf(state.agents, session?.agent),
+                session?.let { projectNameOf(it, workspaces) },
+                relativeTime(item.since, now),
+            ),
+        attention = attention,
+        ui = attention?.let { state.attentionUi[it.attentionId] } ?: AttentionUi(),
+        actions = actions,
+        onOpen = {
             when (item) {
-                is ActiveItem.Waiting ->
-                    AttentionRow(
-                        title = sessionTitleText(item.session.title),
-                        time = relativeTime(item.session.updatedAt, now),
-                        attention = item.attention,
-                        ui = item.attention?.let { attentionUi[it.attentionId] } ?: AttentionUi(),
-                        enabled = enabled,
-                        actions = actions,
-                        tag = item.key,
-                        onOpen = { navigation.onOpenSession(item.session.sessionId) },
-                    )
-                is ActiveItem.Orphan ->
-                    AttentionRow(
-                        title = orphanTitle(item.attention),
-                        time = relativeTime(item.attention.createdAt, now),
-                        attention = item.attention,
-                        ui = attentionUi[item.attention.attentionId] ?: AttentionUi(),
-                        enabled = enabled,
-                        actions = actions,
-                        tag = item.key,
-                        onOpen = { navigation.onOpenAttention(item.attention.attentionId) },
-                    )
-                is ActiveItem.Running -> RunningRow(item.session, item.key) { navigation.onOpenSession(item.session.sessionId) }
+                is WaitingItem.Session -> navigation.onOpenSession(item.session.sessionId)
+                is WaitingItem.Orphan -> navigation.onOpenAttention(item.attention.attentionId)
             }
-        }
-    }
-}
-
-/** 子代理发起的事项没有会话名，标题用事项本身的说明。 */
-@Composable
-private fun orphanTitle(attention: Attention): String =
-    attention.approval?.let { it.summary ?: it.reason.ifBlank { it.toolName } }
-        ?: attention.question
-            ?.questions
-            ?.firstOrNull()
-            ?.question
-        ?: stringResource(R.string.home_waiting)
-
-/**
- * 等你处理的一行。审批：「想运行」加命令，右边「拒绝」「允许」。提问：第二行是问题；只有一个问题而且是单选时，
- * 第三行是前两个选项和「其他」，点选项直接回答，点「其他」进会话；多选和多个问题只显示问题，点了进会话。
- */
-@Composable
-private fun AttentionRow(
-    title: String,
-    time: String,
-    attention: Attention?,
-    ui: AttentionUi,
-    enabled: Boolean,
-    actions: AttentionCardActions,
-    tag: String,
-    onOpen: () -> Unit,
-) {
-    val colors = DesignTheme.colors
-    val busy = ui.submitting || !enabled
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 12.dp).testTag(tag)) {
-        TitleLine(title, time, StatusMark.WAITING, onOpen)
-        val approval = attention?.approval
-        val question = attention?.question
-        when {
-            approval != null -> {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 16.dp).heightIn(min = 36.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    val target = approvalTarget(approval)
-                    Row(
-                        Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            when (approvalAction(approval.toolName)) {
-                                ApprovalAction.RUN -> stringResource(R.string.home_wants_run)
-                                ApprovalAction.EDIT -> stringResource(R.string.home_wants_edit)
-                                ApprovalAction.OTHER -> stringResource(R.string.attention_use, approval.toolName)
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                        )
-                        if (target != null) {
-                            Text(
-                                target.lineSequence().first(),
-                                style = CodeTextStyles.command,
-                                color = colors.text,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                    PillPair(
-                        stringResource(R.string.attention_reject),
-                        { actions.onDecide(attention, ApprovalDecision.REJECT) },
-                        stringResource(R.string.attention_allow),
-                        { actions.onDecide(attention, ApprovalDecision.ALLOW) },
-                        enabled = !busy,
-                        size = PillSize.COMPACT,
-                    )
-                }
-            }
-            question != null -> {
-                val single = question.questions.singleOrNull()
-                Text(
-                    single?.question ?: question.questions
-                        .firstOrNull()
-                        ?.question
-                        .orEmpty(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 16.dp, top = 2.dp),
-                )
-                if (single != null && !single.multiSelect && single.options.isNotEmpty()) {
-                    Row(
-                        Modifier.padding(start = 16.dp, top = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        single.options.take(2).forEach { option ->
-                            PillButton(
-                                option.label,
-                                { actions.onAnswerOption(attention, single.id, option.label) },
-                                Modifier.weight(1f, fill = false),
-                                enabled = !busy,
-                            )
-                        }
-                        Text(
-                            stringResource(R.string.home_other_answer),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary,
-                            modifier =
-                                Modifier
-                                    .heightIn(min = 48.dp)
-                                    .clickable(role = Role.Button, onClick = onOpen)
-                                    .padding(horizontal = 8.dp, vertical = 14.dp),
-                        )
-                    }
-                }
-            }
-            else ->
-                Text(
-                    stringResource(R.string.home_waiting),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.waitingText,
-                    modifier = Modifier.padding(start = 16.dp, top = 2.dp),
-                )
-        }
-        when {
-            ui.submitting ->
-                Text(
-                    stringResource(R.string.attention_submitting),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.textSecondary,
-                    modifier = Modifier.padding(start = 16.dp, top = 4.dp),
-                )
-            ui.error != null ->
-                Text(
-                    stringResource(
-                        when (ui.error) {
-                            AttentionError.OFFLINE -> R.string.attention_error_offline
-                            AttentionError.REJECTED -> R.string.attention_error_rejected
-                            else -> R.string.attention_error_failed
-                        },
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.danger,
-                    modifier = Modifier.padding(start = 16.dp, top = 4.dp),
-                )
-        }
-    }
-}
-
-/** 运行中的一行：转圈标记、会话名；第二行是在做什么（会话摘要里还没有当前步骤，先写「运行中」）。 */
-@Composable
-private fun RunningRow(
-    session: SessionSummary,
-    tag: String,
-    onOpen: () -> Unit,
-) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onOpen)
-            .padding(vertical = 14.dp)
-            .testTag(tag),
-    ) {
-        TitleLine(sessionTitleText(session.title), null, StatusMark.RUNNING, onOpen = null)
-        Text(
-            stringResource(R.string.home_running),
-            style = MaterialTheme.typography.bodySmall,
-            color = DesignTheme.colors.textSecondary,
-            modifier = Modifier.padding(start = 16.dp, top = 2.dp),
-        )
-    }
-}
-
-/** 卡片里每一行的第一行：标记、会话名（15 号 500）、右边的时间。 */
-@Composable
-private fun TitleLine(
-    title: String,
-    time: String?,
-    mark: StatusMark,
-    onOpen: (() -> Unit)?,
-) {
-    val colors = DesignTheme.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .let { if (onOpen != null) it.clickable(role = Role.Button, onClick = onOpen) else it },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(Modifier.width(8.dp), contentAlignment = Alignment.Center) { StatusMarker(mark) }
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (time != null) Text(time, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
-    }
-}
-
-/** 「最近」一行：左边「最近」，有未读时跟着「N 条未读」；右边「全部收起」（全部收起后是「全部展开」）。 */
-@Composable
-private fun RecentHeading(
-    sections: HomeSections,
-    onToggleUnread: () -> Unit,
-    allFolded: Boolean,
-    onToggleAll: () -> Unit,
-) {
-    val colors = DesignTheme.colors
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 44.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(stringResource(R.string.design_recent), style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
-        if (sections.unreadCount > 0) UnreadToggle(sections.unreadCount, sections.unreadOnly, onToggleUnread)
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-            Text(
-                stringResource(if (allFolded) R.string.home_group_expand_all else R.string.home_group_collapse_all),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.text,
-                modifier =
-                    Modifier
-                        .offset(x = 8.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(role = Role.Button, onClick = onToggleAll)
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
-                        .testTag("home-fold-all"),
-            )
-        }
-    }
-}
-
-/**
- * 最近的一行：会话名（拿到未读数据之前都按已读，400）、右边时间；第二行左边是最后的结果（[recentLine]），
- * 右边是项目名，按项目分组时不显示（组名就是项目）。
- */
-@Composable
-private fun RecentRow(
-    session: SessionSummary,
-    project: String?,
-    unread: Boolean,
-    draft: String?,
-    online: Boolean,
-    now: Long,
-    modifier: Modifier,
-    /** 在卡片里时左右的内边距：分隔线和文字都缩进，按下的底块占满整行。 */
-    horizontalPadding: Dp = 0.dp,
-    onOpen: () -> Unit,
-) {
-    val colors = DesignTheme.colors
-    val unreadLabel = stringResource(R.string.recent_unread)
-    Column(modifier.fillMaxWidth().testTag("recent:${session.sessionId}")) {
-        DesignDivider(Modifier.padding(horizontal = horizontalPadding))
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClick = onOpen)
-                .semantics { if (unread) stateDescription = unreadLabel }
-                .padding(horizontal = horizontalPadding, vertical = 11.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                // 没看过的结果标题 600，看过的 400（设计规格第 4 节）
-                Text(
-                    sessionTitleText(session.title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Normal),
-                    color = colors.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(relativeTime(session.updatedAt, now), style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
-            }
-            val line = recentLine(session, online, draft)
-            if (line != RecentLine.None || project != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val (text, color) =
-                        when (line) {
-                            is RecentLine.Draft -> stringResource(R.string.recent_draft, line.text) to colors.text
-                            is RecentLine.Reply -> line.text to if (unread) colors.text else colors.textSecondary
-                            is RecentLine.Status -> stringResource(line.text) to if (unread) colors.text else colors.textSecondary
-                            is RecentLine.Failed ->
-                                (
-                                    line.reason?.let { stringResource(R.string.turn_failed_reason, it) }
-                                        ?: stringResource(R.string.turn_failed)
-                                ) to
-                                    colors.danger
-                            RecentLine.None -> "" to colors.textSecondary
-                        }
-                    Text(
-                        text,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = color,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).testTag("recent-line:${session.sessionId}"),
-                    )
-                    if (project != null) {
-                        Text(
-                            project,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 140.dp),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** 「N 条未读」：点了只看未读，再点一次看全部。只看未读时底下垫一层浅填充。 */
-@Composable
-private fun UnreadToggle(
-    count: Int,
-    active: Boolean,
-    onClick: () -> Unit,
-) {
-    val colors = DesignTheme.colors
-    Text(
-        stringResource(R.string.home_unread_count, count),
-        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-        color = colors.text,
-        modifier =
-            Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(if (active) colors.fill else Color.Transparent)
-                .toggleable(value = active, role = Role.Switch, onValueChange = { onClick() })
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-                .testTag("home-unread"),
+        },
+        modifier = Modifier.testTag(item.key),
+        total = total,
+        cwd = session?.cwd,
+        enabled = online,
     )
 }
 
@@ -1230,12 +773,3 @@ private const val STALE_ALPHA = 0.6f
 
 /** 输入框展开时盖在首页上的那层页面底色（设计规格第 3 节：60%–78%）。 */
 private const val SCRIM_ALPHA = 0.78f
-
-/** 电脑有多个 agent 时，会话属于哪个 agent 的名字；只有一个时为 null（不写）。 */
-internal fun agentLabel(
-    state: SessionListState,
-    session: SessionSummary,
-): String? =
-    state.agents.takeIf { it.size > 1 }?.let { agents ->
-        agents.firstOrNull { it.id == session.agent }?.name ?: agents.first().name
-    }

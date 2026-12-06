@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qianyeeew.kite.R
@@ -240,7 +241,7 @@ private fun ApprovalContent(
 
 /** 标题右边的一句：改了几行。参数被截断过、算不出行数时不写。 */
 @Composable
-private fun changeNote(
+internal fun changeNote(
     toolName: String,
     added: Int?,
     removed: Int?,
@@ -257,14 +258,15 @@ private fun changeNote(
 
 /** 命令或文件：等宽 15/23，命中的危险写法加粗并在下面画朱色波浪线。长命令在这一块里滚动，「拒绝」「允许」始终看得见。 */
 @Composable
-private fun ApprovalTarget(
+internal fun ApprovalTarget(
     target: String,
     hits: List<DangerHit>,
     cwd: String?,
+    /** 底边渐隐到什么颜色：放在哪种底上就传哪种。 */
+    fade: Color = DesignTheme.colors.kite,
 ) {
     val colors = DesignTheme.colors
     val scroll = rememberScrollState()
-    val fade = colors.kite
     val text =
         remember(target, hits) {
             buildAnnotatedString {
@@ -354,7 +356,7 @@ private fun DrawScope.drawDangerLines(
  * 改动预览：白色半透明底，最多 4 行改了的行（行首 `+`、`−`，一行放不下就省略），下面「还有 N 行」和「看全部」。
  */
 @Composable
-private fun PreviewBox(
+internal fun PreviewBox(
     preview: ChangePreview,
     onOpenAll: (() -> Unit)?,
 ) {
@@ -424,7 +426,7 @@ private fun PreviewBox(
 
 /** 命中的危险写法：每条规则一行，朱色三角加一句后果，命中的那段字加粗。只做提示，不写「安全」之类的判断。 */
 @Composable
-private fun DangerHints(
+internal fun DangerHints(
     target: String,
     hits: List<DangerHit>,
 ) {
@@ -546,13 +548,14 @@ private fun AllowAlways(
 
 /** 票据上的按钮：「允许」「回答」是墨色底白字，「拒绝」是 1.5 的墨色描边，都是 50 高的胶囊。 */
 @Composable
-private fun TicketButton(
+internal fun TicketButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     filled: Boolean = false,
     enabled: Boolean = true,
     height: androidx.compose.ui.unit.Dp = 50.dp,
+    textSize: TextUnit = 15.sp,
 ) {
     val colors = DesignTheme.colors
     val shape = RoundedCornerShape(percent = 50)
@@ -568,9 +571,10 @@ private fun TicketButton(
     ) {
         Text(
             text,
-            style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
+            style = MaterialTheme.typography.titleSmall.copy(fontSize = textSize),
             color = if (filled) Color.White else colors.onKite,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -779,7 +783,7 @@ private fun CustomField(
 
 /** 提交中、失败的提示。失败且没有「回答」按钮时（单选直答）给一个「重试」。 */
 @Composable
-private fun StatusLine(
+internal fun StatusLine(
     ui: AttentionUi,
     onRetry: (() -> Unit)?,
 ) {
@@ -827,10 +831,10 @@ private fun StatusLine(
 /** 换个时间再试可能成功的错误。没回答、太长这类要先改内容。 */
 private val RETRYABLE = setOf(AttentionError.OFFLINE, AttentionError.FAILED, AttentionError.REJECTED)
 
-private val TICKET_SHAPE = RoundedCornerShape(24.dp)
+internal val TICKET_SHAPE = RoundedCornerShape(24.dp)
 
 /** 票据上的白色半透明底：改动预览、提问的选项、输入框。 */
-private val TICKET_WELL = Color.White.copy(alpha = 0.64f)
+internal val TICKET_WELL = Color.White.copy(alpha = 0.64f)
 
 private const val DISABLED_ALPHA = 0.5f
 

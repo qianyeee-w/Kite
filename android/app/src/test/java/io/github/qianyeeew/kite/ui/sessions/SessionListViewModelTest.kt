@@ -155,13 +155,20 @@ class SessionListViewModelTest {
                             attention = mapOf("a1" to shell),
                         ),
                 )
-            val state = withTimeout(5_000) { vm.state.first { it?.sections?.active?.isNotEmpty() == true } }!!
-            assertEquals(ActiveItem.Waiting(session("w", SessionStatus.WAITING, 1), shell), state.sections.active.single())
+            val state = withTimeout(5_000) { vm.state.first { it?.sections?.waiting?.isNotEmpty() == true } }!!
+            assertEquals(WaitingItem.Session(session("w", SessionStatus.WAITING, 1), shell), state.sections.waiting.single())
             vm.attention.decide(shell, ApprovalDecision.ALLOW)
+            // 在这台手机上处理完的事项马上从票据上去掉，不等插件推送
             val after =
-                withTimeout(
-                    5_000,
-                ) { vm.state.first { (it?.sections?.active?.single() as? ActiveItem.Waiting)?.attention == null } }!!
+                withTimeout(5_000) {
+                    vm.state.first {
+                        it
+                            ?.sections
+                            ?.waiting
+                            ?.single()
+                            ?.attention == null
+                    }
+                }!!
             assertEquals(listOf("a1"), answers)
             assertEquals("h1", after.hostId)
         }
