@@ -6,28 +6,41 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.qianyeeew.kite.R
 import io.github.qianyeeew.kite.ui.DesignTheme
 import io.github.qianyeeew.kite.ui.common.BlockButton
+import io.github.qianyeeew.kite.ui.common.DesignDialog
+import io.github.qianyeeew.kite.ui.common.DialogAction
 
 /**
- * 还没配对电脑时的首页（设计规格第 9 节「空状态」，没有出稿，按第 3 到 6 节的规则做）：一句话说明，
- * 主按钮「扫码配对」，下面「扫不了，手动输入」。
+ * 还没配对电脑时的首页（设计规格第 10 节「空状态」，没有画板，按第 3 到 6 节的规则做）：上面是墨色的风筝和线（不用黄色：
+ * 黄色只表示轮到你）、页面标题和一句话说明；要点的都在屏幕下半部分：「扫码配对」，下面「扫不了码？手动输入」。
  */
 @Composable
 fun NoHostsContent(
@@ -35,35 +48,67 @@ fun NoHostsContent(
     onPair: (manual: Boolean) -> Unit,
 ) {
     val colors = DesignTheme.colors
-    Scaffold(containerColor = colors.page) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.no_hosts_title), style = MaterialTheme.typography.titleLarge, color = colors.text)
-                Text(stringResource(R.string.no_hosts_body), style = MaterialTheme.typography.bodyLarge, color = colors.text)
+    Scaffold(
+        bottomBar = {
+            Column(
+                Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 BlockButton(
                     stringResource(R.string.pair_method_scan),
                     { onPair(false) },
-                    Modifier.fillMaxWidth().padding(top = 8.dp).testTag("no-hosts-scan"),
+                    Modifier.fillMaxWidth().height(54.dp).testTag("no-hosts-scan"),
                     primary = true,
                     tall = true,
                 )
-                Text(
-                    stringResource(R.string.pair_scan_switch_manual),
-                    style = MaterialTheme.typography.bodyMedium.copy(textDecoration = TextDecoration.Underline),
-                    color = colors.textSecondary,
-                    modifier =
-                        Modifier
-                            .heightIn(min = 48.dp)
-                            .clickable(role = Role.Button) { onPair(true) }
-                            .padding(vertical = 12.dp)
-                            .testTag("no-hosts-manual"),
-                )
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .clickable(role = Role.Button) { onPair(true) }
+                        .testTag("no-hosts-manual"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(R.string.pair_scan_switch_manual),
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.text,
+                    )
+                }
                 Text(
                     stringResource(R.string.hosts_version, versionName),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
+        },
+        containerColor = colors.page,
+    ) { padding ->
+        Column(
+            Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 24.dp, end = 24.dp, top = 48.dp, bottom = 24.dp),
+        ) {
+            // 启动页那只风筝（停稳的那一帧），染成墨色；骨架和风筝同色，只剩剪影
+            Icon(painterResource(R.drawable.splash_kite), null, Modifier.size(112.dp).offset(x = (-20).dp), tint = colors.text)
+            Text(
+                stringResource(R.string.no_hosts_title),
+                style = MaterialTheme.typography.headlineLarge,
+                color = colors.text,
+                modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+            )
+            Text(
+                stringResource(R.string.no_hosts_body),
+                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 25.sp),
+                color = colors.textSecondary,
+                modifier = Modifier.padding(top = 10.dp),
+            )
         }
     }
 }
@@ -75,16 +120,12 @@ fun PairMethodDialog(
     onChoose: (manual: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                BlockButton(stringResource(R.string.pair_method_scan), { onChoose(false) }, Modifier.fillMaxWidth(), primary = true)
-                BlockButton(stringResource(R.string.pair_method_manual), { onChoose(true) }, Modifier.fillMaxWidth())
-            }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
+    DesignDialog(
+        onDismiss = onDismiss,
+        title = title,
+        dismiss = DialogAction(stringResource(R.string.action_cancel), onDismiss),
+    ) {
+        BlockButton(stringResource(R.string.pair_method_scan), { onChoose(false) }, Modifier.fillMaxWidth(), primary = true, tall = true)
+        BlockButton(stringResource(R.string.pair_method_manual), { onChoose(true) }, Modifier.fillMaxWidth(), tall = true)
+    }
 }

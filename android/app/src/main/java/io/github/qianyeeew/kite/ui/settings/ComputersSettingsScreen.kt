@@ -21,12 +21,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,9 +52,12 @@ import io.github.qianyeeew.kite.R
 import io.github.qianyeeew.kite.data.api.AgentInfo
 import io.github.qianyeeew.kite.data.settings.SettingsRepository
 import io.github.qianyeeew.kite.ui.DesignTheme
+import io.github.qianyeeew.kite.ui.common.BlockButton
 import io.github.qianyeeew.kite.ui.common.DesignBackBar
+import io.github.qianyeeew.kite.ui.common.DesignDialog
 import io.github.qianyeeew.kite.ui.common.DesignDivider
 import io.github.qianyeeew.kite.ui.common.DesignSwitch
+import io.github.qianyeeew.kite.ui.common.DialogAction
 import io.github.qianyeeew.kite.ui.common.PillButton
 import io.github.qianyeeew.kite.ui.common.RowChevron
 import io.github.qianyeeew.kite.ui.common.RowSecondaryText
@@ -256,37 +257,40 @@ fun ComputersSettingsContent(
     }
     if (keepAliveGuide) {
         // 现有的引导：关闭电池优化、App 的系统设置（小米等需要在这里允许后台运行）
-        AlertDialog(
-            onDismissRequest = { keepAliveGuide = false },
-            title = { Text(stringResource(R.string.reminder_keep_alive)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        stringResource(
-                            if (status.ignoringBatteryOptimizations) R.string.settings_battery_ok else R.string.settings_battery_needed,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    Text(
-                        stringResource(R.string.settings_vendor_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PillButton(stringResource(R.string.settings_app_details), {
-                            keepAliveGuide = false
-                            onAppSettings()
-                        })
-                        PillButton(stringResource(R.string.settings_battery_open), {
-                            keepAliveGuide = false
-                            onBatterySettings()
-                        }, primary = true)
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { keepAliveGuide = false }) { Text(stringResource(R.string.action_cancel)) } },
-        )
+        DesignDialog(
+            onDismiss = { keepAliveGuide = false },
+            title = stringResource(R.string.reminder_keep_alive),
+            body =
+                stringResource(
+                    if (status.ignoringBatteryOptimizations) R.string.settings_battery_ok else R.string.settings_battery_needed,
+                ),
+            dismiss = DialogAction(stringResource(R.string.action_cancel), { keepAliveGuide = false }),
+        ) {
+            Text(
+                stringResource(R.string.settings_vendor_hint),
+                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
+                color = colors.textSecondary,
+            )
+            BlockButton(
+                stringResource(R.string.settings_battery_open),
+                {
+                    keepAliveGuide = false
+                    onBatterySettings()
+                },
+                Modifier.fillMaxWidth(),
+                primary = true,
+                tall = true,
+            )
+            BlockButton(
+                stringResource(R.string.settings_app_details),
+                {
+                    keepAliveGuide = false
+                    onAppSettings()
+                },
+                Modifier.fillMaxWidth(),
+                tall = true,
+            )
+        }
     }
 }
 

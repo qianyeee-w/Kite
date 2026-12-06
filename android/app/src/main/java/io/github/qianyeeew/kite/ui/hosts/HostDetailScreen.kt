@@ -11,15 +11,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,7 +38,10 @@ import io.github.qianyeeew.kite.ui.CodeTextStyles
 import io.github.qianyeeew.kite.ui.DesignTheme
 import io.github.qianyeeew.kite.ui.common.BlockButton
 import io.github.qianyeeew.kite.ui.common.DesignBackBar
+import io.github.qianyeeew.kite.ui.common.DesignDialog
 import io.github.qianyeeew.kite.ui.common.DesignDivider
+import io.github.qianyeeew.kite.ui.common.DesignTextField
+import io.github.qianyeeew.kite.ui.common.DialogAction
 import io.github.qianyeeew.kite.ui.common.FingerprintText
 import io.github.qianyeeew.kite.ui.common.MessageDialog
 import io.github.qianyeeew.kite.ui.common.RowChevron
@@ -299,12 +298,11 @@ fun HostDetailContent(
     }
     if (showingFingerprint) {
         host.credentials?.fingerprint?.let { fingerprint ->
-            AlertDialog(
-                onDismissRequest = { showingFingerprint = false },
-                title = { Text(stringResource(R.string.host_info_fingerprint)) },
-                text = { FingerprintText(fingerprint) },
-                confirmButton = { TextButton(onClick = { showingFingerprint = false }) { Text(stringResource(R.string.action_done)) } },
-            )
+            DesignDialog(
+                onDismiss = { showingFingerprint = false },
+                title = stringResource(R.string.host_info_fingerprint),
+                confirm = DialogAction(stringResource(R.string.action_done), { showingFingerprint = false }),
+            ) { FingerprintText(fingerprint) }
         }
     }
     if (choosingRepair) {
@@ -318,17 +316,20 @@ fun HostDetailContent(
         )
     }
     if (confirmingRemove) {
-        AlertDialog(
-            onDismissRequest = { confirmingRemove = false },
-            title = { Text(stringResource(R.string.host_remove_title, host.name)) },
-            text = { Text(stringResource(R.string.host_remove_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmingRemove = false
-                    onRemove()
-                }) { Text(stringResource(R.string.action_delete), color = colors.danger) }
-            },
-            dismissButton = { TextButton(onClick = { confirmingRemove = false }) { Text(stringResource(R.string.action_cancel)) } },
+        DesignDialog(
+            onDismiss = { confirmingRemove = false },
+            title = stringResource(R.string.host_remove_title, host.name),
+            body = stringResource(R.string.host_remove_body),
+            confirm =
+                DialogAction(
+                    stringResource(R.string.action_delete),
+                    {
+                        confirmingRemove = false
+                        onRemove()
+                    },
+                    danger = true,
+                ),
+            dismiss = DialogAction(stringResource(R.string.action_cancel), { confirmingRemove = false }),
         )
     }
 }
@@ -407,31 +408,23 @@ private fun TextInputDialog(
 ) {
     var text by remember { mutableStateOf(initial) }
     var error by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = {
-                    text = it
-                    error = null
-                },
-                label = { Text(label) },
-                singleLine = true,
-                isError = error != null,
-                supportingText = (error ?: supporting)?.let { { Text(it) } },
-                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            )
-        },
-        confirmButton = { TextButton(onClick = { error = onSave(text) }) { Text(stringResource(R.string.action_save)) } },
-        dismissButton = {
-            Row {
-                if (onDelete != null) {
-                    TextButton(onClick = onDelete) { Text(stringResource(R.string.host_address_delete), color = DesignTheme.colors.danger) }
-                }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-            }
-        },
-    )
+    DesignDialog(
+        onDismiss = onDismiss,
+        title = title,
+        confirm = DialogAction(stringResource(R.string.action_save), { error = onSave(text) }),
+        dismiss = DialogAction(stringResource(R.string.action_cancel), onDismiss),
+        extra = onDelete?.let { DialogAction(stringResource(R.string.host_address_delete), it, danger = true) },
+    ) {
+        DesignTextField(
+            value = text,
+            onValueChange = {
+                text = it
+                error = null
+            },
+            label = label,
+            error = error,
+            supporting = supporting,
+            keyboardType = keyboardType,
+        )
+    }
 }

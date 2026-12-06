@@ -26,9 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,7 +54,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -73,8 +70,10 @@ import io.github.qianyeeew.kite.ui.CodeTextStyles
 import io.github.qianyeeew.kite.ui.DesignTheme
 import io.github.qianyeeew.kite.ui.common.BlockButton
 import io.github.qianyeeew.kite.ui.common.DesignBackBar
+import io.github.qianyeeew.kite.ui.common.DesignTextField
 import io.github.qianyeeew.kite.ui.common.FINGERPRINT_PREFIX
-import io.github.qianyeeew.kite.ui.common.PillButton
+import io.github.qianyeeew.kite.ui.common.StatusMark
+import io.github.qianyeeew.kite.ui.common.StatusMarker
 import io.github.qianyeeew.kite.ui.common.fingerprintPrefix
 import io.github.qianyeeew.kite.ui.common.groupFingerprint
 
@@ -186,6 +185,7 @@ private fun ScanStep(
     // 从系统设置回来时重新检查权限
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { granted = hasCamera() }
 
+    val colors = DesignTheme.colors
     when {
         granted && !unavailable ->
             Viewfinder {
@@ -195,29 +195,59 @@ private fun ScanStep(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-        unavailable -> Text(stringResource(R.string.pair_camera_unavailable), color = MaterialTheme.colorScheme.error)
-        !asked -> Text(stringResource(R.string.pair_camera_needed))
+        unavailable -> PairText(stringResource(R.string.pair_camera_unavailable), danger = true)
+        !asked -> PairText(stringResource(R.string.pair_camera_needed))
         else -> {
-            Text(stringResource(R.string.pair_camera_denied), color = MaterialTheme.colorScheme.error)
-            PillButton(stringResource(R.string.pair_camera_grant), { launcher.launch(Manifest.permission.CAMERA) }, primary = true)
-            PillButton(stringResource(R.string.pair_camera_settings), {
-                context.startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
-                )
-            })
+            PairText(stringResource(R.string.pair_camera_denied), danger = true)
+            BlockButton(
+                stringResource(R.string.pair_camera_grant),
+                { launcher.launch(Manifest.permission.CAMERA) },
+                Modifier.fillMaxWidth(),
+                primary = true,
+                tall = true,
+            )
+            BlockButton(
+                stringResource(R.string.pair_camera_settings),
+                {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                    )
+                },
+                Modifier.fillMaxWidth(),
+                tall = true,
+            )
         }
     }
-    Text(stringResource(R.string.pair_scan_hint), style = MaterialTheme.typography.bodyLarge, color = DesignTheme.colors.text)
-    if (step.invalidQr) Text(stringResource(R.string.pair_scan_invalid), color = MaterialTheme.colorScheme.error)
+    PairText(stringResource(R.string.pair_scan_hint))
+    if (step.invalidQr) PairText(stringResource(R.string.pair_scan_invalid), danger = true)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .clickable(role = Role.Button, onClick = actions.onSwitchToManual)
+            .testTag("scan-switch-manual"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            stringResource(R.string.pair_scan_switch_manual),
+            style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
+            fontWeight = FontWeight.SemiBold,
+            color = colors.text,
+        )
+    }
+}
+
+/** 配对页上的一段说明：15/24；出错时朱红字。 */
+@Composable
+private fun PairText(
+    text: String,
+    danger: Boolean = false,
+) {
     Text(
-        stringResource(R.string.pair_scan_switch_manual),
-        style = MaterialTheme.typography.bodyLarge.copy(textDecoration = TextDecoration.Underline),
-        color = DesignTheme.colors.textSecondary,
-        modifier =
-            Modifier
-                .heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClick = actions.onSwitchToManual)
-                .padding(vertical = 10.dp),
+        text,
+        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
+        color = if (danger) DesignTheme.colors.danger else DesignTheme.colors.textSecondary,
     )
 }
 
@@ -263,36 +293,32 @@ private fun ManualStep(
     form: ManualForm,
     actions: PairingActions,
 ) {
-    Text(stringResource(R.string.pair_manual_hint), style = MaterialTheme.typography.bodyMedium)
-    OutlinedTextField(
+    PairText(stringResource(R.string.pair_manual_hint))
+    DesignTextField(
         value = form.host,
         onValueChange = { actions.onFormChange(it, form.port, form.code) },
-        label = { Text(stringResource(R.string.pair_manual_host)) },
-        placeholder = { Text(stringResource(R.string.pair_manual_host_example)) },
-        isError = form.hostInvalid,
-        supportingText = if (form.hostInvalid) ({ Text(stringResource(R.string.pair_manual_host_invalid)) }) else null,
-        singleLine = true,
+        label = stringResource(R.string.pair_manual_host),
+        placeholder = stringResource(R.string.pair_manual_host_example),
+        error = if (form.hostInvalid) stringResource(R.string.pair_manual_host_invalid) else null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-        modifier = Modifier.fillMaxWidth().testTag("manual-host"),
+        mono = true,
+        tag = "manual-host",
     )
-    OutlinedTextField(
+    DesignTextField(
         value = form.port,
         onValueChange = { actions.onFormChange(form.host, it, form.code) },
-        label = { Text(stringResource(R.string.pair_manual_port)) },
-        isError = form.portInvalid,
-        supportingText = if (form.portInvalid) ({ Text(stringResource(R.string.pair_manual_port_invalid)) }) else null,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier.fillMaxWidth().testTag("manual-port"),
+        label = stringResource(R.string.pair_manual_port),
+        error = if (form.portInvalid) stringResource(R.string.pair_manual_port_invalid) else null,
+        keyboardType = KeyboardType.Number,
+        mono = true,
+        tag = "manual-port",
     )
-    OutlinedTextField(
+    DesignTextField(
         value = form.code,
         onValueChange = { actions.onFormChange(form.host, form.port, it) },
-        label = { Text(stringResource(R.string.pair_manual_code)) },
-        placeholder = { Text(stringResource(R.string.pair_manual_code_example)) },
-        isError = form.codeInvalid,
-        supportingText = if (form.codeInvalid) ({ Text(stringResource(R.string.pair_manual_code_invalid)) }) else null,
-        singleLine = true,
+        label = stringResource(R.string.pair_manual_code),
+        placeholder = stringResource(R.string.pair_manual_code_example),
+        error = if (form.codeInvalid) stringResource(R.string.pair_manual_code_invalid) else null,
         // 密码类型的键盘不会记住输入的内容（配对码是一次性的秘密）；文字照常显示，方便核对
         keyboardOptions =
             KeyboardOptions(
@@ -300,10 +326,11 @@ private fun ManualStep(
                 capitalization = KeyboardCapitalization.Characters,
                 autoCorrectEnabled = false,
             ),
-        modifier = Modifier.fillMaxWidth().testTag("manual-code"),
+        mono = true,
+        tag = "manual-code",
     )
     form.probeError?.let { error ->
-        Text(
+        PairText(
             stringResource(
                 when (error) {
                     PairingProbe.Result.Timeout -> R.string.pair_probe_timeout
@@ -311,10 +338,16 @@ private fun ManualStep(
                     else -> R.string.pair_probe_unreachable
                 },
             ),
-            color = MaterialTheme.colorScheme.error,
+            danger = true,
         )
     }
-    BlockButton(stringResource(R.string.pair_manual_next), actions.onSubmitManual, Modifier.fillMaxWidth(), primary = true, tall = true)
+    BlockButton(
+        stringResource(R.string.pair_manual_next),
+        actions.onSubmitManual,
+        Modifier.fillMaxWidth().height(54.dp),
+        primary = true,
+        tall = true,
+    )
 }
 
 /**
@@ -468,18 +501,21 @@ private fun Outcome(
         modifier = Modifier.semantics { heading() },
     )
     body?.let { Text(it, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 25.sp), color = DesignTheme.colors.textSecondary) }
-    BlockButton(primary.first, primary.second, Modifier.fillMaxWidth(), primary = true, tall = true)
+    BlockButton(primary.first, primary.second, Modifier.fillMaxWidth().padding(top = 8.dp).height(54.dp), primary = true, tall = true)
     secondary?.let { (label, onClick) ->
-        BlockButton(label, onClick, Modifier.fillMaxWidth(), tall = true)
+        BlockButton(label, onClick, Modifier.fillMaxWidth().height(54.dp), tall = true)
     }
 }
 
+/** 正在连接、正在配对：中性的细圆环加一句话（不用信号色）。 */
 @Composable
 private fun Progress(text: String) {
-    Box(Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            CircularProgressIndicator()
-            Text(text)
-        }
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StatusMarker(StatusMark.LOADING)
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = DesignTheme.colors.textSecondary)
     }
 }

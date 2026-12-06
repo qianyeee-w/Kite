@@ -26,14 +26,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -58,6 +56,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,6 +64,7 @@ import io.github.qianyeeew.kite.R
 import io.github.qianyeeew.kite.data.api.ModelRef
 import io.github.qianyeeew.kite.data.api.SessionStatus
 import io.github.qianyeeew.kite.data.image.ImageRef
+import io.github.qianyeeew.kite.ui.CodeTextStyles
 import io.github.qianyeeew.kite.ui.DesignTheme
 import io.github.qianyeeew.kite.ui.attention.AttentionCard
 import io.github.qianyeeew.kite.ui.attention.AttentionCardActions
@@ -73,6 +73,8 @@ import io.github.qianyeeew.kite.ui.attention.ComposerAttention
 import io.github.qianyeeew.kite.ui.attention.Resolution
 import io.github.qianyeeew.kite.ui.attention.composerAttention
 import io.github.qianyeeew.kite.ui.common.DesignBackBar
+import io.github.qianyeeew.kite.ui.common.DesignDialog
+import io.github.qianyeeew.kite.ui.common.DialogAction
 import io.github.qianyeeew.kite.ui.common.LocalPanelDismiss
 import io.github.qianyeeew.kite.ui.common.PillButton
 import io.github.qianyeeew.kite.ui.common.StatusMark
@@ -605,30 +607,36 @@ private fun LinkDialog(
     val uri = remember(link) { link.toUri() }
     val supported = uri.scheme?.lowercase() in setOf("http", "https")
     var failed by remember { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chat_link_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(link, style = MaterialTheme.typography.bodyMedium)
-                if (!supported) Text(stringResource(R.string.chat_link_unsupported), color = MaterialTheme.colorScheme.error)
-                if (failed) Text(stringResource(R.string.chat_link_no_browser), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        confirmButton = {
+    val colors = DesignTheme.colors
+    DesignDialog(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.chat_link_title),
+        confirm =
             if (supported) {
-                TextButton(onClick = {
+                DialogAction(stringResource(R.string.chat_link_open), {
                     try {
                         context.startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
                         onDismiss()
                     } catch (_: ActivityNotFoundException) {
                         failed = true
                     }
-                }) { Text(stringResource(R.string.chat_link_open)) }
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
+                })
+            } else {
+                null
+            },
+        dismiss = DialogAction(stringResource(R.string.action_cancel), onDismiss),
+    ) {
+        // 链接原样用等宽字写出来，打开前看清楚去哪里
+        Text(link, style = CodeTextStyles.inline.copy(lineHeight = 20.sp), color = colors.text)
+        if (!supported) {
+            Text(
+                stringResource(R.string.chat_link_unsupported),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.danger,
+            )
+        }
+        if (failed) Text(stringResource(R.string.chat_link_no_browser), style = MaterialTheme.typography.bodyMedium, color = colors.danger)
+    }
 }
 
 private class ConfirmingUriHandler(
