@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 启动页进场的缓动：cubic-bezier(.3, .7, .3, 1)，起得快、落得稳（画板 Splash） -->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:controlX1="0.3"
+    android:controlX2="0.3"
+    android:controlY1="0.7"
+    android:controlY2="1" />

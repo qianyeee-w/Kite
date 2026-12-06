@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#FFC83D</color>
+    <!-- 启动页（设计规格「启动页」，画板 Splash）：浅色是鸢黄底、墨色风筝和线，和桌面图标一样。深色见 values-night -->
+    <color name="splash_background">#FFC83D</color>
+    <color name="splash_kite">#161B2E</color>
+    <!-- 风筝的骨架：鸢黄的 50% -->
+    <color name="splash_bone">#80FFC83D</color>
+    <color name="splash_line">#161B2E</color>
+    <!-- 线的末端渐隐到这里，不会被系统的圆形遮罩切出硬边 -->
+    <color name="splash_line_clear">#00161B2E</color>
 </resources>

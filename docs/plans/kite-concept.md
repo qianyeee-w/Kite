@@ -347,3 +347,18 @@
     - `ComputersSettingsUiTest`：局域网和中继两种在线写法、agent 胶囊、两个通知开关的联动。
 
     设备测试只编译。`test`、`lint ktlintCheck`、`assembleDebug` 通过。`HostConnectionTest.subscriptionsAreRefCountedAndRoutedBySession` 在整套测试一起跑、机器忙时偶尔失败一次（第二个收集者多收到一个 `Resync`），单独跑稳定通过；和 K7 无关，原来就有，记在这里，之后单独修。
+- **K8（2026-12-06，完成）**
+  - 依赖：`androidx.core:core-splashscreen` 1.2.0，单独一次提交，`android/AGENTS.md` 的选型表加了一行。
+  - 主题（`values/themes.xml`）：`Theme.Kite.Starting`，底色、动画图标、750ms、`postSplashScreenTheme` 换回 `Theme.Kite`；只挂在 `MainActivity` 上。深浅色只靠颜色资源切换（`values-night/colors.xml`）：浅色鸢黄底、墨色风筝和线；深色墨底、鸢黄风筝、纸色线、墨色 22% 的骨架。状态栏和导航栏的图标跟着底色换深浅。
+  - 图标（`splash_kite.xml` 停稳的那一帧，`splash_icon.xml` 动画）：和桌面图标同一只风筝，线从左下角 (30, 80) 连到风筝，越往下越淡，最下面透明。进场 750ms：线用 `trimPathEnd` 在 75–450ms 放出去；风筝 190ms 起从左下方升起、从透明到不透明，525ms 偏到右边 5 度、高出一点，再摆回来停稳。缓动是画板的 `cubic-bezier(.3, .7, .3, 1)`。
+  - 只等本地数据（`StartupGate`）：`setKeepOnScreenCondition` 只看配过的电脑从手机上读出第一份没有，**不等网络**；读得慢最多挡 1.5 秒，读坏了也放行，由首页自己处理。
+  - 退场（`SplashExit.kt`）300ms：底色淡去，风筝缩到 16dp 宽、路上偏 12 度，飞到顶栏「全部电脑」前面的记号处，最后 30% 淡掉。App 准备得快时系统直接打断进场进入退场。系统关掉动画时直接去掉启动页（停稳的那一帧是图标本身，所以关掉动画时看到的也是它）。
+  - 和规格的出入：
+    - 规格写「等配过的电脑和缓存的会话」，但手机上没有会话缓存（会话都是连上电脑后取的），所以只等配过的电脑。
+    - 退场时线跟着风筝一起缩小、淡掉，没有单独「收起」：系统给的只是整个图标的视图，动不了里面的线。
+    - 风筝的落点按两种情况算：安卓 12 起系统的图标视图是 192dp 的圆、横跨画布中间 72 单位；8–11 上 core-splashscreen 的视图是整块画布。这是照系统和库的尺寸推的，**落点和大小要真机看**。
+  - 测试：
+    - `StartupGateTest`：几份本地数据都读出第一份才放行；读出第一份就够，不等后面的更新；读得太慢 1.5 秒后放行；读坏了也放行。
+    - `SplashExitTest`：两种图标视图下，风筝都缩到记号的宽度、中心落在记号的中心。
+
+    `test`（483 个）、`lint ktlintCheck`、`assembleDebug` 通过，设备测试编译通过。进场和退场动画、深浅色、安卓 8–11 上的样子要真机看。
