@@ -43,6 +43,10 @@ data class AttentionPageState(
     val pending: Boolean = false,
     /** 事项所属的会话在会话列表中（可以打开）。子代理发起的事项不在。 */
     val sessionKnown: Boolean = false,
+    /** 会话的工作目录（危险写法提示判断「项目目录以外」用），不知道时为 null。 */
+    val cwd: String? = null,
+    /** 发起它的 agent 的名字，不知道时为 null。 */
+    val agentName: String? = null,
     val ui: AttentionUi = AttentionUi(),
 )
 
@@ -68,12 +72,15 @@ class AttentionViewModel(
             val current = host?.attention?.get(attentionId)
             if (current != null) lastSeen = current
             val attention = current ?: lastSeen
+            val session = attention?.let { host?.sessions?.get(it.sessionId) }
             AttentionPageState(
                 link = host?.status ?: LinkStatus.Stopped,
                 attention = attention,
                 pending = current != null && ui[attentionId]?.resolution == null,
-                sessionKnown = attention != null && host?.sessions?.containsKey(attention.sessionId) == true,
+                sessionKnown = session != null,
                 ui = ui[attentionId] ?: AttentionUi(),
+                cwd = session?.cwd,
+                agentName = session?.let { host?.agentOf(it)?.name },
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, AttentionPageState())
 }
@@ -83,12 +90,18 @@ fun AttentionScreen(
     viewModel: AttentionViewModel,
     onBack: () -> Unit,
     onOpenSession: (sessionId: String) -> Unit,
+    onOpenChange: (attentionId: String) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val notice by viewModel.handler.notice.collectAsStateWithLifecycle()
     // 在这个页面上看到了结果，不需要再弹提示
     LaunchedEffect(notice) { if (notice != null) viewModel.handler.dismissNotice() }
-    AttentionPageContent(state, AttentionCardActions.of(viewModel.handler), onBack, onOpenSession)
+    AttentionPageContent(
+        state,
+        AttentionCardActions.of(viewModel.handler, onOpenChange = { onOpenChange(it.attentionId) }),
+        onBack,
+        onOpenSession,
+    )
 }
 
 /** 独立的处理页（设计规格第 9 节）：只有返回键，内容是 7.4、7.5 的同一个面板。 */
@@ -112,7 +125,8 @@ fun AttentionPageContent(
             val resolution = state.ui.resolution
             when {
                 resolution != null -> Message(resolutionText(resolution))
-                state.pending && attention != null -> AttentionCard(attention, state.ui, actions)
+                state.pending && attention != null ->
+                    AttentionCard(attention, state.ui, actions, cwd = state.cwd, agentName = state.agentName)
                 // 看到过，但已经不在待处理列表中了（例如重连后的 hello 里没有它）
                 attention != null -> Message(stringResource(R.string.attention_done_elsewhere))
                 state.link is LinkStatus.Online -> Message(stringResource(R.string.attention_not_found))

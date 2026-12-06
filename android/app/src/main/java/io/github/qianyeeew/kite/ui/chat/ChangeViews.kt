@@ -193,7 +193,8 @@ fun DiffScreen(
 
 /**
  * 看改动的内容：顶部按文件切换（选中的是墨色底），下面白底上是整屏的改动对比，长行折行。
- * 一个文件改了几次就分几段，每段上面写「第 N 处改动」。长按一行（不是空行）引用它。
+ * 一个文件改了几次就分几段，每段上面写「第 N 处改动」。长按一行（不是空行）引用它；[onQuote] 为 null 时不能引用
+ * （审批时输入框不可用）。
  */
 @Composable
 fun DiffContent(
@@ -201,12 +202,13 @@ fun DiffContent(
     files: List<FileChange>,
     startFile: Int,
     onBack: () -> Unit,
-    onQuote: (String) -> Unit,
+    onQuote: ((String) -> Unit)?,
+    title: String = stringResource(R.string.diff_title),
 ) {
     val colors = DesignTheme.colors
     var selected by rememberSaveable { mutableIntStateOf(startFile.coerceIn(0, maxOf(0, files.lastIndex))) }
     Scaffold(
-        topBar = { DesignBackBar(onBack, stringResource(R.string.diff_title), subtitle) },
+        topBar = { DesignBackBar(onBack, title, subtitle) },
         containerColor = colors.page,
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
@@ -271,7 +273,7 @@ fun DiffContent(
                         }
                     }
                     itemsIndexed(hunk.lines, key = { i, _ -> "line:$h:$i" }) { _, line ->
-                        DiffRow(line, onQuote = { onQuote(quoteText(lead, line.text)) })
+                        DiffRow(line, onQuote = onQuote?.let { quote -> { quote(quoteText(lead, line.text)) } })
                     }
                     if (hunk.clipped) {
                         item(key = "clipped:$h") {
@@ -323,7 +325,7 @@ private fun FileChip(
 @Composable
 private fun DiffRow(
     line: DiffLine,
-    onQuote: () -> Unit,
+    onQuote: (() -> Unit)?,
 ) {
     val colors = DesignTheme.colors
     val haptic = LocalHapticFeedback.current
@@ -345,7 +347,7 @@ private fun DiffRow(
             .fillMaxWidth()
             .background(background)
             .let {
-                if (line.text.isBlank()) {
+                if (line.text.isBlank() || onQuote == null) {
                     it
                 } else {
                     it.combinedClickable(

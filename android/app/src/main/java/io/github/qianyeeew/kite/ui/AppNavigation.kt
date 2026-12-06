@@ -16,6 +16,7 @@ import androidx.navigation.toRoute
 import io.github.qianyeeew.kite.AppContainer
 import io.github.qianyeeew.kite.service.NotificationTarget
 import io.github.qianyeeew.kite.service.VisibleSession
+import io.github.qianyeeew.kite.ui.attention.ApprovalChangeScreen
 import io.github.qianyeeew.kite.ui.attention.AttentionScreen
 import io.github.qianyeeew.kite.ui.attention.AttentionViewModel
 import io.github.qianyeeew.kite.ui.attention.LiveAttentionResponder
@@ -73,6 +74,13 @@ data class DiffRoute(
     val sessionId: String,
     val turn: Int,
     val file: Int = 0,
+)
+
+/** 审批改文件时的「看全部」：要做的改动（还没改）。 */
+@Serializable
+data class ApprovalChangeRoute(
+    val hostId: String,
+    val attentionId: String,
 )
 
 /** 独立的处理页面（子代理发起的事项、从通知进入）。 */
@@ -160,6 +168,7 @@ fun AppNavigation(
                 onBack = { nav.popBackStack() },
                 onOpenPlan = { nav.navigate(PlanRoute(route.hostId, route.sessionId)) },
                 onOpenChanges = { turn, file -> nav.navigate(DiffRoute(route.hostId, route.sessionId, turn, file)) },
+                onOpenApprovalChange = { nav.navigate(ApprovalChangeRoute(route.hostId, it)) },
                 // 另开的对话：叠在原会话上面（返回回到原会话，用户确认），那条消息的文字放进它的输入框
                 onForked = { done ->
                     container.handoffs.put(route.hostId, done.sessionId, ChatHandoff.Forked(done.text, done.workspaceAttached))
@@ -210,7 +219,12 @@ fun AppNavigation(
                     },
                 onBack = { nav.popBackStack() },
                 onOpenSession = { nav.navigate(SessionRoute(route.hostId, it)) },
+                onOpenChange = { nav.navigate(ApprovalChangeRoute(route.hostId, it)) },
             )
+        }
+        composable<ApprovalChangeRoute> { entry ->
+            val route = entry.toRoute<ApprovalChangeRoute>()
+            ApprovalChangeScreen(container.connections.states, route.hostId, route.attentionId, onBack = { nav.popBackStack() })
         }
         composable<SettingsRoute> {
             val hosts = viewModel { HostListViewModel(container.hosts.hosts, container.connections.states) }

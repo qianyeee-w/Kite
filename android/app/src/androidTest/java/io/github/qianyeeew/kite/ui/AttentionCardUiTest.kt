@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -49,6 +50,9 @@ import io.github.qianyeeew.kite.ui.attention.AttentionCardActions
 import io.github.qianyeeew.kite.ui.attention.AttentionPageContent
 import io.github.qianyeeew.kite.ui.attention.AttentionPageState
 import io.github.qianyeeew.kite.ui.attention.AttentionUi
+import io.github.qianyeeew.kite.ui.attention.CHANGE_PREVIEW_TAG
+import io.github.qianyeeew.kite.ui.attention.DANGER_HINTS_TAG
+import io.github.qianyeeew.kite.ui.attention.PREVIEW_ALL_TAG
 import io.github.qianyeeew.kite.ui.attention.Resolution
 import io.github.qianyeeew.kite.ui.chat.ChatActions
 import io.github.qianyeeew.kite.ui.chat.ChatContent
@@ -98,7 +102,7 @@ class AttentionCardUiTest {
         }
         compose.onNodeWithText(text(R.string.attention_run)).assertExists()
         compose.onNodeWithTag("approval-target").assertTextEquals("npm test")
-        compose.onNodeWithText("~/code/app").assertExists()
+        compose.onNodeWithText(context.getString(R.string.attention_in_dir, "~/code/app")).assertExists()
         // DSH 的审批只对当前这一个请求有效，没有「以后都允许」（spec-v1、protocol.md 5.3）
         val labels =
             compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().mapNotNull { node ->
@@ -320,6 +324,9 @@ class AttentionCardUiTest {
         var state by mutableStateOf(onlineChatState(SessionStatus.WAITING).copy(attention = listOf(attention)))
         compose.setContent { KiteTheme { ChatContent(state, null, Picker.Closed, ChatActions()) } }
         compose.onNodeWithTag("attention-panel").assertIsDisplayed()
+        // 会话里正在跑的那一行换成小风筝和「等你决定」
+        compose.onNodeWithTag("waiting-line").assertExists()
+        compose.onNodeWithText(text(R.string.chat_waiting_decision)).assertExists()
         compose.onNodeWithTag("chat-input").assertIsNotEnabled()
         compose.onNodeWithText(text(R.string.chat_input_hint_approval)).assertIsDisplayed()
         compose.onNodeWithTag("chat-stop").assertIsEnabled()
@@ -327,6 +334,82 @@ class AttentionCardUiTest {
         compose.runOnIdle { state = onlineChatState(SessionStatus.RUNNING) }
         compose.onNodeWithTag("attention-panel").assertDoesNotExist()
         compose.onNodeWithTag("chat-input").assertIsEnabled()
+    }
+
+    /**
+     * 危险写法提示（落地方案 K3）：命中时划线并写一句后果，按钮和普通命令一样；没有命中时什么都不显示，
+     * 也不出现「安全」「低风险」之类的字。
+     */
+    @Test
+    fun dangerHintsAppearOnlyWhenARuleMatchesAndNeverChangeTheButtons() {
+        var command by mutableStateOf("git push --force origin release")
+        val decisions = mutableListOf<ApprovalDecision>()
+        compose.setContent {
+            KiteTheme {
+                AttentionCard(
+                    Attention(
+                        "a7",
+                        "s1",
+                        AttentionKind.APPROVAL,
+                        approval = Approval("bash", input = JsonObject(mapOf("command" to JsonPrimitive(command)))),
+                        createdAt = 0,
+                    ),
+                    AttentionUi(),
+                    AttentionCardActions(onDecide = { _, d -> decisions += d }),
+                    cwd = "/home/me/code/kite",
+                )
+            }
+        }
+        compose.onNodeWithTag(DANGER_HINTS_TAG).assertIsDisplayed()
+        compose.onNodeWithTag("danger-force_push").assertIsDisplayed()
+        compose.onNode(hasText(context.getString(R.string.danger_force_push, "--force"))).assertExists()
+        compose.onNodeWithText(text(R.string.attention_allow)).performClick()
+        compose.runOnIdle { assertEquals(listOf(ApprovalDecision.ALLOW), decisions) }
+
+        compose.runOnIdle { command = "npm test" }
+        compose.onNodeWithTag(DANGER_HINTS_TAG).assertDoesNotExist()
+        listOf("安全", "低风险").forEach {
+            assertEquals(0, compose.onAllNodes(hasText(it, substring = true)).fetchSemanticsNodes().size)
+        }
+        compose.onNodeWithText(text(R.string.attention_allow)).assertIsEnabled()
+    }
+
+    /** 审批写文件：标题右边写几行，最多预览 4 行，「还有 N 行」和「看全部」。 */
+    @Test
+    fun editApprovalPreviewsTheChange() {
+        val content = (1..19).joinToString("\n") { "第 $it 行" }
+        val opened = mutableListOf<String>()
+        compose.setContent {
+            KiteTheme {
+                AttentionCard(
+                    Attention(
+                        "a8",
+                        "s1",
+                        AttentionKind.APPROVAL,
+                        approval =
+                            Approval(
+                                "write",
+                                input =
+                                    JsonObject(
+                                        mapOf("file_path" to JsonPrimitive("host/README.md"), "content" to JsonPrimitive(content)),
+                                    ),
+                            ),
+                        createdAt = 0,
+                    ),
+                    AttentionUi(),
+                    AttentionCardActions(onOpenChange = { opened += it.attentionId }),
+                )
+            }
+        }
+        compose.onNodeWithText(text(R.string.attention_edit)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.attention_write_lines, 19)).assertExists()
+        compose.onNodeWithTag("approval-target").assertTextEquals("host/README.md")
+        compose.onNodeWithTag(CHANGE_PREVIEW_TAG).assertIsDisplayed()
+        compose.onNodeWithText("第 4 行").assertExists()
+        compose.onNodeWithText("第 5 行").assertDoesNotExist()
+        compose.onNodeWithText(context.getString(R.string.attention_preview_more, 15)).assertExists()
+        compose.onNodeWithTag(PREVIEW_ALL_TAG).performClick()
+        assertEquals(listOf("a8"), opened)
     }
 
     /** 只有一个问题时，输入框里写的就是答案。 */

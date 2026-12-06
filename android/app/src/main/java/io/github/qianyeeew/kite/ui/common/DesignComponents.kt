@@ -83,13 +83,14 @@ enum class StatusMark {
 
 /**
  * 轮到你是 12dp 高的风筝，正在跑是 7dp 的风蓝圆点，加载是直径 10 的细圆环（持续旋转）。
- * 标记旁边通常有文字说明，所以默认不朗读；单独出现时传 [description]。
+ * 标记旁边通常有文字说明，所以默认不朗读；单独出现时传 [description]。[onTicket]：画在黄色票据上（风筝和圆环用墨色）。
  */
 @Composable
 fun StatusMarker(
     mark: StatusMark,
     modifier: Modifier = Modifier,
     description: String? = null,
+    onTicket: Boolean = false,
 ) {
     val semantics =
         if (description != null) {
@@ -98,15 +99,20 @@ fun StatusMarker(
             Modifier.clearAndSetSemantics {}
         }
     when (mark) {
-        StatusMark.WAITING -> KiteMark(modifier.testTag(STATUS_WAITING_TAG).then(semantics), height = 12.dp)
+        StatusMark.WAITING -> KiteMark(modifier.testTag(STATUS_WAITING_TAG).then(semantics), height = 12.dp, onTicket = onTicket)
         StatusMark.RUNNING -> RunDot(modifier.testTag(STATUS_RUNNING_TAG).then(semantics))
-        StatusMark.LOADING -> RunningSpinner(modifier.testTag(STATUS_LOADING_TAG).then(semantics))
+        StatusMark.LOADING -> RunningSpinner(modifier.testTag(STATUS_LOADING_TAG).then(semantics), onTicket)
     }
 }
 
 @Composable
-private fun RunningSpinner(modifier: Modifier) {
+private fun RunningSpinner(
+    modifier: Modifier,
+    onTicket: Boolean,
+) {
     val colors = DesignTheme.colors
+    val arc = if (onTicket) colors.onKite else colors.text
+    val track = if (onTicket) colors.onKite.copy(alpha = 0.25f) else colors.spinnerTrack
     val rotation by rememberInfiniteTransition(label = "spinner").animateFloat(
         initialValue = 0f,
         targetValue = 360f,
@@ -117,10 +123,10 @@ private fun RunningSpinner(modifier: Modifier) {
         val stroke = 1.5.dp.toPx()
         val inset = stroke / 2
         val arcSize = Size(size.width - stroke, size.height - stroke)
-        drawCircle(colors.spinnerTrack, radius = (size.minDimension - stroke) / 2, style = Stroke(stroke))
+        drawCircle(track, radius = (size.minDimension - stroke) / 2, style = Stroke(stroke))
         rotate(rotation) {
             drawArc(
-                colors.text,
+                arc,
                 startAngle = -135f,
                 sweepAngle = 90f,
                 useCenter = false,
