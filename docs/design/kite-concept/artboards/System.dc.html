@@ -14,7 +14,7 @@ body{margin:0}
 a{color:#2448D8}a:hover{color:#16309E}
 </style>
 </helmet>
-<div style="width:1280px;height:1680px;box-sizing:border-box;background:#F2F4F7;color:#161B2E;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;padding:64px;display:flex;flex-direction:column;gap:56px">
+<div style="width:1280px;height:2040px;box-sizing:border-box;background:#F2F4F7;color:#161B2E;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;padding:64px;display:flex;flex-direction:column;gap:56px">
 
   <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:64px">
     <div style="display:flex;flex-direction:column;gap:18px">
@@ -106,9 +106,63 @@ a{color:#2448D8}a:hover{color:#16309E}
       <p style="margin:0;font-size:13px;line-height:20px;color:#565D72">展开过程时，尾巴竖过来变成一条线，每一步是线上的一个节点（上面五种）。</p>
     </section>
   </div>
+  <section style="display:flex;flex-direction:column;gap:16px">
+    <h2 style="margin:0;font-size:22px;line-height:30px;font-weight:700">分隔：同类用线，换段用色带</h2>
+    <div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:20px">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div aria-hidden="true" style="height:150px;border-radius:16px;background:#F2F4F7;box-shadow:inset 0 0 0 1px #DDE1E8;overflow:hidden;padding:8px 16px 0;box-sizing:border-box;font-size:13px;line-height:19px">
+          <div style="padding:12px 0;border-bottom:1px solid #DDE1E8">修复中继断线重连</div>
+          <div style="padding:12px 0;border-bottom:1px solid #DDE1E8">首页最近列表加未读标记</div>
+          <div style="padding:12px 0">给周报配一张封面图</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <span style="font-size:15px;line-height:22px;font-weight:700">细线：同一段里的行</span>
+          <span style="font-size:13px;line-height:20px;color:#3A4056">1dp #DDE1E8。列表里的行、提醒开关、同一台电脑的项目。</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div aria-hidden="true" style="height:150px;border-radius:16px;background:#F2F4F7;box-shadow:inset 0 0 0 1px #DDE1E8;overflow:hidden;font-size:13px;line-height:19px">
+          <div style="padding:14px 16px 12px;border-bottom:1px solid #DDE1E8">首页最近列表加未读标记</div>
+          <div style="height:8px;margin-top:14px;background:#E6E9EF"></div>
+          <div style="padding:14px 16px 0;font-size:12px;line-height:18px;font-weight:600;color:#565D72">最近结果</div>
+          <div style="padding:6px 16px 0;font-weight:600">整理配对页文案</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <span style="font-size:15px;line-height:22px;font-weight:700">色带：一页里换一段</span>
+          <span style="font-size:13px;line-height:20px;color:#3A4056">8dp 通栏，浅色 #E6E9EF，深色用面色 #191D29，上下各留约 20dp。正在做和最近结果、展开的项目组和其他组、电脑和提醒。</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div aria-hidden="true" style="height:150px;border-radius:16px;background:#F2F4F7;box-shadow:inset 0 0 0 1px #DDE1E8;overflow:hidden;padding:14px 12px;box-sizing:border-box">
+          <div style="background:#FFFFFF;border-radius:16px;box-shadow:0 0 0 1.5px #161B2E;overflow:hidden">
+            <div style="background:#F4F5F8;padding:10px;display:flex;gap:6px">
+              <span style="height:30px;padding:0 10px;border-radius:15px;background:#161B2E;color:#FFFFFF;font-size:12.5px;font-weight:600;display:flex;align-items:center">✓ kite</span>
+              <span style="height:30px;padding:0 10px;border-radius:15px;background:#FFFFFF;box-shadow:inset 0 0 0 1.5px #C9CED8;font-size:12.5px;display:flex;align-items:center">blog</span>
+            </div>
+            <div style="border-top:1px solid #DDE1E8;padding:10px 12px 14px;font-size:13px;line-height:19px">给首页的最近列表加上未读标记</div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <span style="font-size:15px;line-height:22px;font-weight:700">换底色：一块里的两部分</span>
+          <span style="font-size:13px;line-height:20px;color:#3A4056">卡片里「放在哪」的部分用 #F4F5F8，写字的部分是白的。底部操作栏用白底加一条线，和上面的内容分开。</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div aria-hidden="true" style="height:150px;border-radius:16px;background:#F2F4F7;box-shadow:inset 0 0 0 1px #DDE1E8;overflow:hidden;padding:14px 16px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:19px">
+          <div>现在登记成功就清零，补了两个测试。</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#565D72"><span style="flex:1;height:1px;background:#CDD2DC"></span>这一轮用了 3 分 12 秒<span style="flex:1;height:1px;background:#CDD2DC"></span></div>
+          <div style="align-self:flex-end;background:#E1E6F3;border-radius:16px 16px 5px 16px;padding:7px 12px">顺便跑一遍 relay-e2e</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <span style="font-size:15px;line-height:22px;font-weight:700">居中的线：一轮结束</span>
+          <span style="font-size:13px;line-height:20px;color:#3A4056">会话里每一轮的结尾画一条居中的细线，写这一轮用了多久；下一轮从线下面开始。</span>
+        </div>
+      </div>
+    </div>
+  </section>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1680}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2040}}'>
 class Component extends DCLogic {
   renderVals() {
     const m = { r: [5, '#8B93A6'], t: [3, '#8B93A6'], x: [10, '#565D72'], e: [16, '#161B2E'], f: [10, '#C8371D'] };

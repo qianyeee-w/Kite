@@ -28,13 +28,13 @@ button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2p
     </div>
   </header>
 
-  <nav aria-label="当前位置" style="display:flex;align-items:center;gap:2px;padding:0 14px 6px;flex-shrink:0;font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:14px">
+  <nav aria-label="当前位置" style="display:flex;align-items:center;gap:2px;padding:0 14px 6px;flex-shrink:0;border-bottom:1px solid #E1E5EB;font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:14px">
     <button type="button" style="height:40px;padding:0 8px;border:0;border-radius:10px;background:transparent;color:#2448D8;font-family:inherit;font-size:inherit">~</button>
     <span aria-hidden="true" style="color:#8B93A6">/</span>
     <span aria-current="location" style="padding:0 8px;font-weight:600">code</span>
   </nav>
 
-  <main style="flex:1;overflow:hidden;padding:0 12px">
+  <main style="flex:1;overflow:hidden;padding:10px 12px 0">
     <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px">
       <sc-for list="{{ dirs }}" as="d" hint-placeholder-count="5">
         <li style="display:flex;align-items:center;border-radius:14px;background:{{ d.bg }};box-shadow:{{ d.ring }}">
