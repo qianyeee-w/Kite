@@ -34,7 +34,7 @@ Android App ──HTTPS / WSS（证书指纹固定 + 设备 token）──> 电�
 | `docs/security.md` | 威胁模型与安全红线 |
 | `docs/decisions/` | 已确定的架构决策（ADR）；要推翻某条决策，先新写一条 ADR，不要直接改代码 |
 | `docs/roadmap.md` | 后续优化方向，以及 **v1 必须遵守的预留设计** |
-| `docs/design/ui-redesign/` | 新版界面的设计规格：截图、可打开的样稿、颜色字号和各屏规则。**改 App 界面之前必读**，落地顺序见 `docs/plans/ui-redesign.md` |
+| `docs/design/kite-concept/` | 界面规格「放线」：颜色、字号、记号、分隔和各屏规则，`artboards/` 是画板源文件（取数值以它为准）。**改 App 界面之前必读**，落地顺序见 `docs/plans/kite-concept.md`。它取代了 `docs/design/ui-redesign/` 的视觉规定，旧规格里的功能说明（状态、文案、交互细节）在新规格没写到的地方仍然参考 |
 | `docs/research/` | 调研记录。`dsh-session-api.md` 记录了 DSH 0.2.2-rc.1 接口的实测结论，**写插件的 DSH 适配层之前必读**；`dsh-plugin-install.md` 记录了 DSH 安装第三方插件的方式（安装包格式的依据） |
 
 各子项目自己的命令和约定写在 `packages/core/AGENTS.md`、`plugin/AGENTS.md`、`host/AGENTS.md`、`relay/AGENTS.md` 和 `android/AGENTS.md` 里。

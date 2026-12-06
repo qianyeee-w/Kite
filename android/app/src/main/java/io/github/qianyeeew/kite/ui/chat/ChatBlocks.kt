@@ -10,6 +10,7 @@ import io.github.qianyeeew.kite.data.api.ToolStatus
 import io.github.qianyeeew.kite.data.api.Turn
 import io.github.qianyeeew.kite.data.chat.LocalMessage
 import io.github.qianyeeew.kite.data.image.ImageRef
+import io.github.qianyeeew.kite.ui.common.TailKind
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
@@ -90,6 +91,22 @@ data class Step(
     val tool: ToolPart? = null,
     val thinking: String? = null,
 )
+
+/**
+ * 这一步在尾巴里的样子（设计规格 docs/design/kite-concept/README.md 第 6 节）：失败的一律是朱色那一根；
+ * 被拒绝的不算失败，按它本来的种类画。
+ */
+fun Step.tailKind(): TailKind =
+    if (status == StepStatus.FAILED) {
+        TailKind.FAILED
+    } else {
+        when (action) {
+            StepAction.THINK -> TailKind.THINK
+            StepAction.READ, StepAction.SEARCH, StepAction.OPEN, StepAction.WEB_SEARCH -> TailKind.LOOK
+            StepAction.RUN, StepAction.CALL -> TailKind.RUN
+            StepAction.EDIT, StepAction.WRITE -> TailKind.CHANGE
+        }
+    }
 
 /**
  * 把消息列表换成显示用的块：用户消息一块；回复里的每段文字一块；文字之间连续的思考和工具调用

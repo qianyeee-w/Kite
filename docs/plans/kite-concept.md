@@ -1,8 +1,8 @@
 # 「放线」界面落地方案
 
-状态：方案待用户确认（2026-12-06）。确认前不改界面代码。
+状态：用户已确认（2026-12-06），按第 2 节的顺序连续做完第一批，每个任务单独提交，遇到要用户决定的再停。进度见第 7 节。
 
-设计依据是 [`docs/design/kite-concept/`](../design/kite-concept/README.md)：规则说明、17 张界面画板和启动页画板（`artboards/*.dc.html`，和画布上的画板一一对应）。确认后它取代 [`docs/design/ui-redesign/`](../design/ui-redesign/README.md) 成为界面规格：配色（鸢黄只表示「轮到你」，风蓝只表示「正在跑」）、字体（Atkinson Hyperlegible Next 和 Mono，中文用系统字体）、三个记号、首页的三段和分隔规则都以新规格为准。
+设计依据是 [`docs/design/kite-concept/`](../design/kite-concept/README.md)：规则说明、17 张界面画板和启动页画板（`artboards/*.dc.html`，和画布上的画板一一对应）。它取代 [`docs/design/ui-redesign/`](../design/ui-redesign/README.md) 成为界面规格：配色（鸢黄只表示「轮到你」，风蓝只表示「正在跑」）、字体（Atkinson Hyperlegible Next 和 Mono，中文用系统字体）、三个记号、首页的三段和分隔规则都以新规格为准。
 
 [`ui-redesign.md`](ui-redesign.md) 里还没做的功能任务（B2–B6、C1–C3）照旧有效，只是按新规格来画；它们排在这一轮之后。
 
@@ -49,8 +49,8 @@
 - `ui/Theme.kt`：`DesignColors` 换成新规格第 4 节的浅色和深色两套。新增风蓝、链接色、朱色、色带和票据底色；琥珀色换成鸢黄。字号表按第 5 节。
 - `ui/Fonts.kt`、`res/font/`：
   - 界面换成 Atkinson Hyperlegible Next，代码换成 Atkinson Hyperlegible Mono。
-  - 用 `google/fonts` 仓库里的可变字体原文件（`[wght]`），不实例化成静态字重，不裁剪：实例化算修改字体，OFL 对修改版的命名有限制。Compose 用 `FontVariation.Settings` 取 400、500、600 三个字重（API 26 起可用，和 minSdk 一致）。
-  - 去掉 IBM Plex Sans SC 三个字重和 JetBrains Mono。中文由系统字体回退。字体文件从约 25 MB 减到约 0.2 MB（两个可变字体约 115 KB 和 54 KB）。
+  - 从 `google/fonts` 仓库的可变字体切出固定字重（界面 400、500、600、700，代码 400、600），不裁剪字形。不直接用可变字体：系统按 Typeface 记录的字重挑回退的中文字体，Compose 给可变字体设 `wght` 时这个记录仍是 400，中文标题会比英文细一档。两个字体的许可证都没有保留字体名，切出来的文件可以沿用原名。来源、命令和哈希记在 `android/font-sources.md`。
+  - 去掉 IBM Plex Sans SC 三个字重和 JetBrains Mono。中文由系统字体回退。字体文件从约 25 MB 减到约 0.26 MB。
   - 中文回退到系统字体后，中英混排的行高和基线要在真机上看一眼，尤其是 Android 8、9。
   - `assets/font-licenses/` 换成两份 OFL。
   - 保留进程级的字体单例（`Fonts.kt` 注释里的教训）。
@@ -171,3 +171,13 @@
 - 每个任务：`./gradlew test`、`./gradlew lint ktlintCheck`、`./gradlew assembleDebug` 全部通过。纯逻辑（排序、分组、尾巴、危险写法规则、最近项目）都有单元测试。
 - 这里没有真机，`connectedDebugAndroidTest` 跑不了。界面上的测试标签尽量保留，改了的同步改 `androidTest`。
 - 第一批做完后请用户真机走查一次：启动页、首页三段、票据、新任务展开、深色。发现的问题记下来再修。
+
+## 7. 进度
+
+- **K1（2026-12-06，完成）**
+  - 颜色：`ui/Theme.kt` 换成新规格第 4 节的浅色和深色两套；琥珀色换成鸢黄（`kite`，只用于轮到你），新增风蓝、链接蓝、朱（图形）、色带、换底色、浅蓝灰、尾巴灰；票据上的字固定是墨色（`onKite`、`onKiteSecondary`），两种明暗一样。上下文快满时发送键外圈原来变琥珀色，改成墨色（黄色只表示轮到你）。扫码取景框的深色底换成墨色。
+  - 字号：按第 5 节换了槽位（对应关系在 `InterfaceTypography` 的注释里）；审批里的命令放大到 15/23。
+  - 字体：Atkinson Hyperlegible Next（400–700）和 Mono（400、600），中文由系统字体回退；去掉 IBM Plex Sans SC 和 JetBrains Mono。
+  - 记号和分隔：`ui/common/KiteMarks.kt` 新增风筝、呼吸的蓝点（系统关掉动画时不动）、横尾巴、分段小标题、色带（可以伸到屏幕边）、项目胶囊、计数胶囊、一轮结尾的居中线、换底色。`StatusMarker` 的等你换成风筝、运行中换成蓝点；App 自己加载、提交时用新增的 `LOADING`（中性的细圆环），不再借用「运行中」。`Step.tailKind()` 把步骤换成尾巴的种类，失败的一律是朱色，被拒绝的照种类画。
+  - 测试：`DesignColorsTest`（新色值、票据上的字 6:1、信号 3:1、色带够弱）、`TypographyTest`、`TailTest`（高度、颜色、尾巴里不出现鸢黄、步骤映射）；`DesignComponentsUiTest` 改了标记尺寸和字体检查，新增尾巴、色带、计数胶囊的用例（设备测试，这里没有真机，只编译通过）。`test`、`lint ktlintCheck`、`assembleDebug` 通过。
+  - 各屏的布局还是旧的，只换了颜色、字体和标记，按 K2 起的顺序改。

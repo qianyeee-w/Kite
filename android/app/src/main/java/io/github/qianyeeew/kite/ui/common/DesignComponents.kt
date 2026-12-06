@@ -66,11 +66,23 @@ import io.github.qianyeeew.kite.ui.DesignTheme
 // DesignComponentsUiTest 在控件外几 dp 处点击来验证这一点。
 // ---------------------------------------------------------------------------
 
-/** 状态标记（设计规格 6.1）。失败、已停止、结果待确认用文字表示，不用标记。 */
-enum class StatusMark { WAITING, RUNNING }
+/**
+ * 状态标记（设计规格 docs/design/kite-concept/README.md 第 6 节）。
+ * 结束、失败、已停止、结果待确认用文字表示，不用标记。
+ */
+enum class StatusMark {
+    /** 轮到你：风筝。 */
+    WAITING,
+
+    /** agent 正在跑：风蓝圆点。 */
+    RUNNING,
+
+    /** App 自己在加载、提交：中性的细圆环，不用信号色。 */
+    LOADING,
+}
 
 /**
- * 等你处理：直径 8 的琥珀色实心圆点；运行中：直径 10 的细圆环，四分之一是主文字色，持续旋转。
+ * 轮到你是 12dp 高的风筝，正在跑是 7dp 的风蓝圆点，加载是直径 10 的细圆环（持续旋转）。
  * 标记旁边通常有文字说明，所以默认不朗读；单独出现时传 [description]。
  */
 @Composable
@@ -86,15 +98,10 @@ fun StatusMarker(
             Modifier.clearAndSetSemantics {}
         }
     when (mark) {
-        StatusMark.WAITING -> WaitingDot(modifier.testTag(STATUS_WAITING_TAG).then(semantics))
-        StatusMark.RUNNING -> RunningSpinner(modifier.testTag(STATUS_RUNNING_TAG).then(semantics))
+        StatusMark.WAITING -> KiteMark(modifier.testTag(STATUS_WAITING_TAG).then(semantics), height = 12.dp)
+        StatusMark.RUNNING -> RunDot(modifier.testTag(STATUS_RUNNING_TAG).then(semantics))
+        StatusMark.LOADING -> RunningSpinner(modifier.testTag(STATUS_LOADING_TAG).then(semantics))
     }
-}
-
-@Composable
-private fun WaitingDot(modifier: Modifier) {
-    val color = DesignTheme.colors.waitingDot
-    Canvas(modifier.size(8.dp)) { drawCircle(color) }
 }
 
 @Composable
@@ -368,6 +375,7 @@ private const val DISABLED_ALPHA = 0.38f
 
 const val STATUS_WAITING_TAG = "status-waiting"
 const val STATUS_RUNNING_TAG = "status-running"
+const val STATUS_LOADING_TAG = "status-loading"
 
 /**
  * 顶栏（设计规格 5、7.2）：内容高 44，左边返回（图标 20），右边是对象名和一行灰字。页面不加大标题；

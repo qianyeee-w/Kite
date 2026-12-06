@@ -443,7 +443,7 @@ private fun StartKey(
             contentAlignment = Alignment.Center,
         ) {
             if (starting) {
-                StatusMarker(StatusMark.RUNNING)
+                StatusMarker(StatusMark.LOADING)
             } else {
                 Icon(
                     painterResource(R.drawable.ic_dsh_arrow_up),

@@ -24,38 +24,53 @@ import androidx.compose.ui.unit.sp
 import io.github.qianyeeew.kite.ui.common.RoundedPressIndication
 
 /**
- * 设计规格（docs/design/ui-redesign/README.md）第 3 节的颜色。
+ * 设计规格（docs/design/kite-concept/README.md）第 4 节的颜色。
  *
- * 只有一种信号色：琥珀色只表示「等你处理」，危险色只用于失败、被拒绝的连接和删除，其余是黑、灰、白。
+ * 两种信号色，各管一件事：鸢黄只表示「轮到你」（票据底色、风筝记号），风蓝只表示「正在跑」（尾巴末端的点、流式输出的光标）。
+ * 朱色只用于失败、危险写法的划线和移除，其余是墨、灰、白。深色只换底和字，鸢黄不变。
  * Material 组件用的 [ColorScheme] 也从这里推出，见 [colorSchemeOf]。
  */
 @Immutable
 data class DesignColors(
-    /** 所有页面的背景。 */
+    /** 纸：所有页面的背景。 */
     val page: Color,
-    /** 进行中卡片、待处理面板、输入框、浮层。 */
+    /** 白／面：输入框、改动卡片、浮层、配对图案的底。 */
     val panel: Color,
-    /** 上述面板的 1dp 描边。 */
+    /** 上述面板的 1dp 描边（和分隔线同色）。 */
     val panelBorder: Color,
-    /** 展开的输入框的描边。 */
+    /** 焦点框（链接蓝）。 */
     val focusBorder: Color,
-    /** 用户气泡、次要按钮、选项胶囊、行内代码、空闲的发送键。 */
+    /** 浅色胶囊：项目名、切换按钮的底、行内代码、空闲的发送键、次要按钮。 */
     val fill: Color,
-    /** 代码块、改动对比、命令输出。 */
+    /** 代码块、改动对比、命令输出的底。 */
     val codeBackground: Color,
-    /** 列表行之间、面板内部。 */
+    /** 细线：同一段里的行之间。 */
     val divider: Color,
-    /** 正文、标题、主按钮的底色。 */
+    /** 墨：正文、标题、主按钮的底色、尾巴里改文件的那几根。 */
     val text: Color,
-    /** 说明、时间、图标、未选中的切换。在页面底上对比度约 5.9:1，新加的灰色文字不要比它浅。 */
+    /** 墨二：说明、时间、图标。在纸上对比度约 6.4:1，新加的灰色文字不要比它浅。 */
     val textSecondary: Color,
-    /** 待处理的圆点、上下文快满时的外圈。 */
-    val waitingDot: Color,
-    /** 「想运行命令」「还剩 4:32」这类等你处理的提示文字。 */
+    /** 鸢黄：只用于轮到你（票据底色、风筝记号）。上面的字一律用 [onKite]、[onKiteSecondary]，不放白字。 */
+    val kite: Color,
+    /** 黄字：纸上的「等你决定」「还差一步」这类等你处理的提示文字。 */
     val waitingText: Color,
-    /** 失败、已拒绝连接、移除。 */
+    /** 朱：失败、移除、危险写法的说明文字。 */
     val danger: Color,
-    /** 运行中标记的浅色部分。 */
+    /** 朱（图形）：危险写法的划线、尾巴里失败的那一根。 */
+    val dangerMark: Color,
+    /** 风蓝：正在跑。 */
+    val run: Color,
+    /** 链接蓝：文字链接、「＋」这类文字按钮。 */
+    val link: Color,
+    /** 色带：一页里换一段时的 8dp 通栏。 */
+    val band: Color,
+    /** 换底色：一块里的一部分（新任务卡片里「放进项目」那部分）。 */
+    val tint: Color,
+    /** 浅蓝灰：你发的消息、引用。 */
+    val userBubble: Color,
+    /** 尾巴里思考、读取、搜索那几根的颜色。 */
+    val stepMuted: Color,
+    /** 运行中标记的浅色部分、一轮结尾那条居中的线、尾巴的基线。 */
     val spinnerTrack: Color,
     /** 发送键外圈的轨道。 */
     val ringTrack: Color,
@@ -70,58 +85,81 @@ data class DesignColors(
     /** 附件缩略图加载前。 */
     val imagePlaceholder: Color,
 ) {
-    /** 输入框展开、电脑菜单弹出时盖在后面页面上的一层。 */
+    /** 输入框展开、单子升起时盖在后面页面上的一层。 */
     val scrim: Color get() = page.copy(alpha = 0.7f)
 
     /** 浮层的阴影颜色：主文字的 10%。 */
     val shadow: Color get() = text.copy(alpha = 0.1f)
+
+    /** 黄色票据上的字和实心风筝：墨色，两种明暗都一样（黄色不变）。 */
+    val onKite: Color get() = KiteInk
+
+    /** 黄色票据上的次要字。 */
+    val onKiteSecondary: Color get() = KiteInkSecondary
 }
+
+private val KiteInk = Color(0xFF161B2E)
+private val KiteInkSecondary = Color(0xFF4D4111)
 
 internal val LightDesignColors =
     DesignColors(
-        page = Color(0xFFFAFAF8),
+        page = Color(0xFFF2F4F7),
         panel = Color(0xFFFFFFFF),
-        panelBorder = Color(0xFFE3E2DD),
-        focusBorder = Color(0xFF16181C),
-        fill = Color(0xFFF1F0EC),
-        codeBackground = Color(0xFFF4F3EF),
-        divider = Color(0xFFE9E8E3),
-        text = Color(0xFF16181C),
-        textSecondary = Color(0xFF5F646C),
-        waitingDot = Color(0xFFC77700),
-        waitingText = Color(0xFF8A5200),
-        danger = Color(0xFFB3261E),
-        spinnerTrack = Color(0xFFD5D4CE),
-        ringTrack = Color(0xFFE3E2DD),
-        ringProgress = Color(0xFF5F646C),
-        diffAdded = Color(0xFFE2ECE1),
-        diffRemoved = Color(0xFFF3E3DF),
+        panelBorder = Color(0xFFDDE1E8),
+        focusBorder = Color(0xFF2448D8),
+        fill = Color(0xFFE3E6EC),
+        codeBackground = Color(0xFFE9ECF1),
+        divider = Color(0xFFDDE1E8),
+        text = Color(0xFF161B2E),
+        textSecondary = Color(0xFF565D72),
+        kite = Color(0xFFFFC83D),
+        waitingText = Color(0xFF8C5B00),
+        danger = Color(0xFFB42A12),
+        dangerMark = Color(0xFFC8371D),
+        run = Color(0xFF2E5BFF),
+        link = Color(0xFF2448D8),
+        band = Color(0xFFE6E9EF),
+        tint = Color(0xFFF4F5F8),
+        userBubble = Color(0xFFE1E6F3),
+        stepMuted = Color(0xFF8B93A6),
+        spinnerTrack = Color(0xFFCDD2DC),
+        ringTrack = Color(0xFFDDE1E8),
+        ringProgress = Color(0xFF565D72),
+        diffAdded = Color(0xFFE3F3E7),
+        diffRemoved = Color(0xFFFCE8E3),
         codeString = Color(0xFF46607A),
-        imagePlaceholder = Color(0xFFECEBE6),
+        imagePlaceholder = Color(0xFFE3E6EC),
     )
 
-/** 深色没有出稿，是按浅色的关系推出来的起点（设计规格第 3 节），真机看过后再调。表里没有的几项按同样的关系补。 */
+/** 深色按设计规格第 4 节；表里没有的几项（胶囊、色带、改动对比等）按同样的关系补，真机看过后再调。 */
 internal val DarkDesignColors =
     DesignColors(
-        page = Color(0xFF131416),
-        panel = Color(0xFF1B1D20),
-        panelBorder = Color(0xFF34373C),
-        focusBorder = Color(0xFFECEDEF),
-        fill = Color(0xFF24272B),
-        codeBackground = Color(0xFF1E2023),
-        divider = Color(0xFF2A2D31),
-        text = Color(0xFFECEDEF),
-        textSecondary = Color(0xFFA0A5AD),
-        waitingDot = Color(0xFFE0A040),
-        waitingText = Color(0xFFE9C58F),
-        danger = Color(0xFFFFB4AB),
-        spinnerTrack = Color(0xFF3A3D42),
-        ringTrack = Color(0xFF34373C),
-        ringProgress = Color(0xFFA0A5AD),
-        diffAdded = Color(0xFF1F2E22),
-        diffRemoved = Color(0xFF3A2523),
+        page = Color(0xFF10131C),
+        panel = Color(0xFF191D29),
+        panelBorder = Color(0xFF262C3B),
+        focusBorder = Color(0xFF8FA8FF),
+        fill = Color(0xFF232838),
+        codeBackground = Color(0xFF1E2230),
+        divider = Color(0xFF262C3B),
+        text = Color(0xFFE9ECF3),
+        textSecondary = Color(0xFFA3AABB),
+        kite = Color(0xFFFFC83D),
+        waitingText = Color(0xFFFFD873),
+        danger = Color(0xFFFF876B),
+        dangerMark = Color(0xFFFF876B),
+        run = Color(0xFF7D9BFF),
+        link = Color(0xFF8FA8FF),
+        band = Color(0xFF191D29),
+        tint = Color(0xFF1E2230),
+        userBubble = Color(0xFF232A40),
+        stepMuted = Color(0xFF5D6579),
+        spinnerTrack = Color(0xFF343B4F),
+        ringTrack = Color(0xFF262C3B),
+        ringProgress = Color(0xFFA3AABB),
+        diffAdded = Color(0xFF1B3224),
+        diffRemoved = Color(0xFF3A2320),
         codeString = Color(0xFF9DB4CC),
-        imagePlaceholder = Color(0xFF24272B),
+        imagePlaceholder = Color(0xFF232838),
     )
 
 val LocalDesignColors = staticCompositionLocalOf { LightDesignColors }
@@ -222,22 +260,24 @@ private fun style(
 ) = TextStyle(fontFamily = font, fontSize = size, lineHeight = height, fontWeight = weight, letterSpacing = 0.sp)
 
 /**
- * 设计规格第 4 节的字号表落到 Material 的槽位上：
+ * 设计规格（docs/design/kite-concept/README.md）第 5 节的字号表落到 Material 的槽位上：
  *
  * | 槽位 | 用途 |
  * |---|---|
- * | titleLarge 17/24 600 | 首页的电脑名、单台电脑的名字 |
- * | titleMedium 15/22 500 | 顶栏里的会话名、列表行标题 |
- * | titleSmall 15/24 600 | 面板里的问题、整行的大按钮 |
+ * | headlineLarge 26/34 700 | 页面标题（配对、已拒绝连接） |
+ * | headlineSmall 18/26 700 | 提问里的问题 |
+ * | titleLarge 17/24 600 | 电脑名 |
+ * | titleMedium 15/21 500 | 列表行标题（未读另加粗到 700） |
+ * | titleSmall 16/22 600 | 顶栏标题、单子的标题 |
  * | bodyLarge 15/26 400 | 回复正文 |
- * | bodyMedium 15/24 400 | 用户气泡、输入框里的字 |
- * | bodySmall 13/20 400 | 说明、状态 |
+ * | bodyMedium 15/24 400 | 你发的消息、输入框里的字 |
+ * | bodySmall 13/19 400 | 说明、状态 |
  * | labelLarge 13/18 400 | 胶囊按钮（主按钮另加粗到 600） |
- * | labelMedium 12.5/18 400 | 列表行第二行 |
- * | labelSmall 12/16 400 | 顶栏第二行、时间、角标 |
+ * | labelMedium 12.5/18 400 | 列表第二行、时间、项目胶囊 |
+ * | labelSmall 12/16 400 | 角标 |
  *
- * 页面不加大标题，display、headline 只为 Material 组件的默认值保留，不在新界面里用。
- * 等宽的几种见 [CodeTextStyles]。
+ * 分段小标题（13/20 600）见 [io.github.qianyeeew.kite.ui.common.SectionHeader]。
+ * 其余 display、headline 只为 Material 组件的默认值保留。等宽的几种见 [CodeTextStyles]。
  */
 internal val InterfaceTypography: Typography =
     InterfaceFontFamily.let { f ->
@@ -245,15 +285,15 @@ internal val InterfaceTypography: Typography =
             displayLarge = style(f, 32.sp, 40.sp),
             displayMedium = style(f, 28.sp, 36.sp),
             displaySmall = style(f, 24.sp, 32.sp),
-            headlineLarge = style(f, 22.sp, 30.sp, FontWeight.SemiBold),
-            headlineMedium = style(f, 20.sp, 28.sp, FontWeight.SemiBold),
-            headlineSmall = style(f, 18.sp, 26.sp, FontWeight.SemiBold),
+            headlineLarge = style(f, 26.sp, 34.sp, FontWeight.Bold),
+            headlineMedium = style(f, 20.sp, 28.sp, FontWeight.Bold),
+            headlineSmall = style(f, 18.sp, 26.sp, FontWeight.Bold),
             titleLarge = style(f, 17.sp, 24.sp, FontWeight.SemiBold),
-            titleMedium = style(f, 15.sp, 22.sp, FontWeight.Medium),
-            titleSmall = style(f, 15.sp, 24.sp, FontWeight.SemiBold),
+            titleMedium = style(f, 15.sp, 21.sp, FontWeight.Medium),
+            titleSmall = style(f, 16.sp, 22.sp, FontWeight.SemiBold),
             bodyLarge = style(f, 15.sp, 26.sp),
             bodyMedium = style(f, 15.sp, 24.sp),
-            bodySmall = style(f, 13.sp, 20.sp),
+            bodySmall = style(f, 13.sp, 19.sp),
             labelLarge = style(f, 13.sp, 18.sp),
             labelMedium = style(f, 12.5.sp, 18.sp),
             labelSmall = style(f, 12.sp, 16.sp),
@@ -261,14 +301,14 @@ internal val InterfaceTypography: Typography =
     }
 
 /**
- * 输入框里的字和占位文字（bodyMedium 15/24）。IBM Plex Sans SC 的字身只有 1em（ascent 0.88、descent 0.12），
- * 行高多出来的 9sp 默认按 ascent:descent 分，近九成放在字的上面；普通 Text 会把首行上方和末行下方裁掉，看不出来，
- * 输入框不裁，字就偏下约 3.4sp。这里把空白上下平分、不裁，输入的字和占位文字都在行里居中，打字时也不跳。
+ * 输入框里的字和占位文字（bodyMedium 15/24）。行高多出来的空白默认按字体的 ascent:descent 分，大半放在字的上面；
+ * 普通 Text 会把首行上方和末行下方裁掉，看不出来，输入框不裁，字就偏下。中文来自系统字体，各家手机的比例还不一样。
+ * 这里把空白上下平分、不裁，输入的字和占位文字都在行里居中，打字时也不跳。
  */
 val Typography.input: TextStyle
     get() = bodyMedium.copy(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
 
-/** 设计规格第 4 节里的等宽字号。代码的关键字用 [FontWeight.SemiBold]。 */
+/** 设计规格第 5 节里的等宽字号（Atkinson Hyperlegible Mono）。代码的关键字、审批里的危险写法用 [FontWeight.SemiBold]。 */
 object CodeTextStyles {
     /** 代码块。 */
     val block = style(CodeFontFamily, 12.5.sp, 20.sp)
@@ -282,6 +322,6 @@ object CodeTextStyles {
     /** 列表和步骤行里的命令、文件名。 */
     val command = style(CodeFontFamily, 12.5.sp, 18.sp)
 
-    /** 审批面板里的命令或文件（设计规格 7.4）。 */
-    val approval = style(CodeFontFamily, 14.sp, 22.sp)
+    /** 审批票据里的命令或文件：放大，方便核对。 */
+    val approval = style(CodeFontFamily, 15.sp, 23.sp)
 }

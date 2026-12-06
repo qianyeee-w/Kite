@@ -434,7 +434,7 @@ private fun StatusLine(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                StatusMarker(StatusMark.RUNNING)
+                StatusMarker(StatusMark.LOADING)
                 Text(
                     stringResource(R.string.attention_submitting),
                     style = MaterialTheme.typography.bodySmall,

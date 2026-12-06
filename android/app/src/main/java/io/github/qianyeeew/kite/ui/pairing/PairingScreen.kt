@@ -219,7 +219,7 @@ private fun Viewfinder(content: @Composable () -> Unit) {
             .fillMaxWidth()
             .height(350.dp)
             .clip(RoundedCornerShape(28.dp))
-            .background(Color(0xFF16181C)),
+            .background(Color(0xFF161B2E)),
     ) {
         content()
         Canvas(Modifier.fillMaxSize()) {
