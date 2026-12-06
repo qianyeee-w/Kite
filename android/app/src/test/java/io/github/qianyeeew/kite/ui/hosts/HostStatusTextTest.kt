@@ -34,14 +34,11 @@ class HostStatusTextTest {
     }
 
     @Test
-    fun lineStatusSaysWhichComputerIsInUse() {
-        assertEquals(StatusText(R.string.host_line_current, StatusTone.NORMAL), lineStatus(online, current = true))
-        assertEquals(StatusText(R.string.host_line_online, StatusTone.NORMAL), lineStatus(online, current = false))
-        assertEquals(StatusText(R.string.host_line_rejected, StatusTone.DANGER), lineStatus(LinkStatus.FingerprintMismatch, current = true))
-        assertEquals(
-            StatusText(R.string.host_line_incompatible, StatusTone.WAITING),
-            lineStatus(LinkStatus.DshIncompatible(null), current = false),
-        )
-        assertEquals(StatusText(R.string.host_line_stopped, StatusTone.NORMAL), lineStatus(LinkStatus.Stopped, current = false))
+    fun lineStatusSaysHowEachComputerIsDoing() {
+        // 首页把所有电脑合在一起看：连上了都写「已连接」，没有「正在使用」的那一台
+        assertEquals(StatusText(R.string.host_line_online, StatusTone.NORMAL), lineStatus(online))
+        assertEquals(StatusText(R.string.host_line_rejected, StatusTone.DANGER), lineStatus(LinkStatus.FingerprintMismatch))
+        assertEquals(StatusText(R.string.host_line_incompatible, StatusTone.WAITING), lineStatus(LinkStatus.DshIncompatible(null)))
+        assertEquals(StatusText(R.string.host_line_stopped, StatusTone.NORMAL), lineStatus(LinkStatus.Stopped))
     }
 }

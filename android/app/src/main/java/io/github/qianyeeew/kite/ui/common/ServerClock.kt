@@ -18,6 +18,15 @@ fun serverNow(
     clockOffsetMillis: Long,
 ): Long = if (abs(clockOffsetMillis) < IGNORED_OFFSET_MILLIS) localNow else localNow + clockOffsetMillis
 
+/**
+ * 电脑上的时间换成手机的时钟（[clockOffsetMillis] 是电脑比手机快多少）。首页把几台电脑的会话合在一起排，
+ * 各台电脑的时钟可能不一样，先都换成手机的时钟再比。差距很小时不换（和 [serverNow] 一样）。
+ */
+fun toPhoneTime(
+    serverTime: Long,
+    clockOffsetMillis: Long,
+): Long = if (abs(clockOffsetMillis) < IGNORED_OFFSET_MILLIS) serverTime else serverTime - clockOffsetMillis
+
 /** 「多久以前」：[time] 和 [now] 都按电脑的时钟。不到一分钟（包括比 [now] 还晚的估算误差）显示「刚刚」。 */
 @Composable
 fun relativeTime(

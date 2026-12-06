@@ -53,8 +53,6 @@ fun HostDetailScreen(
     viewModel: HostDetailViewModel,
     onBack: () -> Unit,
     onRepair: (manual: Boolean) -> Unit,
-    /** 这台是首页正在用的电脑。 */
-    currentHost: Boolean = false,
 ) {
     val detail by viewModel.detail.collectAsStateWithLifecycle()
     val removal by viewModel.removal.collectAsStateWithLifecycle()
@@ -88,7 +86,6 @@ fun HostDetailScreen(
         onRetry = viewModel::retryNow,
         onRepair = onRepair,
         onRemove = viewModel::remove,
-        current = currentHost,
     )
 }
 
@@ -103,8 +100,6 @@ fun HostDetailContent(
     onRetry: () -> Unit,
     onRepair: (manual: Boolean) -> Unit,
     onRemove: () -> Unit,
-    /** 这台是首页正在用的电脑。 */
-    current: Boolean = false,
 ) {
     val host = detail.host
     val status = detail.status
@@ -125,7 +120,7 @@ fun HostDetailContent(
                 .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
         ) {
             Text(host.name, style = MaterialTheme.typography.titleLarge, color = colors.text)
-            val line = lineStatus(status, current)
+            val line = lineStatus(status)
             Text(
                 stringResource(line.text),
                 style = MaterialTheme.typography.bodySmall,

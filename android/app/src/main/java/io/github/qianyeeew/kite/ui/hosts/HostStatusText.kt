@@ -30,13 +30,13 @@ fun menuStatus(status: LinkStatus): StatusText? =
         is LinkStatus.AppTooOld -> StatusText(R.string.host_menu_app_old, StatusTone.WAITING)
     }
 
-/** 「电脑与设置」和单台电脑页里名字下面的一句状态（设计规格 7.8、7.9）。[current] 是首页正在用的那台。 */
-fun lineStatus(
-    status: LinkStatus,
-    current: Boolean,
-): StatusText =
+/**
+ * 「电脑与设置」和单台电脑页里名字下面的一句状态（设计规格 7.8、7.9）。首页把所有电脑合在一起看，
+ * 没有「正在使用」的那一台，连上了都写「已连接」。
+ */
+fun lineStatus(status: LinkStatus): StatusText =
     when (status) {
-        is LinkStatus.Online -> StatusText(if (current) R.string.host_line_current else R.string.host_line_online, StatusTone.NORMAL)
+        is LinkStatus.Online -> StatusText(R.string.host_line_online, StatusTone.NORMAL)
         LinkStatus.Connecting -> StatusText(R.string.host_menu_connecting, StatusTone.NORMAL)
         LinkStatus.Stopped -> StatusText(R.string.host_line_stopped, StatusTone.NORMAL)
         is LinkStatus.Offline -> StatusText(R.string.host_menu_unreachable, StatusTone.NORMAL)

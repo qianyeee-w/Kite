@@ -10,7 +10,6 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -32,17 +31,16 @@ import io.github.qianyeeew.kite.ui.chat.PlanScreen
 import io.github.qianyeeew.kite.ui.hosts.HostDetailScreen
 import io.github.qianyeeew.kite.ui.hosts.HostDetailViewModel
 import io.github.qianyeeew.kite.ui.hosts.HostListViewModel
-import io.github.qianyeeew.kite.ui.hosts.HostRow
 import io.github.qianyeeew.kite.ui.hosts.NoHostsContent
 import io.github.qianyeeew.kite.ui.pairing.PairingScreen
 import io.github.qianyeeew.kite.ui.pairing.PairingViewModel
 import io.github.qianyeeew.kite.ui.sessions.AllSessionsScreen
+import io.github.qianyeeew.kite.ui.sessions.HomeNavigation
+import io.github.qianyeeew.kite.ui.sessions.HomeScreen
+import io.github.qianyeeew.kite.ui.sessions.HomeViewModel
+import io.github.qianyeeew.kite.ui.sessions.HostHomeDeps
+import io.github.qianyeeew.kite.ui.sessions.PluginProjectBackend
 import io.github.qianyeeew.kite.ui.sessions.PluginSessionCreator
-import io.github.qianyeeew.kite.ui.sessions.ProjectPick
-import io.github.qianyeeew.kite.ui.sessions.SessionListNavigation
-import io.github.qianyeeew.kite.ui.sessions.SessionListScreen
-import io.github.qianyeeew.kite.ui.sessions.SessionListViewModel
-import io.github.qianyeeew.kite.ui.sessions.homeHost
 import io.github.qianyeeew.kite.ui.settings.BackgroundHint
 import io.github.qianyeeew.kite.ui.settings.ComputersSettingsScreen
 import kotlinx.coroutines.flow.map
@@ -54,7 +52,7 @@ import kotlinx.serialization.Serializable
  * 配对码只保存在 PairingViewModel 的内存中。
  */
 
-/** 首页：没有电脑时是配对引导，否则是上次用的那台电脑的会话列表（多台时从左上角切换）。 */
+/** 首页：没有电脑时是配对引导，否则是所有电脑的会话和事项合在一起（顶栏可以筛选到一台）。 */
 @Serializable
 object HomeRoute
 
@@ -87,11 +85,9 @@ data class ApprovalChangeRoute(
     val attentionId: String,
 )
 
-/** 所有会话：从首页底部进来，和首页共用一个视图模型。 */
+/** 所有会话：从首页底部进来，和首页共用一个视图模型（首页筛选到一台电脑时只有那台的）。 */
 @Serializable
-data class AllSessionsRoute(
-    val hostId: String,
-)
+object AllSessionsRoute
 
 /** 独立的处理页面（子代理发起的事项、从通知进入）。 */
 @Serializable
@@ -147,24 +143,29 @@ fun AppNavigation(
         composable<HomeRoute> {
             val hosts = viewModel { HostListViewModel(container.hosts.hosts, container.connections.states) }
             val rows by hosts.rows.collectAsStateWithLifecycle()
-            val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
-            val scope = rememberCoroutineScope()
-            // 配对了多台电脑时直接显示上次用的那台，从左上角切换（用户确认）
-            val hostId = rows?.let { list -> settings?.let { homeHost(list.map(HostRow::hostId), it.lastHostId) } }
-            if (rows != null && settings == null) return@composable
-            if (hostId != null) {
-                SessionList(
-                    container,
-                    nav,
-                    hostId,
-                    home = true,
-                    hint = hint,
-                    hosts = rows.orEmpty(),
-                    onSwitchHost = { scope.launch { container.settings.setLastHost(it) } },
-                )
-            } else if (rows != null) {
+            val list = rows ?: return@composable
+            if (list.isEmpty()) {
                 NoHostsContent(versionName, onPair = { manual -> nav.navigate(PairRoute(manual)) })
+                return@composable
             }
+            HomeScreen(
+                viewModel = homeViewModel(container, checkNotNull(LocalViewModelStoreOwner.current)),
+                navigation =
+                    HomeNavigation(
+                        onOpenSession = { hostId, sessionId -> nav.navigate(SessionRoute(hostId, sessionId)) },
+                        onOpenAttention = { hostId, attentionId -> nav.navigate(AttentionRoute(hostId, attentionId)) },
+                        onRepair = { hostId, manual -> nav.navigate(PairRoute(manual, hostId)) },
+                        onRetry = { container.connections.retry(it) },
+                        onOpenSettings = { nav.navigate(SettingsRoute) },
+                        hint = hint,
+                        onTaskStarted = { hostId, started ->
+                            started.handoff?.let { container.handoffs.put(hostId, started.sessionId, it) }
+                            nav.navigate(SessionRoute(hostId, started.sessionId))
+                        },
+                        onOpenAllSessions = { nav.navigate(AllSessionsRoute) },
+                        onOpenApprovalChange = { hostId, attentionId -> nav.navigate(ApprovalChangeRoute(hostId, attentionId)) },
+                    ),
+            )
         }
         composable<SessionRoute> { entry ->
             val route = entry.toRoute<SessionRoute>()
@@ -237,18 +238,16 @@ fun AppNavigation(
             ApprovalChangeScreen(container.connections.states, route.hostId, route.attentionId, onBack = { nav.popBackStack() })
         }
         composable<AllSessionsRoute> { entry ->
-            val route = entry.toRoute<AllSessionsRoute>()
             // 首页一直在返回栈的最底下：用它的视图模型，和首页看到的是同一份状态
             val home = remember(entry) { nav.getBackStackEntry<HomeRoute>() }
-            val viewModel = sessionListViewModel(container, route.hostId, home)
+            val viewModel = homeViewModel(container, home)
             AllSessionsScreen(
                 viewModel,
                 onBack = { nav.popBackStack() },
-                onOpenSession = { nav.navigate(SessionRoute(route.hostId, it)) },
-                onNewTask = { workspace ->
-                    // 回到首页，输入框提示「在 <项目> 工作区新建任务」
-                    viewModel.newTask.chooseProject(ProjectPick.Existing(workspace))
-                    viewModel.newTask.loadOptions()
+                onOpenSession = { hostId, sessionId -> nav.navigate(SessionRoute(hostId, sessionId)) },
+                onNewTask = { hostId, workspace ->
+                    // 回到首页，新任务开在这个项目所在的电脑上，输入框提示「在 <项目> 工作区新建任务」
+                    viewModel.targetProject(hostId, workspace)
                     nav.popBackStack()
                 },
             )
@@ -256,12 +255,9 @@ fun AppNavigation(
         composable<SettingsRoute> {
             val hosts = viewModel { HostListViewModel(container.hosts.hosts, container.connections.states) }
             val rows by hosts.rows.collectAsStateWithLifecycle()
-            val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
-            val list = rows.orEmpty()
             ComputersSettingsScreen(
                 settings = container.settings,
-                hosts = list,
-                currentHostId = homeHost(list.map(HostRow::hostId), settings?.lastHostId),
+                hosts = rows.orEmpty(),
                 versionName = versionName,
                 onBack = { nav.popBackStack() },
                 onOpenHost = { nav.navigate(HostRoute(it)) },
@@ -271,10 +267,7 @@ fun AppNavigation(
         }
         composable<HostRoute> { entry ->
             val hostId = entry.toRoute<HostRoute>().hostId
-            val hostList by container.hosts.hosts.collectAsStateWithLifecycle(initialValue = emptyList())
-            val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
             HostDetailScreen(
-                currentHost = homeHost(hostList.map { it.hostId }, settings?.lastHostId) == hostId,
                 viewModel =
                     viewModel {
                         HostDetailViewModel(
@@ -297,82 +290,52 @@ fun AppNavigation(
                 viewModel = viewModel { PairingViewModel(route.manual, route.replaceHostId, container.pairing) },
                 replacing = route.replaceHostId != null,
                 onClose = { nav.popBackStack() },
-                // 新配对的电脑：首页切到这台（刚配对完通常就是要用它）
+                // 新配对的电脑：新任务默认开在这台（刚配对完通常就是要用它）
                 onPaired = { hostId -> scope.launch { container.settings.setLastHost(hostId) } },
             )
         }
     }
 }
 
-@Composable
-private fun SessionList(
-    container: AppContainer,
-    nav: NavController,
-    hostId: String,
-    home: Boolean,
-    hint: (@Composable () -> Unit)? = null,
-    hosts: List<HostRow> = emptyList(),
-    onSwitchHost: (String) -> Unit = {},
-) {
-    SessionListScreen(
-        viewModel = sessionListViewModel(container, hostId, checkNotNull(LocalViewModelStoreOwner.current)),
-        navigation =
-            SessionListNavigation(
-                onBack = if (home) null else ({ nav.popBackStack() }),
-                onOpenSession = { nav.navigate(SessionRoute(hostId, it)) },
-                onOpenAttention = { nav.navigate(AttentionRoute(hostId, it)) },
-                onManageHost = { nav.navigate(HostRoute(hostId)) },
-                onAddHost = if (home) ({ manual -> nav.navigate(PairRoute(manual)) }) else null,
-                onRepair = { manual -> nav.navigate(PairRoute(manual, hostId)) },
-                onRetry = { container.connections.retry(hostId) },
-                onOpenSettings = { nav.navigate(SettingsRoute) },
-                onOpenHostDetail = { nav.navigate(HostRoute(it)) },
-                hint = hint,
-                hosts = hosts,
-                onSwitchHost = onSwitchHost,
-                onTaskStarted = { started ->
-                    started.handoff?.let { container.handoffs.put(hostId, started.sessionId, it) }
-                    nav.navigate(SessionRoute(hostId, started.sessionId))
-                },
-                onOpenAllSessions = { nav.navigate(AllSessionsRoute(hostId)) },
-                onOpenApprovalChange = { nav.navigate(ApprovalChangeRoute(hostId, it)) },
-            ),
-    )
-}
-
 /**
- * 首页的视图模型（所有会话也用这一个，[owner] 传首页的返回栈项）。首页上的会话列表跟着唯一的主机变化，
- * 所以按 hostId 区分。
+ * 首页的视图模型（所有会话也用这一个，[owner] 传首页的返回栈项）。每台电脑的接口和本地记录分开（[HostHomeDeps]），
+ * 电脑加进来时建好，移除时停下。
  */
 @Composable
-private fun sessionListViewModel(
+private fun homeViewModel(
     container: AppContainer,
-    hostId: String,
     owner: ViewModelStoreOwner,
-): SessionListViewModel =
-    viewModel(viewModelStoreOwner = owner, key = "sessions:$hostId") {
-        SessionListViewModel(
-            hostId = hostId,
+): HomeViewModel =
+    viewModel(viewModelStoreOwner = owner, key = "home") {
+        HomeViewModel(
             hosts = container.hosts.hosts,
             states = container.connections.states,
-            creator = PluginSessionCreator { container.connections.api(hostId) },
-            projectBackend =
-                io.github.qianyeeew.kite.ui.sessions
-                    .PluginProjectBackend { container.connections.api(hostId) },
-            responder = LiveAttentionResponder(container.connections, hostId),
-            resolvedEvents = container.connections.resolvedEvents(hostId),
+            depsOf = { hostId -> homeDeps(container, hostId) },
             grouping = container.settings.homeGrouping,
             saveGrouping = { container.settings.setHomeGrouping(it.name) },
-            lastProject = container.settings.lastProject(hostId),
-            saveLastProject = { container.settings.setLastProject(hostId, it) },
-            lastAgent = container.settings.lastAgent(hostId),
-            saveLastAgent = { container.settings.setLastAgent(hostId, it) },
-            seen = container.reads.records.map { it[hostId] },
-            reconnect = container.reads.reconnects.map { it[hostId] },
-            onDismissReconnect = { container.reads.dismiss(hostId) },
-            drafts = container.drafts.drafts(hostId),
+            lastHost = container.settings.settings.map { it.lastHostId },
+            saveLastHost = { container.settings.setLastHost(it) },
         )
     }
+
+/** 首页上一台电脑用的接口和本地记录，都用这台电脑自己的连接。 */
+private fun homeDeps(
+    container: AppContainer,
+    hostId: String,
+) = HostHomeDeps(
+    creator = PluginSessionCreator { container.connections.api(hostId) },
+    projectBackend = PluginProjectBackend { container.connections.api(hostId) },
+    responder = LiveAttentionResponder(container.connections, hostId),
+    resolvedEvents = container.connections.resolvedEvents(hostId),
+    lastProject = container.settings.lastProject(hostId),
+    saveLastProject = { container.settings.setLastProject(hostId, it) },
+    lastAgent = container.settings.lastAgent(hostId),
+    saveLastAgent = { container.settings.setLastAgent(hostId, it) },
+    seen = container.reads.records.map { it[hostId] },
+    reconnect = container.reads.reconnects.map { it[hostId] },
+    dismissReconnect = { container.reads.dismiss(hostId) },
+    drafts = container.drafts.drafts(hostId),
+)
 
 /** 会话页的视图模型（计划页也用会话页的这一个）。 */
 private fun chatViewModel(
