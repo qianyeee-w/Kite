@@ -9,14 +9,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,13 +48,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -59,9 +68,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.qianyeeew.kite.R
 import io.github.qianyeeew.kite.data.net.PairingProbe
 import io.github.qianyeeew.kite.data.pairing.PairingResult
+import io.github.qianyeeew.kite.ui.CodeFontFamily
+import io.github.qianyeeew.kite.ui.CodeTextStyles
 import io.github.qianyeeew.kite.ui.DesignTheme
 import io.github.qianyeeew.kite.ui.common.BlockButton
 import io.github.qianyeeew.kite.ui.common.DesignBackBar
+import io.github.qianyeeew.kite.ui.common.FINGERPRINT_PREFIX
 import io.github.qianyeeew.kite.ui.common.PillButton
 import io.github.qianyeeew.kite.ui.common.fingerprintPrefix
 import io.github.qianyeeew.kite.ui.common.groupFingerprint
@@ -114,7 +126,13 @@ fun PairingContent(
     replacing: Boolean,
     actions: PairingActions,
 ) {
-    Scaffold(topBar = { DesignBackBar(actions.onClose) }, containerColor = DesignTheme.colors.page) { padding ->
+    // 重新配对时标题写「重新配对」，说明是在替换这台电脑原来的配对
+    val title = stringResource(if (replacing) R.string.repair_title else R.string.pair_method_title)
+    Scaffold(
+        topBar = { DesignBackBar(actions.onClose, title = title) },
+        bottomBar = { if (step is PairingStep.ConfirmFingerprint) ConfirmButtons(actions) },
+        containerColor = DesignTheme.colors.page,
+    ) { padding ->
         Column(
             Modifier
                 .padding(padding)
@@ -123,19 +141,11 @@ fun PairingContent(
                 .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // 重新配对时说明是在替换这台电脑原来的配对
-            if (replacing) {
-                Text(
-                    stringResource(R.string.repair_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = DesignTheme.colors.text,
-                )
-            }
             when (step) {
                 is PairingStep.Scan -> ScanStep(step, actions)
                 is PairingStep.Manual -> ManualStep(step.form, actions)
                 is PairingStep.Probing -> Progress(stringResource(R.string.pair_probing, step.address.toString()))
-                is PairingStep.ConfirmFingerprint -> ConfirmStep(step, actions)
+                is PairingStep.ConfirmFingerprint -> ConfirmStep(step)
                 PairingStep.FingerprintRejected ->
                     Outcome(
                         title = stringResource(R.string.pair_rejected_title),
@@ -307,37 +317,110 @@ private fun ManualStep(
     BlockButton(stringResource(R.string.pair_manual_next), actions.onSubmitManual, Modifier.fillMaxWidth(), primary = true, tall = true)
 }
 
-/** 核对指纹：大号字体显示前 8 位（protocol.md 2.3）。只有「一致」和「不一致」两个选择。 */
+/**
+ * 核对指纹（画板 `Pairing`）：白色卡片里大号等宽字显示前 8 位（protocol.md 2.3），下面小字是完整指纹，前 8 位同样加粗，
+ * 和电脑配对页上的写法一样。图案等 P1。
+ */
 @Composable
-private fun ConfirmStep(
-    step: PairingStep.ConfirmFingerprint,
-    actions: PairingActions,
-) {
-    Text(stringResource(R.string.pair_confirm_title), style = MaterialTheme.typography.titleLarge)
-    Text(stringResource(R.string.pair_confirm_body), style = MaterialTheme.typography.bodyMedium)
-    Text(
-        fingerprintPrefix(step.fingerprint),
-        style = MaterialTheme.typography.displayMedium,
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.Bold,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().testTag("fingerprint-prefix"),
-    )
-    Text(
-        stringResource(R.string.pair_confirm_full, groupFingerprint(step.fingerprint)),
-        style = MaterialTheme.typography.bodySmall,
-        fontFamily = FontFamily.Monospace,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Text(step.address.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    BlockButton(
-        stringResource(R.string.pair_confirm_match),
-        actions.onConfirmFingerprint,
-        Modifier.fillMaxWidth(),
-        primary = true,
-        tall = true,
-    )
-    BlockButton(stringResource(R.string.pair_confirm_mismatch), actions.onRejectFingerprint, Modifier.fillMaxWidth(), tall = true)
+private fun ConfirmStep(step: PairingStep.ConfirmFingerprint) {
+    val colors = DesignTheme.colors
+    Column(Modifier.padding(horizontal = 4.dp)) {
+        Text(
+            stringResource(R.string.pair_confirm_title),
+            style = MaterialTheme.typography.headlineLarge,
+            color = colors.text,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            stringResource(R.string.pair_confirm_body),
+            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
+            color = colors.textSecondary,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+        val shape = RoundedCornerShape(28.dp)
+        Column(
+            Modifier
+                .padding(top = 28.dp)
+                .fillMaxWidth()
+                .clip(shape)
+                .background(colors.panel)
+                .border(1.dp, colors.panelBorder, shape)
+                .padding(22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                fingerprintPrefix(step.fingerprint),
+                style = MaterialTheme.typography.displaySmall.copy(fontFamily = CodeFontFamily, letterSpacing = 0.08.em),
+                fontWeight = FontWeight.Bold,
+                color = colors.text,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().testTag("fingerprint-prefix"),
+            )
+            val grouped = groupFingerprint(step.fingerprint)
+            // 分组后前 8 位是前 9 个字符（中间有一个空格）
+            val bold = FINGERPRINT_PREFIX + 1
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = colors.text)) { append(grouped.take(bold)) }
+                    append(grouped.drop(bold))
+                },
+                style = CodeTextStyles.inline.copy(fontSize = 13.sp, lineHeight = 22.sp),
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 16.dp).fillMaxWidth().testTag("fingerprint-full"),
+            )
+        }
+        Text(
+            stringResource(R.string.pair_confirm_full),
+            style = MaterialTheme.typography.labelMedium.copy(lineHeight = 18.sp),
+            color = colors.textSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 14.dp).fillMaxWidth(),
+        )
+        Text(
+            stringResource(R.string.pair_confirm_address, step.address.toString()),
+            style = MaterialTheme.typography.labelMedium.copy(lineHeight = 18.sp),
+            color = colors.textSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 2.dp).fillMaxWidth(),
+        )
+    }
+}
+
+/** 核对指纹页底部：只有「不一样，取消」和「一样，配对」两个选择，没有别的路（红线第 2 条）。 */
+@Composable
+private fun ConfirmButtons(actions: PairingActions) {
+    val colors = DesignTheme.colors
+    val shape = RoundedCornerShape(percent = 50)
+    Row(
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 26.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            Modifier
+                .weight(1f)
+                .height(54.dp)
+                .clip(shape)
+                .border(1.5.dp, colors.text, shape)
+                .clickable(role = Role.Button, onClick = actions.onRejectFingerprint)
+                .testTag("fingerprint-mismatch"),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                stringResource(R.string.pair_confirm_mismatch),
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
+                fontWeight = FontWeight.SemiBold,
+                color = colors.text,
+            )
+        }
+        BlockButton(
+            stringResource(R.string.pair_confirm_match),
+            actions.onConfirmFingerprint,
+            Modifier.weight(1.2f).height(54.dp).testTag("fingerprint-match"),
+            primary = true,
+            tall = true,
+        )
+    }
 }
 
 @Composable
@@ -378,8 +461,13 @@ private fun Outcome(
     primary: Pair<String, () -> Unit>,
     secondary: Pair<String, () -> Unit>? = null,
 ) {
-    Text(title, style = MaterialTheme.typography.titleLarge)
-    body?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    Text(
+        title,
+        style = MaterialTheme.typography.headlineLarge,
+        color = DesignTheme.colors.text,
+        modifier = Modifier.semantics { heading() },
+    )
+    body?.let { Text(it, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 25.sp), color = DesignTheme.colors.textSecondary) }
     BlockButton(primary.first, primary.second, Modifier.fillMaxWidth(), primary = true, tall = true)
     secondary?.let { (label, onClick) ->
         BlockButton(label, onClick, Modifier.fillMaxWidth(), tall = true)

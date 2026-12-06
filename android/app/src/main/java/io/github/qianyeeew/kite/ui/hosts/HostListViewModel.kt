@@ -2,6 +2,7 @@ package io.github.qianyeeew.kite.ui.hosts
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.qianyeeew.kite.data.api.AgentInfo
 import io.github.qianyeeew.kite.data.host.Host
 import io.github.qianyeeew.kite.data.host.HostAddress
 import io.github.qianyeeew.kite.data.live.HostLiveState
@@ -20,6 +21,8 @@ data class HostRow(
     /** 在线时是正在使用的地址，否则是最近一次连接成功的地址或第一个地址。 */
     val address: HostAddress?,
     val status: LinkStatus,
+    /** 这台电脑上接的 agent（连上过才知道）。 */
+    val agents: List<AgentInfo> = emptyList(),
 )
 
 /** 首页：已配对的主机和各自的在线状态（m2-android.md 3.3「在线状态」）。 */
@@ -37,6 +40,7 @@ class HostListViewModel(
                     name = host.name,
                     address = (status as? LinkStatus.Online)?.address ?: host.lastGoodAddress ?: host.addresses.firstOrNull(),
                     status = status,
+                    agents = live[host.hostId]?.agents.orEmpty(),
                 )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)

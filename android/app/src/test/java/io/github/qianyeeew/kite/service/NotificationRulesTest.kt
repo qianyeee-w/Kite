@@ -113,6 +113,15 @@ class NotificationRulesTest {
         assertEquals(emptyList<NotificationAction>(), rules.onVisible(null, emptyMap()))
     }
 
+    /** 关掉了「一轮结束时通知」：一轮结束不通知，「需要你处理」照常。 */
+    @Test
+    fun taskDoneCanBeTurnedOffWithoutSilencingAttention() {
+        assertEquals(emptyList<NotificationAction>(), rules.onEvent(LiveEvent.SessionIdle("h1", "s1", "修复登录"), null, taskDone = false))
+        assertEquals(listOf(PostAttention("h1", a1)), rules.onStates(states(a1), null))
+        // 没发过，打开会话时也没有要撤回的
+        assertEquals(emptyList<NotificationAction>(), rules.onVisible(VisibleSession("h1", "s1"), emptyMap()))
+    }
+
     /** 落地方案 B2：离线期间结束的结果，重连后只出现在 hello 的会话摘要里，不逐条补发通知。 */
     @Test
     fun resultsThatEndedWhileOfflineAreNotNotifiedAfterReconnect() {

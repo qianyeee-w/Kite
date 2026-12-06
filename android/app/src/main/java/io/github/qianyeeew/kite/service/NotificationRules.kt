@@ -50,6 +50,7 @@ sealed interface NotificationAction {
  * - 用户正在看这个事项所在的会话时不通知（卡片就在眼前），打开会话时撤回它的通知。
  *
  * 「运行结束」：收到 `session.idle` 时通知（插件已经做了 8 秒防抖），用户正在看这个会话时不通知；打开这个会话时撤回。
+ * 用户关掉了「一轮结束时通知」时不通知。
  * **离线期间结束的结果不补发**（落地方案 B2）：它们只出现在重连后 `hello` 的会话摘要里（`lastTurn`），
  * 不会有 `session.idle` 事件，所以只在首页显示为未读、给一条重连提示，不逐条发通知。
  */
@@ -88,11 +89,13 @@ class NotificationRules {
     fun onEvent(
         event: LiveEvent,
         visible: VisibleSession?,
+        /** 「一轮结束时通知」开着。 */
+        taskDone: Boolean = true,
     ): List<NotificationAction> =
         when (event) {
             is LiveEvent.AttentionResolved -> cancelAttention { it == Key(event.hostId, event.attentionId) }
             is LiveEvent.SessionIdle -> {
-                if (visible == VisibleSession(event.hostId, event.sessionId)) {
+                if (!taskDone || visible == VisibleSession(event.hostId, event.sessionId)) {
                     emptyList()
                 } else {
                     activeTaskDone += Key(event.hostId, event.sessionId)

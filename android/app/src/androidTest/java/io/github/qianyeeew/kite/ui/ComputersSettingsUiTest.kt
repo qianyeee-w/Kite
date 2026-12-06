@@ -7,9 +7,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +22,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.qianyeeew.kite.R
+import io.github.qianyeeew.kite.data.api.AgentInfo
+import io.github.qianyeeew.kite.data.host.AddressKind
 import io.github.qianyeeew.kite.data.host.HostAddress
 import io.github.qianyeeew.kite.data.live.LinkStatus
 import io.github.qianyeeew.kite.data.live.OfflineReason
@@ -37,12 +43,20 @@ class ComputersSettingsUiTest {
     @get:Rule val compose = createComposeRule()
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val address = HostAddress("192.168.1.12", 3290)
+    private val relay = HostAddress("relay.example.com", 443, AddressKind.RELAY)
 
     private val hosts =
         listOf(
-            HostRow("first", "工作电脑", address, LinkStatus.Online(address)),
+            HostRow(
+                "first",
+                "工作电脑",
+                address,
+                LinkStatus.Online(address),
+                listOf(AgentInfo("dsh", "DeepSeek Harness", "0.2.2"), AgentInfo("claude-code", "Claude Code")),
+            ),
             HostRow("second", "开发服务器", null, LinkStatus.Offline(OfflineReason.UNREACHABLE, 1_000)),
             HostRow("third", "实验室服务器", null, LinkStatus.FingerprintMismatch),
+            HostRow("fourth", "家里的电脑", relay, LinkStatus.Online(relay)),
         )
 
     @Test
@@ -50,7 +64,14 @@ class ComputersSettingsUiTest {
         var opened = ""
         val pairing = mutableListOf<Boolean>()
         render(onOpenHost = { opened = it }, onAddHost = { pairing += it })
-        compose.onNodeWithText(text(R.string.host_line_online)).assertIsDisplayed()
+        // 在线时写走的是哪条路；电脑上接的 agent 列在名字下面
+        compose.onNodeWithText(text(R.string.host_line_online_lan)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.host_line_online_relay)).assertIsDisplayed()
+        compose
+            .onNode(hasTestTag("computer-agent:first/dsh") and hasAnyDescendant(hasText("0.2.2")), useUnmergedTree = true)
+            .assertIsDisplayed()
+        compose.onNodeWithTag("computer-agent:first/claude-code", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("computer-agent:second/dsh", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.host_menu_unreachable)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.host_line_rejected)).assertIsDisplayed()
         compose.onNodeWithTag("computer:third").performClick()
@@ -99,6 +120,29 @@ class ComputersSettingsUiTest {
         }
     }
 
+    /** 「一轮结束时通知」单独一个开关；「需要我时通知」关掉时它也关着、不能点。 */
+    @Test
+    fun taskDoneSwitchFollowsTheMainSwitch() {
+        var enabled by mutableStateOf(true)
+        var taskDone by mutableStateOf(true)
+        render(
+            enabled = { enabled },
+            taskDone = { taskDone },
+            onNotifications = { enabled = it },
+            onTaskDone = { taskDone = it },
+        )
+        compose
+            .onNodeWithTag("task-done-switch")
+            .assertIsOn()
+            .performClick()
+            .assertIsOff()
+        compose.onNodeWithTag("notifications-switch").assertIsOn()
+        compose.onNodeWithTag("task-done-switch").performClick().assertIsOn()
+        compose.onNodeWithTag("notifications-switch").performClick()
+        compose.onNodeWithTag("task-done-switch").assertIsOff().assertIsNotEnabled()
+        compose.runOnIdle { assertEquals(true, taskDone) }
+    }
+
     @Test
     fun everythingSetUpShowsNoWarnings() {
         render(status = DeviceStatus(canNotify = true, ignoringBatteryOptimizations = true))
@@ -117,10 +161,12 @@ class ComputersSettingsUiTest {
 
     private fun render(
         enabled: () -> Boolean = { true },
+        taskDone: () -> Boolean = { true },
         status: DeviceStatus = DeviceStatus(canNotify = true, ignoringBatteryOptimizations = false),
         onOpenHost: (String) -> Unit = {},
         onAddHost: (Boolean) -> Unit = {},
         onNotifications: (Boolean) -> Unit = {},
+        onTaskDone: (Boolean) -> Unit = {},
         onNotificationSettings: () -> Unit = {},
         onRequestPermission: () -> Unit = {},
         onBatterySettings: () -> Unit = {},
@@ -140,6 +186,8 @@ class ComputersSettingsUiTest {
                     onRequestPermission = onRequestPermission,
                     onBatterySettings = onBatterySettings,
                     onAppSettings = {},
+                    taskDoneNotifications = taskDone(),
+                    onTaskDone = onTaskDone,
                 )
             }
         }
