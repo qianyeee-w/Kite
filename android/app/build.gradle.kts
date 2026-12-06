@@ -62,6 +62,8 @@ android {
         getByName("test") {
             kotlin.directories.add("src/sharedTest/java")
             resources.directories.add("src/sharedTest/resources")
+            // 和电脑端共用的测试向量（指纹图案，protocol.md 2.3）
+            resources.directories.add("../../docs/vectors")
         }
         getByName("androidTest") {
             kotlin.directories.add("src/sharedTest/java")

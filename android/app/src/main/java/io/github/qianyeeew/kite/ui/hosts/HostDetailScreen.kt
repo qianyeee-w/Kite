@@ -111,10 +111,11 @@ fun HostDetailContent(
     var showingFingerprint by remember { mutableStateOf(false) }
 
     // 证书指纹不对：整页换成「已拒绝连接」，只能重新配对或移除（红线第 2 条）
-    if (status == LinkStatus.FingerprintMismatch) {
+    if (status is LinkStatus.FingerprintMismatch) {
         RefusedContent(
             name = host.name,
-            fingerprint = host.credentials?.fingerprint,
+            recorded = host.credentials?.fingerprint,
+            received = status.received,
             removing = removing,
             onBack = onBack,
             onRepair = { choosingRepair = true },

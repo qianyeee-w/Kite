@@ -363,7 +363,7 @@ class HomeLayoutUiTest {
 
     /** 一台电脑没连上：最上面写它的名字和状态，它的会话照上次的内容显示；另一台照常能开新任务。 */
     @Test fun anOfflineComputerIsNamedAndDoesNotBlockTheOthers() {
-        render(others = listOf(laptop(status = LinkStatus.FingerprintMismatch)))
+        render(others = listOf(laptop(status = LinkStatus.FingerprintMismatch())))
         compose.onNodeWithTag("home-status:second").assertIsDisplayed()
         compose.onNodeWithTag("home-status:first").assertDoesNotExist()
         compose.onNodeWithText("笔记本").assertIsDisplayed()
@@ -524,7 +524,7 @@ class HomeLayoutUiTest {
         val filters = mutableListOf<String?>()
         var settings = 0
         render(
-            others = listOf(laptop(), HostSlice("third", "实验室服务器", LinkStatus.FingerprintMismatch)),
+            others = listOf(laptop(), HostSlice("third", "实验室服务器", LinkStatus.FingerprintMismatch())),
             onFilter = { filters += it },
             onSettings = { settings++ },
         )

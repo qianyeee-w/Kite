@@ -167,11 +167,11 @@ class HostViewModelsTest {
     fun detailFollowsLiveStatus() =
         runBlocking<Unit> {
             val (_, vm, hostId) = detail()
-            states.value = mapOf(hostId to HostLiveState(LinkStatus.FingerprintMismatch))
+            states.value = mapOf(hostId to HostLiveState(LinkStatus.FingerprintMismatch()))
             assertEquals(
-                LinkStatus.FingerprintMismatch,
+                LinkStatus.FingerprintMismatch(),
                 withTimeout(5_000) {
-                    vm.detail.first { it?.status == LinkStatus.FingerprintMismatch }
+                    vm.detail.first { it?.status == LinkStatus.FingerprintMismatch() }
                 }!!.status,
             )
         }

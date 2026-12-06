@@ -380,3 +380,20 @@
     - 测试：`AttentionCardUiTest` 加了多个问题时的「1 / 2」「2 / 2」、只有一个问题时不写；原有的选项、计划页、对话分支、用量的设备测试照旧（标记和文字没变）。
 
     `test`、`lint ktlintCheck`、`assembleDebug` 通过，设备测试编译通过。各屏的样子要真机看。
+- **P1（2026-12-06，完成）**
+  - 协议（`protocol.md` 2.3「指纹图案」）：指纹解码成 32 个字节，第 r 行第 c 列取第 `3r + min(c, 4 − c)` 个半字节（只用前 8 个字节），低 2 位是颜色（墨、鸢黄、风蓝、灰），高 2 位是形状（圆角方块、圆、两种方向的叶形）；右边两列照左边镜像，两种叶形互换，所以图案真的左右对称。总是白底、颜色固定，不随深浅色变。测试向量在 `docs/vectors/fingerprint-pattern.json`（全 0、全 1 和三个随机指纹），两端的单元测试都读它。
+  - 电脑配对页（`packages/core/src/pairing/pattern.js`，SVG，页面上仍然没有脚本）：生成配对码后，手动输入的那张表多一行「核对」，画图案、大字写前 8 位；「这台电脑」一栏的证书指纹前面也画图案。说明换成「图案和加粗的 8 位一起核对」。
+  - App：
+    - `ui/common/FingerprintPattern.kt`：同一个算法，Canvas 画在白底上（浅色时和白色卡片融在一起，深色时是卡片里的一块白）。
+    - 核对指纹页：标题换成画板的「和电脑屏幕上的图案对一下」，卡片里先是图案，下面大字前 8 位（36 → 28 号，给图案让位置）和小字完整指纹。
+    - 已拒绝连接页：并排画「配对时记下的」和「这次收到的」两个图案，下面各写前 8 位。知道这次收到的时，最后一句换成「它的配对页上的图案会和『这次收到的』一样，回到电脑前重新配对就好」。
+  - 记下这次收到的指纹（`data/net`、`data/live`，**指纹校验本身没改**）：第一道检查拒绝时，`FingerprintMismatchException` 带上收到的证书的指纹；`ApiException.FingerprintMismatch.received` 和 `Throwable.receivedFingerprint()` 从异常链里取出来；`LinkStatus.FingerprintMismatch` 从 object 换成带 `received` 的 data class，探测地址和 WebSocket 握手两条路都带上。第二道检查（HostnameVerifier）拦下时不知道收到的是什么，只画配对时记下的那一个。`docs/security.md` 写明它只用来给人看、不参与判断。
+  - 和画板的出入：
+    - 画板的灰是 `#DDE1E8`，在白底上太淡，换成 `#CDD2DC`。
+    - 画板的图案底是「白／面」（深色时 `#191D29`），但墨色的格子在深色面板上看不见，而且两边要看到一样的颜色，所以图案总是白底。
+    - 画板写「指纹的前 32 位」，指纹是 base64url 不是十六进制，照电脑配对页的写法：大字前 8 位、小字完整指纹（四个一组）。
+  - 测试：
+    - core：`pattern.test.js`（测试向量、对称、只用前 8 个字节、【反向】格式不对时不画、SVG 的 25 格颜色和无障碍说明）；`admin.test.js` 检查生成配对码后两处都画了图案、取消后只剩「这台电脑」那一处；`npm run browser-check` 通过。plugin、host 的测试照旧通过。
+    - App：`FingerprintPatternTest`（同一组测试向量、对称、只用前 8 个字节、颜色固定；`docs/vectors` 是单元测试的资源目录）；`PinnedTlsTest` 检查拒绝时带上的是这次收到的指纹、第二道检查拦下时不知道；`HostConnectionTest` 检查局域网冒充者和中继冒充者两种情况下状态里记下的都是冒充者的指纹，并且冒充者仍然收不到任何请求；`PairingSecurityUiTest` 检查核对页有图案、已拒绝连接页有两个图案（只知道记下的时只有一个）。
+
+    core 158 个、plugin 202 个、host 36 个测试通过；App `test`（488 个）、`lint ktlintCheck`、`assembleDebug` 通过，设备测试编译通过。图案在手机上的大小、深色时的白底要真机看。

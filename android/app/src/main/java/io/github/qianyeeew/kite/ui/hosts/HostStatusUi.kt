@@ -54,6 +54,6 @@ fun statusDetail(status: LinkStatus): String =
                     PairingReason.CREDENTIALS_LOST -> R.string.status_detail_credentials_lost
                 },
             )
-        LinkStatus.FingerprintMismatch -> stringResource(R.string.status_detail_fingerprint_mismatch)
+        is LinkStatus.FingerprintMismatch -> stringResource(R.string.status_detail_fingerprint_mismatch)
         is LinkStatus.AppTooOld -> stringResource(R.string.status_detail_app_too_old, status.protocol)
     }

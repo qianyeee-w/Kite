@@ -6,6 +6,7 @@
  * 页面里出现的所有外部数据（设备名等）都经过 HTML 转义。
  */
 import qrcode from '../vendor/qrcode.mjs'
+import { patternSvg } from '../pairing/pattern.js'
 
 /** @param {unknown} value */
 export function escapeHtml(value) {
@@ -116,7 +117,9 @@ export function renderAdminPage(v) {
         <tr><th>地址</th><td class="mono">${escapeHtml(v.selectedAddress)}</td></tr>
         <tr><th>端口</th><td class="mono">${escapeHtml(v.lanPort)}</td></tr>
         <tr><th>配对码</th><td class="mono big">${escapeHtml(v.pairing.code.replace(/(.{4})/, '$1 '))}</td></tr>
+        <tr><th>核对</th><td><div class="pattern">${patternSvg(v.fingerprint)}</div><span class="mono big"><strong>${escapeHtml(v.fingerprint.slice(0, 8))}</strong></span></td></tr>
       </table>
+      <p class="muted">手动输入时，App 会画出同样的图案、显示同样的 8 个字符，两边一样才说明手机连上的是这台电脑。</p>
       <p class="muted">配对码 ${escapeHtml(formatTime(v.pairing.expiresAt))} 过期，只能使用一次。不要截图或发给别人。</p>
       <form method="post" action="/pair-code/cancel${addrQuery}">${csrf}<button class="secondary">取消配对码</button></form>`
   } else if (!v.selectedAddress) {
@@ -167,6 +170,7 @@ ${refresh}
   button.secondary{background:#f6f8fa;color:#1f2328;border-color:#d0d7de} button.danger{background:#fff;color:#cf222e;border-color:#cf222e;padding:2px 10px}
   .notice{background:#ddf4ff;border:1px solid #54aeff;border-radius:6px;padding:8px 12px}
   .fp{font-size:14px;word-break:break-all}
+  .pattern{width:112px;padding:12px;margin:2px 0 8px;background:#fff;border:1px solid #d0d7de;border-radius:16px} .pattern svg{width:100%;height:auto;display:block}
   form.relay label{display:block;margin:8px 0;font-size:14px;color:#656d76} form.relay input{display:block;width:100%;box-sizing:border-box;font-size:14px;padding:6px 8px;margin-top:2px;border:1px solid #d0d7de;border-radius:6px}
   .actions form{display:inline-block;margin-right:8px}
 </style></head><body>
@@ -182,11 +186,11 @@ ${v.relay ? `<h2>中继</h2>\n${relaySection(v.relay, csrf)}` : ''}
 <table class="manual">
   <tr><th>名称</th><td>${escapeHtml(v.hostName)}</td></tr>
   <tr><th>局域网服务</th><td class="mono">${escapeHtml(v.lanBind)}:${escapeHtml(v.lanPort)}（HTTPS）</td></tr>
-  <tr><th>证书指纹</th><td class="mono fp"><strong>${escapeHtml(v.fingerprint.slice(0, 8))}</strong>${escapeHtml(v.fingerprint.slice(8))}<br><span class="muted">${escapeHtml(groupFingerprint(v.fingerprint))}</span></td></tr>
+  <tr><th>证书指纹</th><td class="mono fp"><div class="pattern">${patternSvg(v.fingerprint)}</div><strong>${escapeHtml(v.fingerprint.slice(0, 8))}</strong>${escapeHtml(v.fingerprint.slice(8))}<br><span class="muted">${escapeHtml(groupFingerprint(v.fingerprint))}</span></td></tr>
   <tr><th>${escapeHtml(v.versionLabel ?? '插件版本')}</th><td>${escapeHtml(v.pluginVersion)}</td></tr>
 ${backendRows}
 </table>
-<p class="muted">手动输入地址配对时，App 会显示电脑证书指纹的前 8 位，请和上面加粗的 8 位核对一致后再继续。<br>
+<p class="muted">手动输入地址配对时，App 会画出证书指纹的图案、显示指纹的前 8 位，请和上面的图案、加粗的 8 位核对一致后再继续。<br>
 这个页面只能在本机打开。</p>
 </body></html>`
 }

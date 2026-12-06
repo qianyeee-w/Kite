@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -72,6 +73,7 @@ import io.github.qianyeeew.kite.ui.common.BlockButton
 import io.github.qianyeeew.kite.ui.common.DesignBackBar
 import io.github.qianyeeew.kite.ui.common.DesignTextField
 import io.github.qianyeeew.kite.ui.common.FINGERPRINT_PREFIX
+import io.github.qianyeeew.kite.ui.common.FingerprintPattern
 import io.github.qianyeeew.kite.ui.common.StatusMark
 import io.github.qianyeeew.kite.ui.common.StatusMarker
 import io.github.qianyeeew.kite.ui.common.fingerprintPrefix
@@ -381,13 +383,25 @@ private fun ConfirmStep(step: PairingStep.ConfirmFingerprint) {
                 .padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // 图案在白底上（深色时是卡片里的一块白），和电脑配对页上的一模一样（protocol.md 2.3）
+            FingerprintPattern(
+                step.fingerprint,
+                Modifier.widthIn(max = 236.dp).fillMaxWidth().testTag("fingerprint-pattern"),
+                padding = 8.dp,
+            )
             Text(
                 fingerprintPrefix(step.fingerprint),
-                style = MaterialTheme.typography.displaySmall.copy(fontFamily = CodeFontFamily, letterSpacing = 0.08.em),
+                style =
+                    MaterialTheme.typography.headlineLarge.copy(
+                        fontFamily = CodeFontFamily,
+                        fontSize = 28.sp,
+                        lineHeight = 36.sp,
+                        letterSpacing = 0.08.em,
+                    ),
                 fontWeight = FontWeight.Bold,
                 color = colors.text,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().testTag("fingerprint-prefix"),
+                modifier = Modifier.padding(top = 16.dp).fillMaxWidth().testTag("fingerprint-prefix"),
             )
             val grouped = groupFingerprint(step.fingerprint)
             // 分组后前 8 位是前 9 个字符（中间有一个空格）
@@ -400,7 +414,7 @@ private fun ConfirmStep(step: PairingStep.ConfirmFingerprint) {
                 style = CodeTextStyles.inline.copy(fontSize = 13.sp, lineHeight = 22.sp),
                 color = colors.textSecondary,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 16.dp).fillMaxWidth().testTag("fingerprint-full"),
+                modifier = Modifier.padding(top = 8.dp).fillMaxWidth().testTag("fingerprint-full"),
             )
         }
         Text(

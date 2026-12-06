@@ -55,8 +55,10 @@
     <string name="host_remove_link">移除这台电脑</string>
     <string name="refused_title">已拒绝连接</string>
     <string name="refused_body">%1$s这次出示的证书，和配对时记下的不一样。可能是那台电脑重装了 Kite，也可能是别的设备在冒充它。Kite 不会连过去。</string>
-    <string name="refused_recorded">配对时记下的指纹</string>
+    <string name="refused_recorded">配对时记下的</string>
+    <string name="refused_received">这次收到的</string>
     <string name="refused_reinstalled">如果你刚在那台电脑上重装过 Kite，回到电脑前重新配对就好。</string>
+    <string name="refused_reinstalled_compare">如果你刚在那台电脑上重装过 Kite，它的配对页上的图案会和「这次收到的」一样，回到电脑前重新配对就好。</string>
     <string name="host_address_delete">删除这个地址</string>
     <string name="no_hosts_title">还没有配对电脑</string>
     <string name="no_hosts_body">Kite 要先和你的电脑配对。在电脑上打开 Kite 配对页（DSH 插件或 kite-host），点「生成配对码」，再用手机扫页面上的二维码。</string>
@@ -121,8 +123,9 @@
     <string name="pair_probe_timeout">连接超时。请确认地址和端口正确，并且电脑的防火墙放行了这个端口。</string>
     <string name="pair_probe_not_tls">这个地址上的服务不是 Kite。请检查端口。</string>
     <string name="pair_probing">正在连接 %1$s……</string>
-    <string name="pair_confirm_title">和电脑屏幕上的指纹对一下</string>
-    <string name="pair_confirm_body">电脑配对页上「证书指纹」开头加粗的 8 个字符，要和下面这 8 个一模一样，才说明你连上的是自己的电脑。</string>
+    <string name="pair_confirm_title">和电脑屏幕上的图案对一下</string>
+    <string name="pair_confirm_body">电脑配对页上有同样的图案和加粗的 8 个字符。两边一模一样，才说明你连上的是自己的电脑。</string>
+    <string name="fingerprint_pattern">证书指纹图案，5 行 5 列</string>
     <string name="pair_confirm_full">小字是完整的证书指纹，配对页上同样显示</string>
     <string name="pair_confirm_address">地址 %1$s</string>
     <string name="pair_confirm_match">一样，配对</string>

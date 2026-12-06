@@ -9,6 +9,7 @@ import io.github.qianyeeew.kite.data.api.SessionSummary
 import io.github.qianyeeew.kite.data.api.Turn
 import io.github.qianyeeew.kite.data.api.TurnResult
 import io.github.qianyeeew.kite.data.host.HostAddress
+import io.github.qianyeeew.kite.data.net.Fingerprint
 import kotlin.random.Random
 
 /**
@@ -50,8 +51,11 @@ sealed interface LinkStatus {
     /**
      * 服务器证书的指纹和配对时保存的不一致。直接拒绝，不再重连，也不提供「仍然继续」（红线第 2 条）。
      * 用户要么重新配对，要么检查地址是否指向了别的电脑。
+     * [received] 是这次收到的证书的指纹，只用来在「已拒绝连接」页画出图案；不知道时为 null。
      */
-    data object FingerprintMismatch : LinkStatus {
+    data class FingerprintMismatch(
+        val received: Fingerprint? = null,
+    ) : LinkStatus {
         override val isTerminal: Boolean get() = true
     }
 

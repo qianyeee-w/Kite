@@ -267,7 +267,9 @@ class HostConnectionTest {
             val impostor = other()
             val connection = connection(host(addresses = listOf(impostor.address)))
             connection.start()
-            connection.awaitStatus { it == LinkStatus.FingerprintMismatch }
+            val refused = connection.awaitStatus { it is LinkStatus.FingerprintMismatch }.status
+            // 记下这次收到的指纹，只用来在「已拒绝连接」页画图案（protocol.md 2.3）
+            assertEquals(LinkStatus.FingerprintMismatch(Fingerprint.of(impostor.cert.certificate)), refused)
             delay(300)
             assertEquals("指纹不匹配后不再重连", 1, attempts.get())
             // TLS 握手就失败了：服务器没有收到任何 HTTP 请求，token 不可能被发出
@@ -276,7 +278,7 @@ class HostConnectionTest {
             // 换了网络后再试一次（同一个地址可能已经指向别的设备），仍然拒绝
             connection.retryNow(afterNetworkChange = true)
             waitUntil { attempts.get() == 2 }
-            connection.awaitStatus { it == LinkStatus.FingerprintMismatch }
+            connection.awaitStatus { it is LinkStatus.FingerprintMismatch }
             assertTrue(impostor.requests.isEmpty())
         }
 
@@ -453,7 +455,7 @@ class HostConnectionTest {
         runBlocking<Unit> {
             val connection = connection(host(addresses = listOf(deadAddress(), other().address)))
             connection.start()
-            connection.awaitStatus { it == LinkStatus.FingerprintMismatch }
+            connection.awaitStatus { it is LinkStatus.FingerprintMismatch }
         }
 
     // ---------------------------------------------------------------- 中继（ADR 0016）
@@ -580,7 +582,8 @@ class HostConnectionTest {
             val impostor = other() // 冒充的中继：证书不是这台电脑的
             val connection = connection(host(addresses = listOf(deadAddress(), impostor.address.copy(kind = AddressKind.RELAY))))
             connection.start()
-            connection.awaitStatus { it == LinkStatus.FingerprintMismatch }
+            val refused = connection.awaitStatus { it is LinkStatus.FingerprintMismatch }.status
+            assertEquals(LinkStatus.FingerprintMismatch(Fingerprint.of(impostor.cert.certificate)), refused)
             assertTrue("冒充者不能收到任何请求（指纹在 TLS 握手时就不对）", impostor.requests.isEmpty())
         }
 

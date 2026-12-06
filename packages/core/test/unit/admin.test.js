@@ -14,6 +14,7 @@ import { buildPairingUri, escapeHtml, renderAdminPage } from '../../src/admin/pa
 import { lanAddresses } from '../../src/admin/addresses.js'
 import { openInBrowser } from '../../src/admin/open-browser.js'
 import { PairingCodes } from '../../src/pairing/codes.js'
+import { patternSvg } from '../../src/pairing/pattern.js'
 import { DeviceRegistry } from '../../src/pairing/devices.js'
 import { openStorage } from '../../src/storage.js'
 
@@ -108,14 +109,21 @@ test('生成配对码 → 页面显示二维码和配对码；取消后消失', 
   const code = env.codes.status().code
   assert.ok(code)
   const page = await request('/')
-  assert.match(page.body, /<svg/)
+  assert.match(page.body, /<div class="qr"><svg/)
   assert.ok(page.body.includes(code.slice(0, 4)) && page.body.includes(code.slice(4)))
+  // 手动输入的那张表里也画出指纹图案和前 8 位，供和 App 核对（protocol.md 2.3）
+  assert.equal(page.body.split(patternSvg(FINGERPRINT)).length - 1, 2)
+  assert.match(page.body, /<th>核对<\/th><td><div class="pattern"><svg[^]*?<strong>AbCdEfGh<\/strong>/)
   assert.match(page.body, /192\.168\.1\.20/)
   assert.match(page.body, /http-equiv="refresh"/)
 
   assert.equal((await post('/pair-code/cancel')).status, 303)
   assert.equal(env.codes.status().code, undefined)
-  assert.doesNotMatch((await request('/')).body, /<svg/)
+  const after = (await request('/')).body
+  assert.doesNotMatch(after, /class="qr"/)
+  assert.doesNotMatch(after, /<th>核对<\/th>/)
+  // 「这台电脑」一栏的指纹图案一直都在
+  assert.equal(after.split(patternSvg(FINGERPRINT)).length - 1, 1)
 })
 
 test('多个地址时可以选择二维码使用的地址，非法的地址参数被忽略', async () => {

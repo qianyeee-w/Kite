@@ -1,5 +1,7 @@
 package io.github.qianyeeew.kite.data.api
 
+import io.github.qianyeeew.kite.data.net.Fingerprint
+import io.github.qianyeeew.kite.data.net.receivedFingerprint
 import java.io.IOException
 
 /**
@@ -22,7 +24,10 @@ sealed class ApiException(
     /** 服务器证书的指纹和配对时保存的不一致。不能重试，也不提供「仍然继续」（红线第 2 条）。 */
     class FingerprintMismatch(
         cause: Throwable,
-    ) : ApiException("服务器证书的指纹和配对时保存的不一致", cause)
+    ) : ApiException("服务器证书的指纹和配对时保存的不一致", cause) {
+        /** 这次收到的证书的指纹，只用来给人看；不知道时为 null。 */
+        val received: Fingerprint? get() = cause?.receivedFingerprint()
+    }
 
     /**
      * 连不上、超时、连接中断等网络问题。可以重试。

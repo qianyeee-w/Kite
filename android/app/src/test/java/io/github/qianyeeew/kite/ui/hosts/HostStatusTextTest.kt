@@ -26,7 +26,7 @@ class HostStatusTextTest {
             mapOf(
                 LinkStatus.Connecting to StatusText(R.string.host_menu_connecting, StatusTone.NORMAL),
                 LinkStatus.Offline(OfflineReason.UNREACHABLE, 1_000) to StatusText(R.string.host_menu_unreachable, StatusTone.NORMAL),
-                LinkStatus.FingerprintMismatch to StatusText(R.string.host_menu_rejected, StatusTone.DANGER),
+                LinkStatus.FingerprintMismatch() to StatusText(R.string.host_menu_rejected, StatusTone.DANGER),
                 LinkStatus.NeedsPairing(PairingReason.TOKEN_REVOKED) to StatusText(R.string.host_menu_needs_pairing, StatusTone.WAITING),
                 LinkStatus.DshIncompatible("0.1.0") to StatusText(R.string.host_menu_incompatible, StatusTone.WAITING),
                 LinkStatus.AppTooOld(9) to StatusText(R.string.host_menu_app_old, StatusTone.WAITING),
@@ -40,7 +40,7 @@ class HostStatusTextTest {
         assertEquals(StatusText(R.string.host_line_online_lan, StatusTone.NORMAL), lineStatus(online))
         val relay = LinkStatus.Online(HostAddress("relay.example.com", 443, AddressKind.RELAY))
         assertEquals(StatusText(R.string.host_line_online_relay, StatusTone.NORMAL), lineStatus(relay))
-        assertEquals(StatusText(R.string.host_line_rejected, StatusTone.DANGER), lineStatus(LinkStatus.FingerprintMismatch))
+        assertEquals(StatusText(R.string.host_line_rejected, StatusTone.DANGER), lineStatus(LinkStatus.FingerprintMismatch()))
         assertEquals(StatusText(R.string.host_line_incompatible, StatusTone.WAITING), lineStatus(LinkStatus.DshIncompatible(null)))
         assertEquals(StatusText(R.string.host_line_stopped, StatusTone.NORMAL), lineStatus(LinkStatus.Stopped))
     }

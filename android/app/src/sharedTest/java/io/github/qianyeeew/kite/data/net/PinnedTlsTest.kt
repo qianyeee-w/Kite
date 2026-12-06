@@ -40,9 +40,12 @@ class PinnedTlsTest {
 
     @Test
     fun trustManagerRejectsWrongFingerprint() {
-        assertThrows<FingerprintMismatchException> {
-            PinnedTrustManager(wrongPin).checkServerTrusted(arrayOf(serverCert.certificate), "ECDHE_ECDSA")
-        }
+        val error =
+            assertThrows<FingerprintMismatchException> {
+                PinnedTrustManager(wrongPin).checkServerTrusted(arrayOf(serverCert.certificate), "ECDHE_ECDSA")
+            }
+        // 拒绝时带上这次收到的指纹，只用来给人看（已拒绝连接页的图案）
+        assertEquals(rightPin, error.received)
     }
 
     @Test
@@ -117,6 +120,7 @@ class PinnedTlsTest {
         TlsTestSupport.httpsServer(serverCert).use { server ->
             val error = assertThrows<IOException> { get(ClientFactory().forPin(wrongPin), server.loopbackUrl()) }
             assertTrue("应识别为指纹不匹配：$error", error.isFingerprintMismatch())
+            assertEquals(rightPin, error.receivedFingerprint())
             assertNoRequestReceived(server)
         }
     }
@@ -184,7 +188,15 @@ class PinnedTlsTest {
     fun isFingerprintMismatchIgnoresUnrelatedErrors() {
         assertFalse(IOException("connection refused").isFingerprintMismatch())
         assertFalse(SSLException("handshake_failure").isFingerprintMismatch())
-        assertTrue(SSLException("wrapped", FingerprintMismatchException()).isFingerprintMismatch())
+        assertTrue(SSLException("wrapped", FingerprintMismatchException(rightPin)).isFingerprintMismatch())
+    }
+
+    @Test
+    fun receivedFingerprintIsOnlyKnownWhenTheFirstCheckRefused() {
+        assertEquals(wrongPin, SSLException("wrapped", FingerprintMismatchException(wrongPin)).receivedFingerprint())
+        // 第二道检查拦下的、和不是指纹问题的失败：不知道收到的是什么
+        assertNull(SSLPeerUnverifiedException("hostname").receivedFingerprint())
+        assertNull(IOException("connection refused").receivedFingerprint())
     }
 
     // ---- 工具 ----

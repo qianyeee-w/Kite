@@ -24,7 +24,7 @@ fun menuStatus(status: LinkStatus): StatusText? =
         is LinkStatus.Online, LinkStatus.Stopped -> null
         LinkStatus.Connecting -> StatusText(R.string.host_menu_connecting, StatusTone.NORMAL)
         is LinkStatus.Offline -> StatusText(R.string.host_menu_unreachable, StatusTone.NORMAL)
-        LinkStatus.FingerprintMismatch -> StatusText(R.string.host_menu_rejected, StatusTone.DANGER)
+        is LinkStatus.FingerprintMismatch -> StatusText(R.string.host_menu_rejected, StatusTone.DANGER)
         is LinkStatus.NeedsPairing -> StatusText(R.string.host_menu_needs_pairing, StatusTone.WAITING)
         is LinkStatus.DshIncompatible -> StatusText(R.string.host_menu_incompatible, StatusTone.WAITING)
         is LinkStatus.AppTooOld -> StatusText(R.string.host_menu_app_old, StatusTone.WAITING)
@@ -41,7 +41,7 @@ fun lineStatus(status: LinkStatus): StatusText =
         LinkStatus.Connecting -> StatusText(R.string.host_menu_connecting, StatusTone.NORMAL)
         LinkStatus.Stopped -> StatusText(R.string.host_line_stopped, StatusTone.NORMAL)
         is LinkStatus.Offline -> StatusText(R.string.host_menu_unreachable, StatusTone.NORMAL)
-        LinkStatus.FingerprintMismatch -> StatusText(R.string.host_line_rejected, StatusTone.DANGER)
+        is LinkStatus.FingerprintMismatch -> StatusText(R.string.host_line_rejected, StatusTone.DANGER)
         is LinkStatus.NeedsPairing -> StatusText(R.string.host_menu_needs_pairing, StatusTone.WAITING)
         is LinkStatus.DshIncompatible -> StatusText(R.string.host_line_incompatible, StatusTone.WAITING)
         is LinkStatus.AppTooOld -> StatusText(R.string.host_menu_app_old, StatusTone.WAITING)
