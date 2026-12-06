@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -26,17 +27,20 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import io.github.qianyeeew.kite.R
 import io.github.qianyeeew.kite.data.api.SessionUsage
 import io.github.qianyeeew.kite.ui.DesignTheme
+import io.github.qianyeeew.kite.ui.common.DesignDivider
 import io.github.qianyeeew.kite.ui.common.designPanel
 import kotlin.math.roundToInt
 
@@ -147,6 +151,8 @@ fun UsageDetails(usage: SessionUsage?) {
                 modifier = Modifier.padding(bottom = 6.dp).testTag("usage-context-amount"),
             )
         }
+        // 上下文和这次会话的总量是两件事：中间一条细线
+        if (context != null && total != null) DesignDivider(Modifier.padding(top = 2.dp, bottom = 6.dp))
         if (total != null) {
             UsageRow(
                 stringResource(R.string.usage_session),
@@ -163,9 +169,20 @@ private fun UsageRow(
     value: String?,
 ) {
     val colors = DesignTheme.colors
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(title, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
-        if (value != null) Text(value, style = MaterialTheme.typography.bodySmall, color = colors.text)
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = MaterialTheme.typography.labelMedium.copy(lineHeight = 18.sp), color = colors.textSecondary)
+        if (value != null) {
+            Text(
+                value,
+                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
+                fontWeight = FontWeight.SemiBold,
+                color = colors.text,
+            )
+        }
     }
 }
 

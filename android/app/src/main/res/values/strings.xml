@@ -368,6 +368,7 @@
     <string name="danger_git_clean">%1$s 会删掉没被 Git 记录的文件</string>
     <string name="danger_disk_write">%1$s 会直接写磁盘，盘上原来的数据会被抹掉</string>
     <string name="danger_outside_project">会改动项目目录外面的 %1$s</string>
+    <string name="attention_question_position">%1$d / %2$d</string>
     <string name="attention_partial_hint">不需要回答全部问题，没有回答的问题会留空。</string>
     <string name="attention_error_nothing">至少回答一个问题</string>
     <string name="attention_error_too_long">内容太长了，最多 %1$d 个字符</string>

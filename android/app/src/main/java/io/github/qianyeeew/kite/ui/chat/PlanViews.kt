@@ -27,10 +27,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.qianyeeew.kite.R
@@ -43,8 +45,10 @@ import io.github.qianyeeew.kite.data.api.StepStatus
 import io.github.qianyeeew.kite.ui.DesignTheme
 import io.github.qianyeeew.kite.ui.attention.ApprovalAction
 import io.github.qianyeeew.kite.ui.attention.approvalAction
+import io.github.qianyeeew.kite.ui.common.BlockButton
 import io.github.qianyeeew.kite.ui.common.DesignBackBar
 import io.github.qianyeeew.kite.ui.common.DesignDivider
+import io.github.qianyeeew.kite.ui.common.SectionBand
 import io.github.qianyeeew.kite.ui.common.StatusMark
 import io.github.qianyeeew.kite.ui.common.StatusMarker
 import io.github.qianyeeew.kite.ui.common.sessionTitleText
@@ -143,16 +147,25 @@ fun PlanContent(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 12.dp)
                 .testTag("plan-page"),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             if (plan == null || plan.isEmpty) {
-                Text(stringResource(R.string.plan_empty), style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                Text(
+                    stringResource(R.string.plan_empty),
+                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
                 return@Column
             }
             plan.goal?.let { goal ->
                 Column(Modifier.testTag("plan-goal"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.plan_goal), style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
-                    Text(goal.objective, style = MaterialTheme.typography.bodyMedium, color = colors.text)
+                    PlanCaption(stringResource(R.string.plan_goal))
+                    Text(
+                        goal.objective,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 26.sp),
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.text,
+                    )
                     goalStatusText(goal.status, goal.blocked)?.let { (text, amber) ->
                         Text(
                             text,
@@ -166,18 +179,15 @@ fun PlanContent(
             val steps = plan.steps
             if (!steps.isNullOrEmpty()) {
                 val current = plan.currentIndex
+                // 目标和步骤是一页里的两段：中间一条色带
+                if (plan.goal != null) SectionBand(bleed = 20.dp)
                 Column {
                     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(R.string.plan_steps),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary,
-                            modifier = Modifier.weight(1f),
-                        )
+                        PlanCaption(stringResource(R.string.plan_steps), Modifier.weight(1f))
                         if (current != null) {
                             Text(
                                 stringResource(R.string.plan_step_of, current + 1, steps.size),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.labelMedium.copy(lineHeight = 20.sp),
                                 color = colors.textSecondary,
                             )
                         }
@@ -230,7 +240,8 @@ private fun StepRow(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 step.text,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal),
+                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp),
+                fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (done) colors.textSecondary else colors.text,
             )
             if (waitingOn != null) {
@@ -240,16 +251,12 @@ private fun StepRow(
                     color = colors.waitingText,
                     modifier = Modifier.testTag("plan-stuck"),
                 )
-                Text(
+                BlockButton(
                     stringResource(R.string.plan_handle),
-                    style = MaterialTheme.typography.bodySmall.copy(textDecoration = TextDecoration.Underline),
-                    color = colors.text,
-                    modifier =
-                        Modifier
-                            .heightIn(min = 48.dp)
-                            .clickable(role = Role.Button, onClick = onHandle)
-                            .padding(vertical = 14.dp)
-                            .testTag("plan-handle"),
+                    onHandle,
+                    Modifier.padding(top = 6.dp).testTag("plan-handle"),
+                    primary = true,
+                    tall = true,
                 )
             }
         }
@@ -290,3 +297,18 @@ fun blockedReason(blocked: GoalBlock?): String =
     }
 
 const val PLAN_STRIP_TAG = "plan-strip"
+
+/** 计划页里一段的小标题：13/20 600，次要文字色。 */
+@Composable
+private fun PlanCaption(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, lineHeight = 20.sp),
+        fontWeight = FontWeight.SemiBold,
+        color = DesignTheme.colors.textSecondary,
+        modifier = modifier.semantics { heading() },
+    )
+}
