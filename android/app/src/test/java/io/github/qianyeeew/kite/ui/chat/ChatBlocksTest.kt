@@ -15,6 +15,7 @@ import io.github.qianyeeew.kite.data.api.Turn
 import io.github.qianyeeew.kite.data.api.TurnResult
 import io.github.qianyeeew.kite.data.chat.LocalMessage
 import io.github.qianyeeew.kite.data.chat.OutgoingStatus
+import io.github.qianyeeew.kite.ui.common.TailKind
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
@@ -232,6 +233,27 @@ class ChatBlocksTest {
         assertNull(currentStep(chatBlocks(listOf(reply("a", running, TextPart("好了"))))))
     }
 
+    /** 正在跑的一轮的尾巴：最后一条用户消息之后的所有步骤，跨过中间的回复文字；前面几轮的不算。 */
+    @Test
+    fun currentTurnTailCoversOnlyTheLatestTurn() {
+        val blocks =
+            chatBlocks(
+                listOf(
+                    reply("a0", tool("edit", "file_path" to "A", id = "e0")),
+                    user("u1", "再跑一遍"),
+                    reply(
+                        "a1",
+                        tool("read", "file_path" to "A", id = "r"),
+                        TextPart("先看看"),
+                        tool("bash", "command" to "npm test", status = ToolStatus.ERROR, id = "b"),
+                        tool("edit", "file_path" to "A", status = ToolStatus.RUNNING, id = "e"),
+                    ),
+                ),
+            )
+        assertEquals(listOf(TailKind.LOOK, TailKind.FAILED, TailKind.CHANGE), currentTurnTail(blocks))
+        assertEquals(emptyList<TailKind>(), currentTurnTail(chatBlocks(listOf(user("u", "hi")))))
+    }
+
     @Test
     fun finishedTurnsGetAnEndLineAfterTheirLastBlock() {
         val turns =
@@ -297,12 +319,17 @@ class ChatBlocksTest {
 
     @Test
     fun turnEndWordingAndDurations() {
-        assertEquals(R.string.turn_ended, turnEndLabel(TurnResult.COMPLETED))
-        assertEquals(R.string.turn_ended, turnEndLabel(TurnResult.OTHER))
-        assertEquals(R.string.turn_ended, turnEndLabel(null))
-        assertEquals(R.string.turn_stopped, turnEndLabel(TurnResult.STOPPED))
-        assertEquals(R.string.turn_failed, turnEndLabel(TurnResult.FAILED))
-        assertEquals(R.string.turn_interrupted, turnEndLabel(TurnResult.INTERRUPTED))
+        // 有用时：写进第一句；没有：只说本轮结束
+        assertEquals(TurnHead.Used(R.string.turn_used), turnHead(TurnResult.COMPLETED, null, hasDuration = true))
+        assertEquals(TurnHead.Used(R.string.turn_used), turnHead(TurnResult.OTHER, null, hasDuration = true))
+        assertEquals(TurnHead.Plain(R.string.turn_ended), turnHead(null, null, hasDuration = false))
+        assertEquals(TurnHead.Plain(R.string.turn_ended), turnHead(TurnResult.UNKNOWN, null, hasDuration = false))
+        assertEquals(TurnHead.Used(R.string.turn_stopped_used), turnHead(TurnResult.STOPPED, null, hasDuration = true))
+        assertEquals(TurnHead.Plain(R.string.turn_stopped), turnHead(TurnResult.STOPPED, null, hasDuration = false))
+        assertEquals(TurnHead.Plain(R.string.turn_interrupted), turnHead(TurnResult.INTERRUPTED, null, hasDuration = true))
+        // 失败写原因；空白的原因不算
+        assertEquals(TurnHead.Failed("rate limited"), turnHead(TurnResult.FAILED, "rate limited", hasDuration = true))
+        assertEquals(TurnHead.Failed(null), turnHead(TurnResult.FAILED, "  ", hasDuration = false))
         assertEquals(Duration(0, 4, 50), durationOf(290_400))
         assertEquals(Duration(1, 5, 0), durationOf(3_900_000))
         assertEquals(Duration(0, 0, 0), durationOf(-5_000))

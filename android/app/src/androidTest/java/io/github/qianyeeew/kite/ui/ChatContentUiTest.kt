@@ -6,17 +6,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.qianyeeew.kite.R
@@ -37,12 +38,17 @@ import io.github.qianyeeew.kite.data.chat.LocalMessage
 import io.github.qianyeeew.kite.data.chat.OutgoingStatus
 import io.github.qianyeeew.kite.data.live.LinkStatus
 import io.github.qianyeeew.kite.data.live.OfflineReason
+import io.github.qianyeeew.kite.ui.chat.ChangeHunk
 import io.github.qianyeeew.kite.ui.chat.ChatActions
 import io.github.qianyeeew.kite.ui.chat.ChatContent
 import io.github.qianyeeew.kite.ui.chat.ChatItem
 import io.github.qianyeeew.kite.ui.chat.ChatState
+import io.github.qianyeeew.kite.ui.chat.DiffContent
+import io.github.qianyeeew.kite.ui.chat.DiffKind
+import io.github.qianyeeew.kite.ui.chat.DiffLine
+import io.github.qianyeeew.kite.ui.chat.FileChange
 import io.github.qianyeeew.kite.ui.chat.Picker
-import io.github.qianyeeew.kite.ui.common.TOP_BAR_SUBTITLE_ACTION_TAG
+import io.github.qianyeeew.kite.ui.chat.quoteText
 import io.github.qianyeeew.kite.ui.common.TOP_BAR_SUBTITLE_TAG
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -97,22 +103,25 @@ class ChatContentUiTest {
         compose.setContent { KiteTheme { ChatContent(state, null, Picker.Closed, ChatActions()) } }
     }
 
+    /** 顶栏第二行是一句话：电脑上的 agent，在哪个项目里。审批方式在输入框下面，不在顶栏。 */
     @Test
-    fun topBarShowsComputerProjectAndApprovalMode() {
+    fun topBarSaysWhereTheSessionRuns() {
         val base = onlineChatState()
-        render(base.copy(session = base.session?.copy(permissionPreset = "workspace-write"), hostName = "工作电脑", projectName = "Kite"))
-        // 审批方式是单独可点的一段（点了打开审批方式的面板）
-        compose.onNodeWithTag(TOP_BAR_SUBTITLE_TAG).assertTextEquals("工作电脑 · Kite · ")
-        compose
-            .onNodeWithTag(TOP_BAR_SUBTITLE_ACTION_TAG)
-            .assertTextEquals(context.getString(R.string.design_permission_workspace))
-            .assertHasClickAction()
+        render(
+            base.copy(
+                session = base.session?.copy(permissionPreset = "workspace-write"),
+                hostName = "工作电脑",
+                agentName = "DSH",
+                projectName = "Kite",
+            ),
+        )
+        compose.onNodeWithTag(TOP_BAR_SUBTITLE_TAG).assertTextEquals("工作电脑上的 DSH，在 Kite 项目里")
     }
 
     @Test
     fun stepsFoldIntoOneLineAndExpandInPlace() {
         render(onlineChatState().copy(items = turn))
-        val summary = "${context.getString(R.string.chat_steps, 4)} · ${context.getString(R.string.chat_steps_files, 1)}"
+        val summary = context.getString(R.string.chat_steps_files, 4, 1)
         compose.onNodeWithText(summary).assertIsDisplayed()
         compose.onNodeWithTag("steps-list").assertDoesNotExist()
         compose.onNodeWithText("测试通过，重复通知已经修好。").assertIsDisplayed()
@@ -297,7 +306,64 @@ class ChatContentUiTest {
         compose.runOnIdle { assertEquals(listOf(uncertain.outgoing.requestId), resent) }
     }
 
-    /** 每一轮的结尾（设计规格 6.7）：结果加用时，不写「已完成」；失败是红字加原因。 */
+    /** 结束的一轮改过文件：结尾上面有改动卡片，点文件进看改动，带着第几轮、第几个文件。 */
+    @Test
+    fun finishedTurnShowsAChangeCardThatOpensTheDiff() {
+        val numbered = turn.map { (it as ChatItem.Entry).let { e -> e.copy(message = e.message.copy(turn = 1)) } }
+        var opened: Pair<Int, Int>? = null
+        compose.setContent {
+            KiteTheme {
+                ChatContent(
+                    onlineChatState().copy(
+                        items = numbered,
+                        turns =
+                            mapOf(
+                                1 to Turn(1, startedAt = 0, endedAt = 1_000, result = TurnResult.COMPLETED),
+                            ),
+                    ),
+                    null,
+                    Picker.Closed,
+                    ChatActions(onOpenChanges = { turn, file -> opened = turn to file }),
+                )
+            }
+        }
+        compose.onNodeWithTag("change-card").assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.chat_changes_title, 1)).assertIsDisplayed()
+        compose.onNodeWithTag("change-file").performClick()
+        assertEquals(1 to 0, opened)
+    }
+
+    /** 看改动里长按一行：引用它（文件名和这一行的内容）；空行不能引用。 */
+    @Test
+    fun longPressInTheDiffQuotesTheLine() {
+        val file =
+            FileChange(
+                path = "/src/backoff.js",
+                name = "backoff.js",
+                added = 1,
+                removed = 1,
+                hunks =
+                    listOf(
+                        ChangeHunk(
+                            listOf(
+                                DiffLine(DiffKind.REMOVED, "  cap = 60000,"),
+                                DiffLine(DiffKind.ADDED, "  cap = config.cap,"),
+                                DiffLine(DiffKind.CONTEXT, ""),
+                            ),
+                            clipped = false,
+                        ),
+                    ),
+            )
+        var quoted: String? = null
+        compose.setContent { KiteTheme { DiffContent("修复中继断线重连", listOf(file), 0, onBack = {}, onQuote = { quoted = it }) } }
+        compose.onAllNodesWithTag("diff-row")[1].performTouchInput { longClick() }
+        assertEquals(quoteText(context.getString(R.string.diff_quote, "backoff.js"), "cap = config.cap,"), quoted)
+        quoted = null
+        compose.onAllNodesWithTag("diff-row")[2].performTouchInput { longClick() }
+        assertEquals(null, quoted)
+    }
+
+    /** 每一轮的结尾：居中的线上写用了多久，不写「已完成」；失败是朱色字加原因。 */
     @Test
     fun finishedTurnsEndWithResultAndDuration() {
         val numbered = turn.map { (it as ChatItem.Entry).let { e -> e.copy(message = e.message.copy(turn = 1)) } }
@@ -313,7 +379,7 @@ class ChatContentUiTest {
         render(onlineChatState().copy(items = numbered + failed, turns = turns))
         val dot = context.getString(R.string.separator_dot)
         compose
-            .onNodeWithText("${context.getString(R.string.turn_ended)}$dot${context.getString(R.string.duration_minutes, 4, 50)}")
+            .onNodeWithText(context.getString(R.string.turn_used, context.getString(R.string.duration_minutes, 4, 50)))
             .assertIsDisplayed()
         compose
             .onNodeWithText(
@@ -380,7 +446,7 @@ class ChatContentUiTest {
                 .fetchSemanticsNode()
                 .config[SemanticsProperties.Text]
                 .joinToString("")
-        assertTrue(shown, shown.startsWith(context.getString(R.string.chat_turn_elapsed, "4:1")))
+        assertTrue(shown, shown.startsWith("4:1"))
     }
 
     /** 断线前还在运行：不知道结果，不再转圈，写「结果待确认」。 */

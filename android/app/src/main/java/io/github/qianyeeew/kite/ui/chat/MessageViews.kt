@@ -69,7 +69,8 @@ fun UserBubble(
     highlighted: Boolean = false,
     onRetry: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(18.dp)
+    // 右下角收小，指向自己（设计规格 docs/design/kite-concept/README.md 第 7 节第 4 条）
+    val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomEnd = 6.dp, bottomStart = 20.dp)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         BubbleImages(images, onOpenImage)
         if (text.isNotBlank() || images.isEmpty()) {
@@ -94,9 +95,9 @@ private fun BubbleText(
         color = colors.text,
         modifier =
             Modifier
-                .widthIn(max = 280.dp)
+                .widthIn(max = 286.dp)
                 .clip(shape)
-                .background(colors.fill)
+                .background(colors.userBubble)
                 .let { if (highlighted) it.border(1.5.dp, colors.text, shape) else it }
                 .let { m ->
                     if (onLongPress == null) {
@@ -111,7 +112,7 @@ private fun BubbleText(
                             onClick = {},
                         )
                     }
-                }.padding(horizontal = 14.dp, vertical = 9.dp)
+                }.padding(horizontal = 14.dp, vertical = 10.dp)
                 .testTag("user-bubble"),
     )
 }

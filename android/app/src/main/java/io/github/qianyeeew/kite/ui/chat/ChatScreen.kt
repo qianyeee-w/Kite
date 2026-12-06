@@ -52,7 +52,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.testTag
@@ -121,6 +120,8 @@ class ChatActions(
     val onImagesUnavailable: () -> Unit = {},
     /** 插件拒绝了带图的消息，文字已经放回输入框。 */
     val onReturnedTextShown: () -> Unit = {},
+    /** 点了改动卡片：看这一轮的改动，从第几个文件开始。 */
+    val onOpenChanges: (turn: Int, fileIndex: Int) -> Unit = { _, _ -> },
 )
 
 @Composable
@@ -128,6 +129,8 @@ fun ChatScreen(
     viewModel: ChatViewModel,
     onBack: () -> Unit,
     onOpenPlan: () -> Unit = {},
+    /** 看某一轮的改动。 */
+    onOpenChanges: (turn: Int, fileIndex: Int) -> Unit = { _, _ -> },
     /** 另开的对话建好了：进入它（text 放进它的输入框）。 */
     onForked: (ForkState.Done) -> Unit = {},
 ) {
@@ -180,6 +183,7 @@ fun ChatScreen(
                 onRemoveImage = viewModel::removeImage,
                 onImagesUnavailable = viewModel::explainImages,
                 onReturnedTextShown = viewModel::consumeReturnedText,
+                onOpenChanges = onOpenChanges,
             ),
         attentionActions = AttentionCardActions.of(viewModel.attention),
         attentionNotice = attentionNotice,
@@ -327,24 +331,58 @@ fun ChatContent(
     pendingLink?.let { link -> LinkDialog(link, onDismiss = { pendingLink = null }) }
 }
 
-/** 顶栏（设计规格 7.2）：返回、会话名，下面一行灰字「电脑名 · 项目名 · 审批方式」，经中继时电脑名后面加「经中继」。没有「更多」按钮。 */
+/** 顶栏：返回、会话名，下面一行是「书房台式机上的 DSH，在 kite 项目里」（[sessionPlace]）。模型和审批方式在输入框下面，顶栏不放。 */
 @Composable
 private fun ChatTopBar(
     state: ChatState,
     actions: ChatActions,
 ) {
-    val viaRelay = stringResource(R.string.chat_via_relay).takeIf { state.viaRelay }
-    val subtitle = listOfNotNull(state.hostName, viaRelay, state.agentName, state.projectName).joinToString(" · ")
-    val keyboard = LocalSoftwareKeyboardController.current
-    // 审批方式可以点：在输入框下面打开审批方式的面板（键盘先收起）
-    val preset =
-        state.session?.permissionPreset?.let { id ->
-            permissionLabel(id) to {
-                keyboard?.hide()
-                actions.onOpenPresets()
-            }
+    val subtitle =
+        sessionPlace(
+            state.hostName,
+            state.agentName,
+            state.projectName,
+            state.viaRelay,
+            PlaceTemplates(
+                onHost = stringResource(R.string.session_place_on_host),
+                inProject = stringResource(R.string.session_place_in_project),
+                viaRelay = stringResource(R.string.session_place_via_relay),
+            ),
+        )
+    DesignBackBar(actions.onBack, sessionTitleText(state.session?.title), subtitle, divider = true)
+}
+
+/** [sessionPlace] 用的三个句式，各带 `%1$s`（前面的部分）和 `%2$s`。 */
+data class PlaceTemplates(
+    /** 「%1$s上的 %2$s」：电脑上的 agent。 */
+    val onHost: String,
+    /** 「%1$s，在 %2$s 项目里」。 */
+    val inProject: String,
+    /** 「%1$s，经中继」。 */
+    val viaRelay: String,
+)
+
+/**
+ * 会话在哪：agent 做主语，前面是电脑，后面是项目（设计规格第 6 节「agent 怎么显示」）。
+ * 缺哪一段就省掉哪一段；连接经中继时最后加「经中继」。
+ */
+fun sessionPlace(
+    host: String?,
+    agent: String?,
+    project: String?,
+    viaRelay: Boolean,
+    t: PlaceTemplates,
+): String {
+    val h = host?.takeIf { it.isNotBlank() }
+    val a = agent?.takeIf { it.isNotBlank() }
+    var line =
+        when {
+            h != null && a != null -> t.onHost.format(h, a)
+            else -> h ?: a ?: ""
         }
-    DesignBackBar(actions.onBack, sessionTitleText(state.session?.title), subtitle, subtitleAction = preset.takeIf { state.online })
+    project?.takeIf { it.isNotBlank() }?.let { line = if (line.isEmpty()) it else t.inProject.format(line, it) }
+    if (viaRelay && line.isNotEmpty()) line = t.viaRelay.format(line)
+    return line
 }
 
 /** 最新的消息在底部（reverseLayout），滚到顶部附近时取更早的一页。 */
@@ -419,6 +457,7 @@ private fun MessageList(
             item(key = "running-line") {
                 RunningLine(
                     currentStep(blocks),
+                    tail = currentTurnTail(blocks),
                     replying = blocks.lastOrNull() is ChatBlock.Reply,
                     startedAt = state.runningTurn?.startedAt,
                     clockOffsetMillis = state.clockOffsetMillis,
@@ -441,6 +480,7 @@ private fun MessageList(
                         ) { block.local?.let { actions.onRetrySend(it.outgoing.requestId) } }
                     is ChatBlock.Reply -> MarkdownText(block.text, onCopied)
                     is ChatBlock.Steps -> StepsView(block)
+                    is ChatBlock.Changes -> ChangeCard(block, onOpen = { actions.onOpenChanges(block.turn, it) })
                     is ChatBlock.TurnEnd -> TurnEndLine(block.turn)
                 }
                 // 变淡的内容点了只是收起，不触发它自己的操作

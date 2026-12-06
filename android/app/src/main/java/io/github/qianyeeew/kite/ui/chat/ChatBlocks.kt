@@ -52,6 +52,16 @@ sealed interface ChatBlock {
                     .size
     }
 
+    /**
+     * 这一轮改了哪些文件（改动卡片）：结束了的轮次、确实改过文件才有，放在这一轮的结尾上面。
+     * 点了看改动（[io.github.qianyeeew.kite.ui.chat.DiffScreen]）。
+     */
+    data class Changes(
+        override val key: String,
+        val turn: Int,
+        val files: List<FileChange>,
+    ) : ChatBlock
+
     /** 一轮的结尾（6.7）：结束了的轮次才有，放在这一轮的最后一块下面。 */
     data class TurnEnd(
         override val key: String,
@@ -92,6 +102,61 @@ data class Step(
     val thinking: String? = null,
 )
 
+/** 一个文件在一轮里的改动。[added]、[removed] 只在这个文件的每一次修改都算得出行数时才有，算不出就只列文件名，不编数字。 */
+data class FileChange(
+    /** 完整路径（工具参数里的 `file_path`）；拿不到时是文件名。 */
+    val path: String,
+    val name: String,
+    val added: Int?,
+    val removed: Int?,
+    /** 每一次修改或写入的对比，按发生的顺序。参数没带内容的修改不在这里。 */
+    val hunks: List<ChangeHunk>,
+)
+
+/** 一次修改或写入的对比。[clipped]：插件截断过参数，对比不完整。 */
+data class ChangeHunk(
+    val lines: List<DiffLine>,
+    val clipped: Boolean,
+)
+
+/** 一轮里改过的文件，按第一次改的顺序。只算做成了的修改、写入：失败和被拒绝的没有改动文件。 */
+fun fileChanges(steps: List<Step>): List<FileChange> {
+    val byPath = LinkedHashMap<String, MutableList<Step>>()
+    for (step in steps) {
+        if (step.action != StepAction.EDIT && step.action != StepAction.WRITE) continue
+        if (step.status != StepStatus.DONE) continue
+        val path = step.tool?.stringInput("file_path")?.takeIf { it.isNotBlank() } ?: step.target ?: continue
+        byPath.getOrPut(path) { ArrayList() } += step
+    }
+    return byPath.map { (path, edits) ->
+        val counts = edits.map { it.result as? StepResult.Changed }
+        val complete = counts.all { it != null }
+        FileChange(
+            path = path,
+            name = fileName(path),
+            added = if (complete) counts.sumOf { it!!.added } else null,
+            removed = if (complete) counts.sumOf { it!!.removed } else null,
+            hunks = edits.mapNotNull(::hunkOf),
+        )
+    }
+}
+
+private fun hunkOf(step: Step): ChangeHunk? {
+    val tool = step.tool ?: return null
+    return when (step.action) {
+        StepAction.EDIT -> {
+            val old = tool.stringInput("old_string") ?: return null
+            val new = tool.stringInput("new_string") ?: return null
+            ChangeHunk(lineDiff(old, new), clipped = isClipped(tool, old) || isClipped(tool, new))
+        }
+        StepAction.WRITE -> {
+            val content = tool.stringInput("content") ?: return null
+            ChangeHunk(lines(content).map { DiffLine(DiffKind.ADDED, it) }, clipped = isClipped(tool, content))
+        }
+        else -> null
+    }
+}
+
 /**
  * 这一步在尾巴里的样子（设计规格 docs/design/kite-concept/README.md 第 6 节）：失败的一律是朱色那一根；
  * 被拒绝的不算失败，按它本来的种类画。
@@ -127,10 +192,15 @@ fun chatBlocks(
     var stepsKey: String? = null
     var openTurn: Int? = null
     val ended = HashSet<Int>()
+    // 这一轮到目前为止的所有步骤（可能分在几段里），结束时算改动卡片
+    var turnSteps = ArrayList<Step>()
 
     fun flush() {
         val key = stepsKey
-        if (key != null && steps.isNotEmpty()) blocks += ChatBlock.Steps(key, steps)
+        if (key != null && steps.isNotEmpty()) {
+            blocks += ChatBlock.Steps(key, steps)
+            turnSteps.addAll(steps)
+        }
         steps = ArrayList()
         stepsKey = null
     }
@@ -140,6 +210,8 @@ fun chatBlocks(
         val turn = turns[number]?.takeUnless { it.running } ?: return
         if (!ended.add(number)) return
         flush()
+        val changed = fileChanges(turnSteps)
+        if (changed.isNotEmpty()) blocks += ChatBlock.Changes("changes:$number", number, changed)
         blocks += ChatBlock.TurnEnd("turn-end:$number", turn)
     }
 
@@ -148,6 +220,7 @@ fun chatBlocks(
         flush()
         closeTurn()
         openTurn = turn
+        turnSteps = ArrayList()
     }
 
     for (item in items) {
@@ -372,4 +445,10 @@ const val OUTPUT_TAIL_LINES = 4
 fun currentStep(blocks: List<ChatBlock>): Step? {
     val last = blocks.lastOrNull() as? ChatBlock.Steps ?: return null
     return last.steps.lastOrNull { it.status == StepStatus.RUNNING }
+}
+
+/** 正在跑的这一轮的尾巴：最后一条用户消息之后的所有步骤（可能分在几段里）。 */
+fun currentTurnTail(blocks: List<ChatBlock>): List<TailKind> {
+    val start = blocks.indexOfLast { it is ChatBlock.User || it is ChatBlock.TurnEnd } + 1
+    return blocks.drop(start).filterIsInstance<ChatBlock.Steps>().flatMap { block -> block.steps.map { it.tailKind() } }
 }

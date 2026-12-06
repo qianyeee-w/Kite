@@ -23,6 +23,7 @@ import io.github.qianyeeew.kite.ui.attention.attentionSession
 import io.github.qianyeeew.kite.ui.chat.ChatHandoff
 import io.github.qianyeeew.kite.ui.chat.ChatScreen
 import io.github.qianyeeew.kite.ui.chat.ChatViewModel
+import io.github.qianyeeew.kite.ui.chat.DiffScreen
 import io.github.qianyeeew.kite.ui.chat.LiveChatBackend
 import io.github.qianyeeew.kite.ui.chat.PlanScreen
 import io.github.qianyeeew.kite.ui.hosts.HostDetailScreen
@@ -63,6 +64,15 @@ data class SessionRoute(
 data class PlanRoute(
     val hostId: String,
     val sessionId: String,
+)
+
+/** 看改动：某一轮改过的文件，和会话页共用一个视图模型。 */
+@Serializable
+data class DiffRoute(
+    val hostId: String,
+    val sessionId: String,
+    val turn: Int,
+    val file: Int = 0,
 )
 
 /** 独立的处理页面（子代理发起的事项、从通知进入）。 */
@@ -149,6 +159,7 @@ fun AppNavigation(
                 viewModel = viewModel { chatViewModel(container, route.hostId, route.sessionId) },
                 onBack = { nav.popBackStack() },
                 onOpenPlan = { nav.navigate(PlanRoute(route.hostId, route.sessionId)) },
+                onOpenChanges = { turn, file -> nav.navigate(DiffRoute(route.hostId, route.sessionId, turn, file)) },
                 // 另开的对话：叠在原会话上面（返回回到原会话，用户确认），那条消息的文字放进它的输入框
                 onForked = { done ->
                     container.handoffs.put(route.hostId, done.sessionId, ChatHandoff.Forked(done.text, done.workspaceAttached))
@@ -166,6 +177,21 @@ fun AppNavigation(
             val parent = remember(entry) { nav.getBackStackEntry(SessionRoute(route.hostId, route.sessionId)) }
             PlanScreen(
                 viewModel = viewModel(viewModelStoreOwner = parent) { chatViewModel(container, route.hostId, route.sessionId) },
+                onBack = { nav.popBackStack() },
+            )
+        }
+        composable<DiffRoute> { entry ->
+            val route = entry.toRoute<DiffRoute>()
+            LifecycleStartEffect(route) {
+                val release = container.holdVisible(VisibleSession(route.hostId, route.sessionId))
+                onStopOrDispose { release() }
+            }
+            // 从会话页进入，用会话页的那一个视图模型：改动从会话记录里算，引用的一行放回它的输入框
+            val parent = remember(entry) { nav.getBackStackEntry(SessionRoute(route.hostId, route.sessionId)) }
+            DiffScreen(
+                viewModel = viewModel(viewModelStoreOwner = parent) { chatViewModel(container, route.hostId, route.sessionId) },
+                turn = route.turn,
+                startFile = route.file,
                 onBack = { nav.popBackStack() },
             )
         }
