@@ -50,6 +50,7 @@ cd android
 | 导航 | Navigation Compose（类型安全的路由；路由参数会进入 SavedState，只放 id 之类的非秘密信息） |
 | 扫码 | CameraX + ZXing core（不用 ML Kit：它依赖 Google Play 服务，很多国产手机没有） |
 | 后台 | 前台服务（`specialUse` 类型，ADR 0009）+ 本地通知 |
+| 启动页 | `androidx.core:core-splashscreen`（安卓 12 起由系统画，8–11 由这个库画成同样的样子） |
 | 测试 | JUnit、OkHttp MockWebServer（含 `okhttp-tls` 生成自签证书）、kotlinx-coroutines-test；界面测试用 Compose UI Test |
 
 ## 目录（计划）
