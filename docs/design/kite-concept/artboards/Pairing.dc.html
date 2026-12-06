@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Kite 配对 核对图案</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2448D8}a:hover{color:#16309E}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F2F4F7;color:#161B2E;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;position:relative;overflow:hidden;display:flex;flex-direction:column">
+  <div style="height:36px;flex-shrink:0"></div>
+  <header style="height:52px;flex-shrink:0;display:flex;align-items:center;gap:4px;padding:0 16px 0 4px">
+    <a href="Computers.dc.html" aria-label="返回" style="width:44px;height:44px;display:grid;place-items:center;color:#161B2E">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <span style="font-size:16px;line-height:22px;font-weight:600">添加电脑</span>
+  </header>
+
+  <main style="flex:1;padding:12px 24px 0;display:flex;flex-direction:column">
+    <h1 style="margin:0;font-size:26px;line-height:34px;font-weight:700">和电脑屏幕上的图案对一下</h1>
+    <p style="margin:10px 0 0;font-size:15px;line-height:24px;color:#3A4056">配对页上也有一个图案。两边一模一样，才说明你连上的是自己的电脑。</p>
+
+    <div style="margin-top:28px;align-self:center;background:#FFFFFF;border-radius:28px;padding:22px;box-shadow:0 0 0 1px #DDE1E8">
+      <div role="img" aria-label="证书指纹图案，5 行 5 列" style="display:grid;grid-template-columns:repeat(5, minmax(0, 1fr));gap:6px;width:250px">
+        <sc-for list="{{ cells }}" as="c" hint-placeholder-count="25"><span style="display:block;aspect-ratio:1;border-radius:{{ c.r }};background:{{ c.bg }}"></span></sc-for>
+      </div>
+      <div style="margin-top:18px;font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:15px;line-height:24px;letter-spacing:.04em;text-align:center;color:#2C3247">7F3A 91C2 0B4E D5A8<br>33F0 6C1D 8E27 A954</div>
+    </div>
+    <p style="margin:14px 0 0;font-size:12.5px;line-height:18px;color:#565D72;text-align:center">证书指纹的前 32 位，配对页上同样显示</p>
+  </main>
+
+  <div style="padding:16px 20px 26px;display:flex;gap:10px">
+    <a href="Computers.dc.html" style="flex:1;height:54px;border-radius:27px;border:1.5px solid #161B2E;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#161B2E;font-size:15px;font-weight:600;text-decoration:none">不一样，取消</a>
+    <a href="Computers.dc.html" style="flex:1.2;height:54px;border-radius:27px;background:#161B2E;display:flex;align-items:center;justify-content:center;color:#FFFFFF;font-size:15px;font-weight:600;text-decoration:none">一样，配对</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const hex = '7F3A91C20B4ED5A833F06C1D8E27A954';
+    const pal = ['#161B2E', '#FFC83D', '#2E5BFF', '#DDE1E8'];
+    const shapes = ['8px', '50%', '8px 50% 8px 50%', '50% 8px'];
+    const cells = [];
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col < 5; col++) {
+        const k = row * 3 + Math.min(col, 4 - col);
+        const v = parseInt(hex[k % hex.length], 16);
+        cells.push({ bg: pal[v % 4], r: shapes[(v >> 2) % 4] });
+      }
+    }
+    return { cells };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Kite 会话 运行中</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2448D8}a:hover{color:#16309E}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2px}
+@keyframes kpulse{0%{box-shadow:0 0 0 0 rgba(46,91,255,.45)}70%{box-shadow:0 0 0 7px rgba(46,91,255,0)}100%{box-shadow:0 0 0 0 rgba(46,91,255,0)}}
+.kpulse{animation:kpulse 1.6s ease-out infinite}
+@media (prefers-reduced-motion: reduce){.kpulse{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F2F4F7;color:#161B2E;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;position:relative;overflow:hidden;display:flex;flex-direction:column">
+  <div style="height:36px;flex-shrink:0;background:#F2F4F7;position:relative;z-index:2"></div>
+  <header style="height:58px;flex-shrink:0;display:flex;align-items:center;gap:2px;padding:0 16px 0 4px;background:#F2F4F7;border-bottom:1px solid #E1E5EB;position:relative;z-index:2">
+    <a href="Main.dc.html" aria-label="返回" style="width:44px;height:44px;display:grid;place-items:center;color:#161B2E">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <div style="flex:1;min-width:0">
+      <div style="font-size:16px;line-height:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">修复中继断线重连</div>
+      <div style="font-size:12.5px;line-height:17px;color:#565D72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">书房台式机上的 DSH，在 kite 项目里</div>
+    </div>
+  </header>
+
+  <main style="flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:0 20px 150px;gap:14px">
+    <div style="align-self:flex-end;max-width:286px;background:#E1E6F3;border-radius:20px 20px 6px 20px;padding:10px 14px;font-size:15px;line-height:24px">中继断开后，手机要等很久才重连。看看是不是退避时间算错了，修好并补上测试。</div>
+
+    <a href="Steps.dc.html" style="display:flex;align-items:center;gap:12px;min-height:44px;text-decoration:none;color:#565D72">
+      <span aria-hidden="true" style="display:flex;align-items:flex-end;gap:2px;height:17px;padding:0 2px;border-bottom:1px solid #B9BFCC;flex-shrink:0">
+        <sc-for list="{{ done }}" as="b" hint-placeholder-count="14"><i style="display:block;width:3px;height:{{ b.h }}px;background:{{ b.c }};border-radius:1px 1px 0 0"></i></sc-for>
+      </span>
+      <span style="flex:1;font-size:13px;line-height:19px">14 步，改了 2 个文件</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#565D72" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+    </a>
+
+    <div style="font-size:15px;line-height:26px">
+      <p style="margin:0">问题在 <code style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:13.5px;background:#E4E7EE;border-radius:5px;padding:1px 5px">backoff.js</code>：登记成功后没有把失败次数清零，所以第二次断线直接从 60 秒开始等。</p>
+      <p style="margin:10px 0 0">现在登记成功就清零，另外补了两个测试，覆盖「连上又断」的情况。</p>
+    </div>
+
+    <a href="Diff.dc.html" style="display:block;background:#FFFFFF;border-radius:16px;box-shadow:0 0 0 1px #DDE1E8;text-decoration:none;color:#161B2E;overflow:hidden">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px 6px">
+        <span style="font-size:13px;line-height:19px;font-weight:600">改了 2 个文件</span>
+        <span style="font-size:13px;line-height:19px;color:#2448D8;font-weight:600">看改动</span>
+      </div>
+      <sc-for list="{{ files }}" as="f" hint-placeholder-count="2">
+        <div style="display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid #EDEFF3">
+          <span style="flex:1;min-width:0;font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:13px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ f.name }}</span>
+          <span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12.5px;color:#1F6B3B;font-weight:600">+{{ f.add }}</span>
+          <span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12.5px;color:#B42A12;font-weight:600;min-width:22px">{{ f.del }}</span>
+        </div>
+      </sc-for>
+    </a>
+    <div style="font-size:12.5px;line-height:18px;color:#565D72;margin-top:-4px">这一轮用了 3 分 12 秒</div>
+
+    <div style="align-self:flex-end;max-width:286px;background:#E1E6F3;border-radius:20px 20px 6px 20px;padding:10px 14px;font-size:15px;line-height:24px">顺便把完整的 relay-e2e 跑一遍</div>
+
+    <div style="font-size:15px;line-height:26px">e2e 需要真实的 Go 中继，我先编译 <code style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:13.5px;background:#E4E7EE;border-radius:5px;padding:1px 5px">relay/</code>，再启动 dsh web 跑完整流程<span aria-hidden="true" style="display:inline-block;width:2px;height:17px;background:#2E5BFF;margin-left:3px;vertical-align:-3px"></span></div>
+
+    <div style="display:flex;align-items:center;gap:12px;min-height:44px">
+      <span aria-hidden="true" style="display:flex;align-items:flex-end;gap:2px;height:17px;padding:0 2px;border-bottom:1px solid #B9BFCC;flex-shrink:0">
+        <sc-for list="{{ live }}" as="b" hint-placeholder-count="6"><i style="display:block;width:3px;height:{{ b.h }}px;background:{{ b.c }};border-radius:1px 1px 0 0"></i></sc-for>
+        <i class="kpulse" style="display:block;width:7px;height:7px;border-radius:50%;background:#2E5BFF;margin:0 0 -4px 3px"></i>
+      </span>
+      <span style="flex:1;min-width:0;font-size:13px;line-height:19px;color:#565D72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">运行 <span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;color:#2C3247">npm run relay-e2e</span></span>
+      <span style="font-size:13px;color:#565D72;font-variant-numeric:tabular-nums">1:48</span>
+    </div>
+  </main>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:10px 12px 18px;background:#F2F4F7">
+    <div style="background:#FFFFFF;border-radius:24px;box-shadow:0 0 0 1px #D5DAE2;padding:6px 6px 6px 4px">
+      <div style="display:flex;align-items:center;min-height:44px;padding:0 12px;font-size:15px;color:#565D72">补充一句，它会在下一步读到</div>
+      <div style="display:flex;align-items:center;gap:4px">
+        <button type="button" style="height:40px;padding:0 10px;border:0;border-radius:20px;background:transparent;color:#2C3247;font-size:13px;display:flex;align-items:center;gap:4px">deepseek-v4<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+        <button type="button" style="height:40px;padding:0 10px;border:0;border-radius:20px;background:transparent;color:#2C3247;font-size:13px;display:flex;align-items:center;gap:4px">改文件不问<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+        <span style="flex:1"></span>
+        <button type="button" aria-label="停止，上下文已用 46%" style="width:48px;height:48px;border:0;padding:0;background:transparent;position:relative;display:grid;place-items:center">
+          <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true" style="position:absolute;inset:0"><circle cx="24" cy="24" r="22" fill="none" stroke="#E1E5EB" stroke-width="2.5"></circle><circle cx="24" cy="24" r="22" fill="none" stroke="#565D72" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="63.6 138.2" transform="rotate(-90 24 24)"></circle></svg>
+          <span style="width:38px;height:38px;border-radius:50%;background:#161B2E;display:grid;place-items:center"><span style="width:12px;height:12px;border-radius:2px;background:#FFFFFF"></span></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  tail(spec) {
+    const m = { r: [5, '#8B93A6'], s: [5, '#8B93A6'], t: [3, '#8B93A6'], x: [10, '#565D72'], e: [16, '#161B2E'], f: [10, '#C8371D'] };
+    return spec.split('').map((ch) => ({ h: m[ch][0], c: m[ch][1] }));
+  }
+  renderVals() {
+    return {
+      done: this.tail('trsrrexfexxrex'),
+      live: this.tail('rrxx'),
+      files: [
+        { name: 'packages/core/src/relay/backoff.js', add: 18, del: '−4' },
+        { name: 'packages/core/test/relay/backoff.test.js', add: 36, del: '' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
