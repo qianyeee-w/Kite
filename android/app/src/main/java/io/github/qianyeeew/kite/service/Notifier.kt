@@ -136,7 +136,7 @@ class Notifier(
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(withHost(context.getString(taskDoneTitle(action.result)), action.hostId))
             .setContentText(sessionDisplayTitle(action.title) ?: context.getString(R.string.sessions_untitled))
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(open(NotificationTarget.SessionPage(action.hostId, action.sessionId)))
@@ -178,7 +178,11 @@ class Notifier(
 
     companion object {
         const val CHANNEL_ATTENTION = "attention"
-        const val CHANNEL_TASK_DONE = "task_done"
+
+        /** 安静地提醒、不响铃（设计规格第 13 条）。原来响铃的渠道 [OLD_CHANNEL_TASK_DONE] 已删掉：渠道的重要性建好后改不了。 */
+        const val CHANNEL_TASK_DONE = "task_done_quiet"
+
+        private const val OLD_CHANNEL_TASK_DONE = "task_done"
         const val CHANNEL_LINK = "link"
         private const val ID = 1
 
@@ -199,6 +203,7 @@ class Notifier(
 
         fun createChannels(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java)
+            manager.deleteNotificationChannel(OLD_CHANNEL_TASK_DONE)
             manager.createNotificationChannels(
                 listOf(
                     NotificationChannel(
@@ -209,7 +214,7 @@ class Notifier(
                     NotificationChannel(
                         CHANNEL_TASK_DONE,
                         context.getString(R.string.channel_task_done),
-                        NotificationManager.IMPORTANCE_DEFAULT,
+                        NotificationManager.IMPORTANCE_LOW,
                     ).apply { description = context.getString(R.string.channel_task_done_description) },
                     NotificationChannel(
                         CHANNEL_LINK,

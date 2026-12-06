@@ -111,120 +111,132 @@ fun HostDetailContent(
     var confirmingRemove by remember { mutableStateOf(false) }
     var showingFingerprint by remember { mutableStateOf(false) }
 
-    Scaffold(topBar = { DesignBackBar(onBack) }, containerColor = colors.page) { padding ->
-        Column(
-            Modifier
-                .padding(padding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
-        ) {
-            Text(host.name, style = MaterialTheme.typography.titleLarge, color = colors.text)
-            val line = lineStatus(status)
-            Text(
-                stringResource(line.text),
-                style = MaterialTheme.typography.bodySmall,
-                color = line.tone.color(),
-                modifier = Modifier.padding(top = 2.dp).testTag("host-status"),
-            )
-            ProblemSection(status, onRetry = onRetry, onRepair = { choosingRepair = true })
+    // 证书指纹不对：整页换成「已拒绝连接」，只能重新配对或移除（红线第 2 条）
+    if (status == LinkStatus.FingerprintMismatch) {
+        RefusedContent(
+            name = host.name,
+            fingerprint = host.credentials?.fingerprint,
+            removing = removing,
+            onBack = onBack,
+            onRepair = { choosingRepair = true },
+            onRemove = { confirmingRemove = true },
+        )
+    } else {
+        Scaffold(topBar = { DesignBackBar(onBack) }, containerColor = colors.page) { padding ->
+            Column(
+                Modifier
+                    .padding(padding)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
+            ) {
+                Text(host.name, style = MaterialTheme.typography.titleLarge, color = colors.text)
+                val line = lineStatus(status)
+                Text(
+                    stringResource(line.text),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = line.tone.color(),
+                    modifier = Modifier.padding(top = 2.dp).testTag("host-status"),
+                )
+                ProblemSection(status, onRetry = onRetry, onRepair = { choosingRepair = true })
 
-            Column(Modifier.padding(top = 32.dp)) {
-                InfoRow(stringResource(R.string.host_info_name), onClick = { renaming = true }, tag = "host-rename") {
-                    Text(
-                        host.name,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                host.lanAddresses.forEachIndexed { index, address ->
-                    InfoRow(
-                        if (index == 0) stringResource(R.string.host_info_address) else "",
-                        onClick = { editingAddress = index },
-                        clickLabel = stringResource(R.string.host_address_edit, address.toString()),
-                        tag = "host-address:$index",
-                    ) {
+                Column(Modifier.padding(top = 32.dp)) {
+                    InfoRow(stringResource(R.string.host_info_name), onClick = { renaming = true }, tag = "host-rename") {
                         Text(
-                            address.toString(),
-                            style = CodeTextStyles.inline,
-                            color = colors.text,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                if (host.lanAddresses.size < HostRepository.MAX_ADDRESSES) {
-                    InfoRow("", onClick = { editingAddress = -1 }, tag = "host-address-add") {
-                        Text(
-                            stringResource(R.string.host_info_add_address),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.textSecondary,
-                        )
-                    }
-                }
-                // 中继地址由电脑提供（protocol.md「连接地址」），只能看，不能改
-                host.relayAddresses.forEachIndexed { index, address ->
-                    InfoRow(
-                        if (index == 0) stringResource(R.string.host_info_relay_address) else "",
-                        onClick = null,
-                        tag = "host-relay-address:$index",
-                    ) {
-                        Text(
-                            address.toString(),
-                            style = CodeTextStyles.inline,
-                            color = colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                (status as? LinkStatus.Online)?.let { online ->
-                    InfoRow(stringResource(R.string.host_info_route), onClick = null, tag = "host-route") {
-                        Text(
-                            stringResource(if (online.address.isRelay) R.string.host_route_relay else R.string.host_route_lan),
+                            host.name,
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.text,
-                        )
-                    }
-                }
-                InfoRow(
-                    stringResource(R.string.host_info_fingerprint),
-                    onClick = if (host.credentials != null) ({ showingFingerprint = true }) else null,
-                    tag = "host-fingerprint",
-                ) {
-                    val fingerprint = host.credentials?.fingerprint
-                    if (fingerprint != null) {
-                        Text(
-                            fingerprint.value,
-                            style = CodeTextStyles.inline,
-                            color = colors.text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                    } else {
-                        Text(
-                            stringResource(R.string.host_fingerprint_unavailable),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.danger,
-                        )
                     }
+                    host.lanAddresses.forEachIndexed { index, address ->
+                        InfoRow(
+                            if (index == 0) stringResource(R.string.host_info_address) else "",
+                            onClick = { editingAddress = index },
+                            clickLabel = stringResource(R.string.host_address_edit, address.toString()),
+                            tag = "host-address:$index",
+                        ) {
+                            Text(
+                                address.toString(),
+                                style = CodeTextStyles.inline,
+                                color = colors.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (host.lanAddresses.size < HostRepository.MAX_ADDRESSES) {
+                        InfoRow("", onClick = { editingAddress = -1 }, tag = "host-address-add") {
+                            Text(
+                                stringResource(R.string.host_info_add_address),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.textSecondary,
+                            )
+                        }
+                    }
+                    // 中继地址由电脑提供（protocol.md「连接地址」），只能看，不能改
+                    host.relayAddresses.forEachIndexed { index, address ->
+                        InfoRow(
+                            if (index == 0) stringResource(R.string.host_info_relay_address) else "",
+                            onClick = null,
+                            tag = "host-relay-address:$index",
+                        ) {
+                            Text(
+                                address.toString(),
+                                style = CodeTextStyles.inline,
+                                color = colors.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    (status as? LinkStatus.Online)?.let { online ->
+                        InfoRow(stringResource(R.string.host_info_route), onClick = null, tag = "host-route") {
+                            Text(
+                                stringResource(if (online.address.isRelay) R.string.host_route_relay else R.string.host_route_lan),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.text,
+                            )
+                        }
+                    }
+                    InfoRow(
+                        stringResource(R.string.host_info_fingerprint),
+                        onClick = if (host.credentials != null) ({ showingFingerprint = true }) else null,
+                        tag = "host-fingerprint",
+                    ) {
+                        val fingerprint = host.credentials?.fingerprint
+                        if (fingerprint != null) {
+                            Text(
+                                fingerprint.value,
+                                style = CodeTextStyles.inline,
+                                color = colors.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        } else {
+                            Text(
+                                stringResource(R.string.host_fingerprint_unavailable),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.danger,
+                            )
+                        }
+                    }
+                    DesignDivider()
                 }
-                DesignDivider()
+                Text(
+                    stringResource(if (removing) R.string.host_removing else R.string.host_remove_link),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.danger,
+                    modifier =
+                        Modifier
+                            .padding(top = 12.dp)
+                            .heightIn(min = 48.dp)
+                            .clickable(enabled = !removing, role = Role.Button) { confirmingRemove = true }
+                            .padding(vertical = 12.dp)
+                            .testTag("host-remove"),
+                )
             }
-            Text(
-                stringResource(if (removing) R.string.host_removing else R.string.host_remove_link),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.danger,
-                modifier =
-                    Modifier
-                        .padding(top = 12.dp)
-                        .heightIn(min = 48.dp)
-                        .clickable(enabled = !removing, role = Role.Button) { confirmingRemove = true }
-                        .padding(vertical = 12.dp)
-                        .testTag("host-remove"),
-            )
         }
     }
 

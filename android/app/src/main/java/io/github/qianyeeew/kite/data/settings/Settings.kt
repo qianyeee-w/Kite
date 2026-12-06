@@ -13,8 +13,10 @@ import kotlinx.coroutines.flow.map
 
 /** App 的设置（不含任何秘密，明文保存）。 */
 data class Settings(
-    /** 通知开关：打开时，有主机就运行前台服务保持连接（m2-android.md 3.6）。 */
+    /** 「需要我时通知」：打开时，有主机就运行前台服务保持连接（m2-android.md 3.6）。关掉时什么通知都没有。 */
     val notificationsEnabled: Boolean = true,
+    /** 「一轮结束时通知」：一轮运行结束（包括失败和被停止）时安静地提醒。 */
+    val taskDoneNotifications: Boolean = true,
     /** 已经申请过通知权限（Android 13 起只在第一次启动时主动申请一次）。 */
     val notificationPermissionAsked: Boolean = false,
     /** 用户关掉了首页上「后台运行」的提示。 */
@@ -30,6 +32,7 @@ class SettingsRepository internal constructor(
         store.data.map { p ->
             Settings(
                 notificationsEnabled = p[NOTIFICATIONS] ?: true,
+                taskDoneNotifications = p[TASK_DONE] ?: true,
                 notificationPermissionAsked = p[PERMISSION_ASKED] ?: false,
                 backgroundHintDismissed = p[HINT_DISMISSED] ?: false,
                 lastHostId = p[LAST_HOST],
@@ -79,6 +82,8 @@ class SettingsRepository internal constructor(
 
     suspend fun setNotificationsEnabled(enabled: Boolean) = set(NOTIFICATIONS, enabled)
 
+    suspend fun setTaskDoneNotifications(enabled: Boolean) = set(TASK_DONE, enabled)
+
     suspend fun markNotificationPermissionAsked() = set(PERMISSION_ASKED, true)
 
     suspend fun dismissBackgroundHint() = set(HINT_DISMISSED, true)
@@ -92,6 +97,7 @@ class SettingsRepository internal constructor(
 
     companion object {
         private val NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
+        private val TASK_DONE = booleanPreferencesKey("task_done_notifications")
         private val PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
         private val HINT_DISMISSED = booleanPreferencesKey("background_hint_dismissed")
         private val LAST_HOST = stringPreferencesKey("last_host_id")

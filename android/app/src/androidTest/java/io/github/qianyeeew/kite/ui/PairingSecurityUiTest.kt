@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -40,7 +41,7 @@ import org.junit.runner.RunWith
 
 /**
  * 界面上的安全要求（m2-android.md 第 4 节）：证书指纹不一致时，界面上**没有**「继续」之类的选项（红线第 2 条），
- * 能点的只有重新开始、重新配对和返回。手动配对时用大号字体显示指纹的前 8 位（protocol.md 2.3）。
+ * 能点的只有重新开始、重新配对、移除和返回。手动配对时用大号字体显示指纹的前 8 位（protocol.md 2.3）。
  */
 @RunWith(AndroidJUnit4::class)
 class PairingSecurityUiTest {
@@ -51,43 +52,45 @@ class PairingSecurityUiTest {
     private val fingerprint = Fingerprint.parse("Oaj69GfnJH_P-CmHX0B6Vxe-YBlVHoveBj7rSEae14M")!!
     private val address = HostAddress("192.168.1.5", 3190)
 
+    /** 证书指纹不对时整页换成「已拒绝连接」（画板 `Refused`）：说明原因，给出配对时记下的指纹，没有「继续」之类的字样。 */
     @Test
-    fun hostWithMismatchedFingerprintOffersOnlyRepairing() {
+    fun hostWithMismatchedFingerprintShowsTheRefusedPage() {
         showHost(LinkStatus.FingerprintMismatch)
         assertNoBypassWording()
-        // 状态卡片上唯一能点的是「重新配对」，没有「立即重试」
-        assertEquals(listOf(text(R.string.host_repair)), clickableLabels(hasAnyAncestor(hasTestTag("status-card"))))
-        compose.onNodeWithText(text(R.string.host_line_rejected)).assertExists()
+        compose.onNodeWithTag("refused").assertExists()
+        compose.onNodeWithText(text(R.string.refused_title)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.refused_body, "MY-PC")).assertExists()
+        compose.onNodeWithTag("refused-fingerprint").assertExists()
+        // 正常的电脑详情（状态卡片、改名、改地址）不出现
+        compose.onNodeWithTag("status-card").assertDoesNotExist()
+        compose.onNodeWithTag("host-rename").assertDoesNotExist()
+        // 「重新配对」先选方式，「移除这台电脑」先确认
+        compose.onNodeWithTag("refused-repair").performClick()
+        compose.onNodeWithText(text(R.string.repair_method_title)).assertExists()
     }
 
-    /** 设计规格 7.9：指纹不匹配时整页上只有「重新配对」，没有任何其他能发起连接的控件（例如「立即重试」）。 */
+    /** 已拒绝连接页上没有继续连接的入口（红线第 2 条）：能点的只有返回、重新配对、移除这台电脑。 */
     @Test
-    fun mismatchedHostPageHasNoOtherWayToConnect() {
-        showHost(LinkStatus.FingerprintMismatch)
+    fun refusedPageHasNoWayToConnect() {
+        var repaired = 0
+        showHost(LinkStatus.FingerprintMismatch, onRepair = { repaired++ })
         compose.onAllNodesWithText(text(R.string.host_retry)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.host_repair)).assertCountEquals(1)
-        // 页面上能点的只有返回、改名、改地址、添加地址、查看指纹、重新配对、移除：都不会用这张证书连接
-        val allowed =
-            listOf(
-                R.string.action_back,
-                R.string.host_repair,
-                R.string.host_remove_link,
-                R.string.host_info_add_address,
-                R.string.host_info_name,
-                R.string.host_info_address,
-                R.string.host_info_fingerprint,
-            ).map(::text)
-        val labels = clickableLabels()
-        val unexpected = labels.filter { label -> allowed.none { it in label } }
-        assertTrue("意外的可点控件：$unexpected（全部：$labels）", unexpected.isEmpty())
+        assertEquals(
+            setOf(text(R.string.action_back), text(R.string.host_repair), text(R.string.host_remove_link)),
+            clickableLabels().toSet(),
+        )
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         val directory = java.io.File(context.getExternalFilesDir(null), "visual-verification").apply { mkdirs() }
         java.io
             .File(
                 directory,
-                "host-mismatch.png",
+                "host-refused.png",
             ).outputStream()
             .use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        compose.onNodeWithTag("refused-remove").performClick()
+        compose.onNodeWithText(context.getString(R.string.host_remove_title, "MY-PC")).assertExists()
+        compose.runOnIdle { assertEquals(0, repaired) }
     }
 
     @Test
@@ -137,13 +140,36 @@ class PairingSecurityUiTest {
                 ?.joinToString()
         assertEquals("Oaj69Gfn", prefix)
 
-        compose.onNodeWithText(text(R.string.pair_confirm_mismatch)).performClick()
-        compose.onNodeWithText(text(R.string.pair_confirm_match)).performClick()
+        // 下面小字是完整指纹（四个一组）
+        compose.onNodeWithTag("fingerprint-full").assertTextContains("Oaj6 9Gfn JH_P", substring = true)
+        compose.onNodeWithText(text(R.string.pair_method_title)).assertExists()
+        // 只有返回、「不一样，取消」和「一样，配对」
+        assertEquals(
+            setOf(text(R.string.action_back), text(R.string.pair_confirm_mismatch), text(R.string.pair_confirm_match)),
+            clickableLabels().toSet(),
+        )
+        assertNoBypassWording()
+
+        compose.onNodeWithTag("fingerprint-mismatch").performClick()
+        compose.onNodeWithTag("fingerprint-match").performClick()
         assertEquals(1, rejected)
         assertEquals(1, confirmed)
     }
 
-    private fun showHost(status: LinkStatus) {
+    /** 重新配对时顶栏写「重新配对」。 */
+    @Test
+    fun repairingSaysSoInTheTopBar() {
+        compose.setContent {
+            KiteTheme { PairingContent(PairingStep.ConfirmFingerprint(address, fingerprint), replacing = true, actions = PairingActions()) }
+        }
+        compose.onNodeWithText(text(R.string.repair_title)).assertExists()
+        compose.onNodeWithText(text(R.string.pair_method_title)).assertDoesNotExist()
+    }
+
+    private fun showHost(
+        status: LinkStatus,
+        onRepair: (Boolean) -> Unit = {},
+    ) {
         val host =
             Host(
                 hostId = "h1",
@@ -163,7 +189,7 @@ class PairingSecurityUiTest {
                     onSaveAddress = { _, _ -> null },
                     onRemoveAddress = {},
                     onRetry = {},
-                    onRepair = {},
+                    onRepair = onRepair,
                     onRemove = {},
                 )
             }

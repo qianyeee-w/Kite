@@ -31,12 +31,13 @@ fun menuStatus(status: LinkStatus): StatusText? =
     }
 
 /**
- * 「电脑与设置」和单台电脑页里名字下面的一句状态（设计规格 7.8、7.9）。首页把所有电脑合在一起看，
- * 没有「正在使用」的那一台，连上了都写「已连接」。
+ * 「电脑与设置」和单台电脑页里名字下面的一句状态（设计规格第 13 条、画板 `Computers`）。连上了写走的是哪条路：
+ * 「在线，走局域网」或「在线，经中继（不在同一个网络）」。
  */
 fun lineStatus(status: LinkStatus): StatusText =
     when (status) {
-        is LinkStatus.Online -> StatusText(R.string.host_line_online, StatusTone.NORMAL)
+        is LinkStatus.Online ->
+            StatusText(if (status.address.isRelay) R.string.host_line_online_relay else R.string.host_line_online_lan, StatusTone.NORMAL)
         LinkStatus.Connecting -> StatusText(R.string.host_menu_connecting, StatusTone.NORMAL)
         LinkStatus.Stopped -> StatusText(R.string.host_line_stopped, StatusTone.NORMAL)
         is LinkStatus.Offline -> StatusText(R.string.host_menu_unreachable, StatusTone.NORMAL)

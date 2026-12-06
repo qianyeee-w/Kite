@@ -1,6 +1,7 @@
 package io.github.qianyeeew.kite.ui.hosts
 
 import io.github.qianyeeew.kite.R
+import io.github.qianyeeew.kite.data.host.AddressKind
 import io.github.qianyeeew.kite.data.host.HostAddress
 import io.github.qianyeeew.kite.data.live.LinkStatus
 import io.github.qianyeeew.kite.data.live.OfflineReason
@@ -35,8 +36,10 @@ class HostStatusTextTest {
 
     @Test
     fun lineStatusSaysHowEachComputerIsDoing() {
-        // 首页把所有电脑合在一起看：连上了都写「已连接」，没有「正在使用」的那一台
-        assertEquals(StatusText(R.string.host_line_online, StatusTone.NORMAL), lineStatus(online))
+        // 连上了写走的是哪条路（画板 `Computers`）
+        assertEquals(StatusText(R.string.host_line_online_lan, StatusTone.NORMAL), lineStatus(online))
+        val relay = LinkStatus.Online(HostAddress("relay.example.com", 443, AddressKind.RELAY))
+        assertEquals(StatusText(R.string.host_line_online_relay, StatusTone.NORMAL), lineStatus(relay))
         assertEquals(StatusText(R.string.host_line_rejected, StatusTone.DANGER), lineStatus(LinkStatus.FingerprintMismatch))
         assertEquals(StatusText(R.string.host_line_incompatible, StatusTone.WAITING), lineStatus(LinkStatus.DshIncompatible(null)))
         assertEquals(StatusText(R.string.host_line_stopped, StatusTone.NORMAL), lineStatus(LinkStatus.Stopped))
