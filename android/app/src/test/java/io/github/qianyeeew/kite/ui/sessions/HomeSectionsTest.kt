@@ -1,6 +1,7 @@
 package io.github.qianyeeew.kite.ui.sessions
 
 import io.github.qianyeeew.kite.R
+import io.github.qianyeeew.kite.data.api.AgentInfo
 import io.github.qianyeeew.kite.data.api.Approval
 import io.github.qianyeeew.kite.data.api.Attention
 import io.github.qianyeeew.kite.data.api.AttentionKind
@@ -46,6 +47,24 @@ class HomeSectionsTest {
 
     private val workspaces = listOf(Workspace("w1", "Kite", "/code/kite"), Workspace("w2", "工具脚本", "/code/tools"))
 
+    /** 一台电脑（[host]）上的会话。 */
+    private fun on(
+        vararg sessions: SessionSummary,
+        host: String = "h",
+    ) = sessions.map { HostSession(host, it) }
+
+    private fun on(
+        sessions: List<SessionSummary>,
+        host: String = "h",
+    ) = on(*sessions.toTypedArray(), host = host)
+
+    private fun orphan(
+        attention: Attention,
+        host: String = "h",
+    ) = HostAttention(host, attention)
+
+    private val known = mapOf("h" to workspaces)
+
     private fun ended(
         id: String,
         endedAt: Long,
@@ -65,11 +84,10 @@ class HomeSectionsTest {
                 session("listed", SessionStatus.RUNNING, updatedAt = 3, attention = listOf(AttentionRef("x"))),
                 session("idle-new", updatedAt = 8),
             )
-        val orphan = approval("o", "child", createdAt = 5)
-        val sections = homeSections(sessions, listOf(orphan)) { null }
-        assertEquals(listOf("waiting:waiting", "waiting:listed", "orphan:o"), sections.waiting.map { it.key })
-        assertEquals(listOf("running"), sections.running.map { it.sessionId })
-        assertEquals(listOf("idle-new", "idle-old"), sections.recent.map { it.sessionId })
+        val sections = homeSections(on(sessions), listOf(orphan(approval("o", "child", createdAt = 5)))) { null }
+        assertEquals(listOf("waiting:h/waiting", "waiting:h/listed", "orphan:h/o"), sections.waiting.map { it.key })
+        assertEquals(listOf("running"), sections.running.map { it.session.sessionId })
+        assertEquals(listOf("idle-new", "idle-old"), sections.recent.map { it.session.sessionId })
     }
 
     /** 等得最久的在最上面：按事项出现的时间，事项还没到时按会话的更新时间。 */
@@ -82,16 +100,18 @@ class HomeSectionsTest {
                 session("unknown", SessionStatus.WAITING, updatedAt = 20),
             )
         val attention = mapOf("late" to approval("a-late", "late", createdAt = 30), "early" to approval("a-early", "early", createdAt = 10))
-        val sections = homeSections(sessions, listOf(approval("o", "child", createdAt = 25))) { attention[it.sessionId] }
-        assertEquals(listOf("waiting:early", "waiting:unknown", "orphan:o", "waiting:late"), sections.waiting.map { it.key })
+        val sections =
+            homeSections(on(sessions), listOf(orphan(approval("o", "child", createdAt = 25)))) { attention[it.session.sessionId] }
+        assertEquals(listOf("waiting:h/early", "waiting:h/unknown", "orphan:h/o", "waiting:h/late"), sections.waiting.map { it.key })
         assertEquals(listOf(10L, 20L, 25L, 30L), sections.waiting.map { it.since })
     }
 
     @Test
     fun waitingTicketsCarryTheirEarliestAttention() {
         val a = approval("a1", "s")
-        val sections = homeSections(listOf(session("s", SessionStatus.WAITING)), emptyList()) { a }
-        assertEquals(WaitingItem.Session(session("s", SessionStatus.WAITING), a), sections.waiting.single())
+        val sections = homeSections(on(session("s", SessionStatus.WAITING)), emptyList()) { a }
+        assertEquals(WaitingItem.Session(HostSession("h", session("s", SessionStatus.WAITING)), a), sections.waiting.single())
+        assertEquals("h", sections.waiting.single().hostId)
         assertEquals(a, sections.waiting.single().attention)
     }
 
@@ -99,25 +119,21 @@ class HomeSectionsTest {
     @Test
     fun runningIsOrderedByStartAndStaysPut() {
         val since = RunningSince()
-        val first =
-            listOf(
-                session("a", SessionStatus.RUNNING, updatedAt = 10),
-                session("b", SessionStatus.RUNNING, updatedAt = 20),
-            )
+        val first = on(session("a", SessionStatus.RUNNING, updatedAt = 10), session("b", SessionStatus.RUNNING, updatedAt = 20))
         val start = since.update(first)
-        assertEquals(listOf("b", "a"), homeSections(first, emptyList(), runningSince = start) { null }.running.map { it.sessionId })
+        assertEquals(listOf("h/b", "h/a"), homeSections(first, emptyList(), runningSince = start) { null }.running.map { it.key })
         // a 又跑了一步，更新时间比 b 新，但开始时间没变，顺序不变
-        val later = listOf(session("a", SessionStatus.RUNNING, updatedAt = 40), session("b", SessionStatus.RUNNING, updatedAt = 30))
+        val later = on(session("a", SessionStatus.RUNNING, updatedAt = 40), session("b", SessionStatus.RUNNING, updatedAt = 30))
         val kept = since.update(later)
-        assertEquals(mapOf("a" to 10L, "b" to 20L), kept)
-        assertEquals(listOf("b", "a"), homeSections(later, emptyList(), runningSince = kept) { null }.running.map { it.sessionId })
+        assertEquals(mapOf("h/a" to 10L, "h/b" to 20L), kept)
+        assertEquals(listOf("h/b", "h/a"), homeSections(later, emptyList(), runningSince = kept) { null }.running.map { it.key })
         // a 跑完了又开始：重新记开始时间，排到最上面
-        since.update(listOf(session("a", updatedAt = 50), session("b", SessionStatus.RUNNING, updatedAt = 30)))
+        since.update(on(session("a", updatedAt = 50), session("b", SessionStatus.RUNNING, updatedAt = 30)))
         val again =
             since.update(
-                listOf(session("a", SessionStatus.RUNNING, updatedAt = 60), session("b", SessionStatus.RUNNING, updatedAt = 35)),
+                on(session("a", SessionStatus.RUNNING, updatedAt = 60), session("b", SessionStatus.RUNNING, updatedAt = 35)),
             )
-        assertEquals(mapOf("a" to 60L, "b" to 20L), again)
+        assertEquals(mapOf("h/a" to 60L, "h/b" to 20L), again)
     }
 
     /** 最近结果按结果出来的时间排；没看过的、失败的都不挪到前面。 */
@@ -131,9 +147,9 @@ class HomeSectionsTest {
                 // 旧插件没有轮次数据：用更新时间
                 session("legacy", updatedAt = 150),
             )
-        val sections = homeSections(sessions, emptyList(), unread = setOf("old-unread", "gone")) { null }
-        assertEquals(listOf("legacy", "new", "failed", "old-unread"), sections.recent.map { it.sessionId })
-        assertEquals(setOf("old-unread"), sections.unread)
+        val sections = homeSections(on(sessions), emptyList(), unread = setOf("h/old-unread", "h/gone")) { null }
+        assertEquals(listOf("legacy", "new", "failed", "old-unread"), sections.recent.map { it.session.sessionId })
+        assertEquals(setOf("h/old-unread"), sections.unread)
     }
 
     @Test
@@ -147,13 +163,17 @@ class HomeSectionsTest {
                 session("e", updatedAt = 400),
                 ended("f", endedAt = 0, workspaceId = "w1"),
             )
-        val recent = homeSections(sessions, emptyList()) { null }.recent
-        val groups = recentGroups(recent, HomeGrouping.PROJECT, workspaces, now = 10)
+        val recent = homeSections(on(sessions), emptyList()) { null }.recent
+        val groups = recentGroups(recent, HomeGrouping.PROJECT, known, now = 10)
         // 正在做的 d 不在最近结果里；不在项目里的会话放在最后，哪怕它最新
-        assertEquals(listOf("project:w2", "project:w1", "project:cwd:/tmp/scratch", "project:none"), groups.map { it.key })
+        assertEquals(listOf("project:h/w2", "project:h/w1", "project:h/cwd:/tmp/scratch", "project:none"), groups.map { it.key })
         assertEquals(listOf("工具脚本", "Kite", "scratch", null), groups.map { it.name })
+        assertEquals(listOf("h", "h", "h", null), groups.map { it.hostId })
         assertEquals(true, groups.last().noProject)
-        assertEquals(listOf(listOf("b"), listOf("a", "f"), listOf("c"), listOf("e")), groups.map { g -> g.sessions.map { it.sessionId } })
+        assertEquals(
+            listOf(listOf("b"), listOf("a", "f"), listOf("c"), listOf("e")),
+            groups.map { g -> g.sessions.map { it.session.sessionId } },
+        )
         // 只有登记过的项目能在组名右边开新任务
         assertEquals(listOf("w2", "w1", null, null), groups.map { it.workspace?.workspaceId })
     }
@@ -169,10 +189,10 @@ class HomeSectionsTest {
             )
 
         fun order(list: List<SessionSummary>) =
-            recentGroups(homeSections(list, emptyList()) { null }.recent, HomeGrouping.PROJECT, workspaces, now = 0).map { it.key }
-        assertEquals(listOf("project:w1", "project:w2", "project:cwd:/code/z"), order(before))
+            recentGroups(homeSections(on(list), emptyList()) { null }.recent, HomeGrouping.PROJECT, known, now = 0).map { it.key }
+        assertEquals(listOf("project:h/w1", "project:h/w2", "project:h/cwd:/code/z"), order(before))
         val after = before + ended("z2", endedAt = 40, cwd = "/code/z")
-        assertEquals(listOf("project:cwd:/code/z", "project:w1", "project:w2"), order(after))
+        assertEquals(listOf("project:h/cwd:/code/z", "project:h/w1", "project:h/w2"), order(after))
     }
 
     @Test
@@ -193,7 +213,7 @@ class HomeSectionsTest {
                 ended("yesterday", endedAt = now - 11 * hour, workspaceId = "w1"),
                 ended("old", endedAt = now - 30 * 24 * hour, workspaceId = "w2"),
             )
-        val groups = recentGroups(sessions, HomeGrouping.PROJECT, workspaces, now, zone)
+        val groups = recentGroups(on(sessions), HomeGrouping.PROJECT, known, now, zone)
         assertEquals(listOf(2, 0), groups.map { it.today })
     }
 
@@ -201,21 +221,22 @@ class HomeSectionsTest {
     @Test
     fun byTimeIsOneListAndTheHomeShowsOnlyAFewRows() {
         val sessions = (1..8).map { ended("s$it", endedAt = it.toLong(), workspaceId = if (it % 2 == 0) "w1" else "w2") }
-        val recent = homeSections(sessions, emptyList()) { null }.recent
-        val time = recentGroups(recent, HomeGrouping.TIME, workspaces, now = 0).single()
+        val recent = homeSections(on(sessions), emptyList()) { null }.recent
+        val time = recentGroups(recent, HomeGrouping.TIME, known, now = 0).single()
         assertEquals(recent, time.sessions)
+        assertNull(time.hostId)
         assertEquals(6, homeRowLimit(HomeGrouping.TIME))
         assertEquals(2, homeRowLimit(HomeGrouping.PROJECT))
-        val project = recentGroups(recent, HomeGrouping.PROJECT, workspaces, now = 0)
+        val project = recentGroups(recent, HomeGrouping.PROJECT, known, now = 0)
         assertEquals(
-            listOf("s8", "s6"),
+            listOf("h/s8", "h/s6"),
             project
                 .first()
                 .sessions
                 .take(homeRowLimit(HomeGrouping.PROJECT))
-                .map { it.sessionId },
+                .map { it.key },
         )
-        assertEquals(emptyList<RecentGroup>(), recentGroups(emptyList(), HomeGrouping.TIME, workspaces, now = 0))
+        assertEquals(emptyList<RecentGroup>(), recentGroups(emptyList(), HomeGrouping.TIME, known, now = 0))
     }
 
     @Test
@@ -239,9 +260,12 @@ class HomeSectionsTest {
                 session("d", SessionStatus.WAITING, updatedAt = 5, workspaceId = "w1"),
                 session("e", updatedAt = 3, cwd = "/srv/app"),
             )
-        val groups = allSessionGroups(sessions, workspaces)
-        assertEquals(listOf("project:w2", "project:w1", "project:cwd:/srv/app", "project:none"), groups.map { it.key })
-        assertEquals(listOf(listOf("b"), listOf("d", "a"), listOf("e"), listOf("c")), groups.map { g -> g.sessions.map { it.sessionId } })
+        val groups = allSessionGroups(on(sessions), known)
+        assertEquals(listOf("project:h/w2", "project:h/w1", "project:h/cwd:/srv/app", "project:none"), groups.map { it.key })
+        assertEquals(
+            listOf(listOf("b"), listOf("d", "a"), listOf("e"), listOf("c")),
+            groups.map { g -> g.sessions.map { it.session.sessionId } },
+        )
         assertEquals(listOf("/code/tools", "/code/kite", "/srv/app", null), groups.map { it.path })
         assertEquals(listOf("工具脚本", "Kite", "app", null), groups.map { it.name })
     }
@@ -255,23 +279,93 @@ class HomeSectionsTest {
         assertNull(projectNameOf(session("a"), known))
     }
 
-    /** 用户确认：多台电脑时直接进上次用的那台；那台已经移除时用第一台。 */
+    /** 落地方案 K5：几台电脑的会话合在一起排，同一个会话 id 在两台电脑上是两个会话。 */
     @Test
-    fun homeShowsTheLastUsedComputer() {
-        assertEquals("b", homeHost(listOf("a", "b"), "b"))
-        assertEquals("a", homeHost(listOf("a", "b"), "removed"))
-        assertEquals("a", homeHost(listOf("a", "b"), null))
-        assertNull(homeHost(emptyList(), "a"))
+    fun computersAreMergedIntoOneOrder() {
+        val desk = on(ended("same", endedAt = 10), session("run-d", SessionStatus.RUNNING, updatedAt = 5), host = "desk")
+        val lab =
+            on(
+                ended("same", endedAt = 20),
+                session("run-l", SessionStatus.RUNNING, updatedAt = 7),
+                session("wait", SessionStatus.WAITING, updatedAt = 3),
+                host = "lab",
+            )
+        val other = listOf(orphan(approval("o", "child", createdAt = 1), host = "desk"))
+        val sections = homeSections(desk + lab, other) { null }
+        assertEquals(listOf("orphan:desk/o", "waiting:lab/wait"), sections.waiting.map { it.key })
+        assertEquals(listOf("desk", "lab"), sections.waiting.map { it.hostId })
+        assertEquals(listOf("lab/run-l", "desk/run-d"), sections.running.map { it.key })
+        assertEquals(listOf("lab/same", "desk/same"), sections.recent.map { it.key })
+    }
+
+    /** 一台电脑没连上：它的会话照上次的内容显示，正在做的放进最近结果；不影响其他电脑。 */
+    @Test
+    fun anOfflineComputerOnlyAffectsItsOwnSessions() {
+        val sessions =
+            on(session("a", SessionStatus.RUNNING, updatedAt = 2), host = "desk") +
+                on(session("a", SessionStatus.RUNNING, updatedAt = 1), session("w", SessionStatus.WAITING), host = "lab")
+        val sections = homeSections(sessions, emptyList(), offline = setOf("lab")) { null }
+        assertEquals(listOf("desk/a"), sections.running.map { it.key })
+        assertEquals(listOf("lab/a"), sections.recent.map { it.key })
+        // 等你的事还在，处理时按钮不能点（界面上按电脑是否在线决定）
+        assertEquals(listOf("waiting:lab/w"), sections.waiting.map { it.key })
+    }
+
+    /** 两台电脑上同名的项目是两组；不在项目里的会话不分电脑，放在一组。 */
+    @Test
+    fun projectGroupsBelongToOneComputer() {
+        val sessions =
+            on(ended("a", endedAt = 5, workspaceId = "w1"), ended("x", endedAt = 1), host = "desk") +
+                on(ended("b", endedAt = 9, workspaceId = "w1"), ended("y", endedAt = 2), host = "lab")
+        val known = mapOf("desk" to workspaces, "lab" to listOf(Workspace("w1", "Kite", "/home/me/kite")))
+        val groups = recentGroups(sessions.sortedByDescending { resultTime(it.session) }, HomeGrouping.PROJECT, known, now = 0)
+        assertEquals(listOf("project:lab/w1", "project:desk/w1", "project:none"), groups.map { it.key })
+        assertEquals(listOf("lab", "desk", null), groups.map { it.hostId })
+        assertEquals("/home/me/kite", groups.first().workspace?.path)
+        assertEquals(listOf("lab/y", "desk/x"), groups.last().sessions.map { it.key })
+        val all = allSessionGroups(sessions, known)
+        assertEquals(listOf("project:lab/w1", "project:desk/w1", "project:none"), all.map { it.key })
+        assertEquals(listOf("/home/me/kite", "/code/kite", null), all.map { it.path })
+        assertEquals(listOf("lab", "desk"), all.last().hosts)
+    }
+
+    /** 同一种 agent 在两台以上电脑上都有，名字后面才要写电脑名。 */
+    @Test
+    fun onlyAgentsOnSeveralComputersNeedTheComputerName() {
+        val claude = AgentInfo("claude-code", "Claude Code")
+        val dsh = AgentInfo("dsh", "DSH")
+        val gravity = AgentInfo("antigravity", "Antigravity")
+        assertEquals(
+            setOf("claude-code"),
+            sharedAgents(mapOf("desk" to listOf(dsh, claude), "lab" to listOf(claude, gravity), "pi" to emptyList())),
+        )
+        assertEquals(emptySet<String>(), sharedAgents(mapOf("desk" to listOf(dsh, dsh), "lab" to listOf(claude))))
+        assertEquals(emptySet<String>(), sharedAgents(mapOf("desk" to listOf(dsh, claude))))
+    }
+
+    /** 新任务开在哪台电脑上：点过的项目的电脑、筛选到的电脑、上次的电脑（在线时）、第一台在线的、上次的、第一台。 */
+    @Test
+    fun theNewTaskGoesToTheRightComputer() {
+        val ids = listOf("a", "b", "c")
+        assertEquals("c", taskHost(ids, online = setOf("a"), chosen = "c", filter = "b", last = "a"))
+        assertEquals("b", taskHost(ids, online = setOf("a"), chosen = "gone", filter = "b", last = "a"))
+        assertEquals("c", taskHost(ids, online = setOf("b", "c"), chosen = null, filter = null, last = "c"))
+        // 上次那台没连上：换成第一台在线的
+        assertEquals("b", taskHost(ids, online = setOf("b", "c"), chosen = null, filter = null, last = "a"))
+        // 都没连上：还是上次那台
+        assertEquals("c", taskHost(ids, online = emptySet(), chosen = null, filter = null, last = "c"))
+        assertEquals("a", taskHost(ids, online = emptySet(), chosen = null, filter = null, last = "removed"))
+        assertNull(taskHost(emptyList(), online = emptySet(), chosen = null, filter = null, last = "a"))
     }
 
     @Test
     fun offlineRunningSessionsMoveToRecent() {
         val sessions =
-            listOf(session("running", SessionStatus.RUNNING, updatedAt = 2), session("waiting", SessionStatus.WAITING, updatedAt = 1))
-        val sections = homeSections(sessions, emptyList(), online = false) { null }
-        assertEquals(listOf("waiting:waiting"), sections.waiting.map { it.key })
-        assertEquals(emptyList<SessionSummary>(), sections.running)
-        assertEquals(listOf("running"), sections.recent.map { it.sessionId })
+            on(session("running", SessionStatus.RUNNING, updatedAt = 2), session("waiting", SessionStatus.WAITING, updatedAt = 1))
+        val sections = homeSections(sessions, emptyList(), offline = setOf("h")) { null }
+        assertEquals(listOf("waiting:h/waiting"), sections.waiting.map { it.key })
+        assertEquals(emptyList<HostSession>(), sections.running)
+        assertEquals(listOf("running"), sections.recent.map { it.session.sessionId })
     }
 
     @Test

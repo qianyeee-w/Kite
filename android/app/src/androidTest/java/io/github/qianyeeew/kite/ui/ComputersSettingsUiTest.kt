@@ -50,7 +50,7 @@ class ComputersSettingsUiTest {
         var opened = ""
         val pairing = mutableListOf<Boolean>()
         render(onOpenHost = { opened = it }, onAddHost = { pairing += it })
-        compose.onNodeWithText(text(R.string.host_line_current)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.host_line_online)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.host_menu_unreachable)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.host_line_rejected)).assertIsDisplayed()
         compose.onNodeWithTag("computer:third").performClick()
@@ -129,7 +129,6 @@ class ComputersSettingsUiTest {
             KiteTheme {
                 ComputersSettingsContent(
                     hosts = hosts,
-                    currentHostId = "first",
                     notificationsEnabled = enabled(),
                     status = status,
                     versionName = "0.1.0-rc.1",

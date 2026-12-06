@@ -27,7 +27,6 @@
     <string name="host_menu_needs_pairing">需要重新配对</string>
     <string name="host_menu_incompatible">版本不兼容</string>
     <string name="host_menu_app_old">需要更新 App</string>
-    <string name="host_line_current">已连接，正在使用</string>
     <string name="host_line_online">已连接</string>
     <string name="host_line_stopped">未连接</string>
     <string name="host_line_rejected">已拒绝连接，证书和配对时不一样</string>
@@ -153,7 +152,7 @@
     <string name="home_running">运行中</string>
     <string name="home_waiting">等你处理</string>
     <string name="home_other_answer">其他回答</string>
-    <string name="home_switch_host">切换电脑</string>
+    <string name="home_switch_host">选择看哪台电脑</string>
     <string name="choice_selected">当前选中</string>
     <string name="recent_unread">未读</string>
     <string name="recent_draft">草稿：%1$s</string>
@@ -202,6 +201,7 @@
     <string name="fork_failed">没能另开对话。重试不会分出两个。</string>
     <string name="chat_notice_fork_not_in_project">新对话已经建好，但没有归到原来的项目。</string>
     <string name="home_reconnected">刚重新连上。离线的 %1$s里有 %2$d 条新结果。</string>
+    <string name="home_reconnected_on">%1$s 刚重新连上。离线的 %2$s里有 %3$d 条新结果。</string>
     <string name="offline_minutes">%1$d 分钟</string>
     <string name="offline_hours">%1$d 小时</string>
     <string name="offline_days">%1$d 天</string>

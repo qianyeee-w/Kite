@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
@@ -33,6 +34,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.qianyeeew.kite.R
+import io.github.qianyeeew.kite.data.api.AgentInfo
 import io.github.qianyeeew.kite.data.api.Approval
 import io.github.qianyeeew.kite.data.api.ApprovalDecision
 import io.github.qianyeeew.kite.data.api.Attention
@@ -58,22 +60,21 @@ import io.github.qianyeeew.kite.ui.attention.HOME_TICKET_OPEN_TAG
 import io.github.qianyeeew.kite.ui.common.COVER_TAG
 import io.github.qianyeeew.kite.ui.common.KEYBOARD_PANEL_TAG
 import io.github.qianyeeew.kite.ui.common.SECTION_BAND_TAG
-import io.github.qianyeeew.kite.ui.hosts.HostRow
 import io.github.qianyeeew.kite.ui.sessions.AllSessionsContent
 import io.github.qianyeeew.kite.ui.sessions.CreateError
 import io.github.qianyeeew.kite.ui.sessions.HOME_ALL_SESSIONS_TAG
 import io.github.qianyeeew.kite.ui.sessions.HOME_NEXT_TAG
 import io.github.qianyeeew.kite.ui.sessions.HOME_WAITING_TAG
+import io.github.qianyeeew.kite.ui.sessions.HomeContent
 import io.github.qianyeeew.kite.ui.sessions.HomeGrouping
+import io.github.qianyeeew.kite.ui.sessions.HomeNavigation
+import io.github.qianyeeew.kite.ui.sessions.HomeState
+import io.github.qianyeeew.kite.ui.sessions.HostSlice
 import io.github.qianyeeew.kite.ui.sessions.NewTaskActions
 import io.github.qianyeeew.kite.ui.sessions.NewTaskState
 import io.github.qianyeeew.kite.ui.sessions.ProjectMode
 import io.github.qianyeeew.kite.ui.sessions.ProjectPick
 import io.github.qianyeeew.kite.ui.sessions.ReconnectLine
-import io.github.qianyeeew.kite.ui.sessions.SessionListContent
-import io.github.qianyeeew.kite.ui.sessions.SessionListNavigation
-import io.github.qianyeeew.kite.ui.sessions.SessionListState
-import io.github.qianyeeew.kite.ui.sessions.homeSections
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
@@ -81,7 +82,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.io.File
 
-/** 首页（设计规格「首页的排列」）：等你、正在做、最近结果三段，所有会话，「⋯」菜单、电脑切换、新任务。 */
+/** 首页（设计规格「首页的排列」）：等你、正在做、最近结果三段，所有电脑合在一起，所有会话，「⋯」菜单、电脑筛选、新任务。 */
 class HomeLayoutUiTest {
     @get:Rule val compose = createComposeRule()
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -146,13 +147,13 @@ class HomeLayoutUiTest {
         compose.onNodeWithTag(HOME_TICKET_COUNTER_TAG).assertIsDisplayed()
         compose.onNodeWithTag(HOME_NEXT_TAG).assertTextEquals(context.getString(R.string.home_ticket_next, "导入旧笔记"))
         compose.onNodeWithText("要保留旧笔记原来的时间戳吗？").assertDoesNotExist()
-        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("running:working"))
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("running:first/working"))
         compose.onNodeWithText(text(R.string.home_section_running)).assertIsDisplayed()
-        compose.onNodeWithTag("running:working").assertIsDisplayed()
+        compose.onNodeWithTag("running:first/working").assertIsDisplayed()
         // 正在做的会话不在最近结果里重复出现
-        compose.onNodeWithTag("recent:working").assertDoesNotExist()
+        compose.onNodeWithTag("recent:first/working").assertDoesNotExist()
         compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag(SECTION_BAND_TAG))
-        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("recent:tools"))
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("recent:first/tools"))
         compose.onNodeWithText(text(R.string.home_section_recent)).assertIsDisplayed()
         compose.onNodeWithText("工具脚本").assertIsDisplayed()
         // M3 T5：会话标题开头的 Markdown 标记不显示
@@ -173,7 +174,7 @@ class HomeLayoutUiTest {
     /** 最近结果的第二行是最后的结果（落地方案 B1）：最后一句回复，失败是红字加原因。 */
     @Test fun recentRowsShowTheLastResult() {
         render()
-        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("recent:tools"))
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("recent:first/tools"))
         compose.onNodeWithText("Markdown 先解析成语法树，再逐块渲染。").assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.turn_failed_reason, "rate limited")).assertIsDisplayed()
     }
@@ -182,7 +183,7 @@ class HomeLayoutUiTest {
     @Test fun offlineRunningSessionIsUnconfirmed() {
         render(offline = true)
         compose.onNodeWithText(text(R.string.home_section_running)).assertDoesNotExist()
-        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("recent:working"))
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("recent:first/working"))
         compose.onNodeWithText(text(R.string.turn_unconfirmed)).assertIsDisplayed()
     }
 
@@ -221,7 +222,7 @@ class HomeLayoutUiTest {
         compose.onNodeWithText("用导入时间").performClick()
         compose.onNodeWithText(text(R.string.home_other_answer)).performClick()
         compose.onNodeWithTag(HOME_TICKET_OPEN_TAG).performClick()
-        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("running:working"))
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("running:first/working"))
         compose.onNodeWithText("优化通知展示").performClick()
         compose.runOnIdle {
             assertEquals(listOf("用导入时间"), picked)
@@ -254,9 +255,9 @@ class HomeLayoutUiTest {
                 )
             }
         render(list = sessions + more, onAllSessions = { all++ })
-        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("group-more:project:p1"))
-        compose.onNodeWithTag("group-more:project:p1").assertTextEquals(context.getString(R.string.home_group_more, 2)).performClick()
-        compose.onNodeWithTag("recent:more-3").assertDoesNotExist()
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("group-more:project:first/p1"))
+        compose.onNodeWithTag("group-more:project:first/p1").assertTextEquals(context.getString(R.string.home_group_more, 2)).performClick()
+        compose.onNodeWithTag("recent:first/more-3").assertDoesNotExist()
         compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag(HOME_ALL_SESSIONS_TAG))
         compose.onNodeWithTag(HOME_ALL_SESSIONS_TAG).performClick()
         compose.runOnIdle { assertEquals(2, all) }
@@ -266,46 +267,104 @@ class HomeLayoutUiTest {
     /** 按时间时不分组，行里带项目胶囊。 */
     @Test fun byTimeShowsTheProjectInTheRow() {
         render(grouping = HomeGrouping.TIME)
-        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("recent:tools"))
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("recent:first/tools"))
         compose.onNodeWithText("工具脚本").assertIsDisplayed()
-        compose.onNodeWithTag("group:project:p2").assertDoesNotExist()
+        compose.onNodeWithTag("group:project:first/p2").assertDoesNotExist()
     }
 
     /** 所有会话：按项目分组，第一组展开，其余折叠；正在做的前面有小点；「显示更早的」列出其余的；「＋」在这个项目里开新任务。 */
     @Test fun allSessionsGroupsByProjectAndFolds() {
         val opened = mutableListOf<String>()
-        val started = mutableListOf<Workspace>()
+        val started = mutableListOf<Pair<String, Workspace>>()
         val many =
             (1..6).map {
                 SessionSummary("old-$it", workspaceId = "p2", title = "旧任务 $it", updatedAt = -it.toLong())
             }
-        renderAll(list = sessions + many, onSession = { opened += it }, onNewTask = { started += it })
+        renderAll(
+            list = sessions + many,
+            onSession = { _, id -> opened += id },
+            onNewTask = { host, workspace -> started += host to workspace },
+        )
         // 最近有动静的是 p1（waiting 的 updatedAt 最大），展开；p2 折叠
-        compose.onNodeWithTag("all:waiting").assertIsDisplayed()
-        compose.onNodeWithTag("all:working").assertIsDisplayed()
-        compose.onNodeWithTag("all:tools").assertDoesNotExist()
+        compose.onNodeWithTag("all:first/waiting").assertIsDisplayed()
+        compose.onNodeWithTag("all:first/working").assertIsDisplayed()
+        compose.onNodeWithTag("all:first/tools").assertDoesNotExist()
         save("all-sessions")
-        compose.onNodeWithTag("all-sessions-list").performScrollToNode(hasTestTag("all-group:project:p2"))
+        compose.onNodeWithTag("all-sessions-list").performScrollToNode(hasTestTag("all-group:project:first/p2"))
         compose.onNodeWithText("工具脚本").performClick()
-        compose.onNodeWithTag("all-sessions-list").performScrollToNode(hasTestTag("all-earlier:project:p2"))
-        compose.onNodeWithTag("all-earlier:project:p2").performClick()
-        compose.onNodeWithTag("all-sessions-list").performScrollToNode(hasTestTag("all:old-6"))
-        compose.onNodeWithTag("all:old-6").performClick()
-        compose.onNodeWithTag("all-sessions-list").performScrollToNode(hasTestTag("all-new-task:project:p2"))
-        compose.onNodeWithTag("all-new-task:project:p2").performClick()
+        compose.onNodeWithTag("all-sessions-list").performScrollToNode(hasTestTag("all-earlier:project:first/p2"))
+        compose.onNodeWithTag("all-earlier:project:first/p2").performClick()
+        compose.onNodeWithTag("all-sessions-list").performScrollToNode(hasTestTag("all:first/old-6"))
+        compose.onNodeWithTag("all:first/old-6").performClick()
+        compose.onNodeWithTag("all-sessions-list").performScrollToNode(hasTestTag("all-new-task:project:first/p2"))
+        compose.onNodeWithTag("all-new-task:project:first/p2").performClick()
         compose.runOnIdle {
             assertEquals(listOf("old-6"), opened)
-            assertEquals(listOf(workspaces[1]), started)
+            assertEquals(listOf("first" to workspaces[1]), started)
         }
     }
 
-    /** 多台电脑时从左上角的菜单切换（用户确认：首页直接显示上次用的那台）。 */
-    @Test fun hostMenuSwitchesComputer() {
-        var switched = ""
-        render(onSwitch = { switched = it })
+    /** 多台电脑时顶栏写「全部电脑」，点了可以只看一台，也可以回到全部电脑（落地方案 K5）。 */
+    @Test fun hostMenuFiltersComputers() {
+        val filters = mutableListOf<String?>()
+        render(onFilter = { filters += it })
+        compose.onNodeWithText(text(R.string.home_all_computers)).assertIsDisplayed()
         compose.onNodeWithTag("home-host").performClick()
         compose.onNodeWithTag("home-host:second").performClick()
-        compose.runOnIdle { assertEquals("second", switched) }
+        compose.onNodeWithTag("home-host").performClick()
+        compose.onNodeWithTag("home-host:all").performClick()
+        compose.runOnIdle { assertEquals(listOf("second", null), filters) }
+    }
+
+    /** 筛选到一台：顶栏写它的名字，只显示它的会话。 */
+    @Test fun aFilteredHomeShowsOneComputer() {
+        render(filter = "second", others = listOf(laptop()))
+        compose.onNodeWithTag("home-host").assertTextContains("笔记本", substring = true)
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("running:second/note"))
+        compose.onNodeWithTag("running:first/working").assertDoesNotExist()
+        compose.onNodeWithTag(HOME_WAITING_TAG).assertDoesNotExist()
+    }
+
+    /**
+     * 两台电脑合在一起：会话都在，同一种 agent 在两台上都有时写「笔记本上的 Claude Code」；票据用它自己那台电脑处理，
+     * 点进去也是那台（落地方案 K5）。
+     */
+    @Test fun everyComputerIsOnTheHomeAndTicketsUseTheirOwnComputer() {
+        val decided = mutableListOf<String>()
+        val opened = mutableListOf<String>()
+        val second = laptop(waiting = true)
+        render(
+            list = sessions.filter { it.status != SessionStatus.WAITING },
+            attention = emptyMap(),
+            agents = listOf(claude),
+            others = listOf(second),
+            hostActions = { host -> AttentionCardActions(onDecide = { _, _ -> decided += host }) },
+            onSessionOnHost = { host, id -> opened += "$host/$id" },
+        )
+        compose.onNodeWithTag("waiting:second/note-wait").assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.attention_allow)).performClick()
+        compose.onNodeWithTag(HOME_TICKET_OPEN_TAG).performClick()
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("running:second/note"))
+        val agent = context.getString(R.string.session_place_on_host, "笔记本", "Claude Code")
+        compose
+            .onNode(hasAnyAncestor(hasTestTag("running:second/note")) and hasText(agent, substring = true), useUnmergedTree = true)
+            .assertIsDisplayed()
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("running:first/working"))
+        compose.runOnIdle {
+            assertEquals(listOf("second"), decided)
+            assertEquals(listOf("second/note-wait"), opened)
+        }
+        save("home-two-computers")
+    }
+
+    /** 一台电脑没连上：最上面写它的名字和状态，它的会话照上次的内容显示；另一台照常能开新任务。 */
+    @Test fun anOfflineComputerIsNamedAndDoesNotBlockTheOthers() {
+        render(others = listOf(laptop(status = LinkStatus.FingerprintMismatch)))
+        compose.onNodeWithTag("home-status:second").assertIsDisplayed()
+        compose.onNodeWithTag("home-status:first").assertDoesNotExist()
+        compose.onNodeWithText("笔记本").assertIsDisplayed()
+        compose.onNodeWithTag("home-new-session").assertIsEnabled()
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("recent:second/note"))
     }
 
     /** 电脑列表在顶栏下面原地展开，其余内容盖一层底色：点被盖住的内容只是收起，不会打开它（设计规格 6.10）。 */
@@ -314,12 +373,12 @@ class HomeLayoutUiTest {
         render(onSession = { opened += it })
         compose.onNodeWithTag("home-host").performClick()
         compose.onNodeWithTag("home-host-panel").assertIsDisplayed()
-        compose.onNodeWithTag("home-host:first").assertIsSelected()
+        compose.onNodeWithTag("home-host:all").assertIsSelected()
         save("host-panel")
         compose.onAllNodesWithTag(COVER_TAG)[0].performClick()
         compose.onNodeWithTag("home-host-panel").assertDoesNotExist()
         compose.onAllNodesWithTag(COVER_TAG).assertCountEquals(0)
-        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("running:working"))
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("running:first/working"))
         compose.onNodeWithText("优化通知展示").performClick()
         compose.runOnIdle { assertEquals(listOf("working"), opened) }
     }
@@ -335,7 +394,8 @@ class HomeLayoutUiTest {
     /** 只配对了一台电脑：点电脑名直接进「电脑与设置」，不展开只有一行的列表（设计规格 7.7）。 */
     @Test fun singleComputerOpensSettingsDirectly() {
         var settings = 0
-        render(onSettings = { settings++ }, hosts = listOf(HostRow("first", "开发电脑", null, online)))
+        render(onSettings = { settings++ }, others = emptyList())
+        compose.onNodeWithTag("home-host").assertTextContains("开发电脑", substring = true)
         compose.onNodeWithTag("home-host-settings", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithTag("home-host").performClick()
         compose.onNodeWithTag("home-host-panel").assertDoesNotExist()
@@ -421,10 +481,10 @@ class HomeLayoutUiTest {
     /** 落地方案 B2：没看过的结果标题加粗、标为「未读」，但不挪到前面。 */
     @Test fun unreadResultsAreMarkedButNotMoved() {
         render(unread = setOf("tools"))
-        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("recent:tools"))
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("recent:first/tools"))
         compose
             .onNode(
-                hasAnyAncestor(hasTestTag("recent:tools")) and
+                hasAnyAncestor(hasTestTag("recent:first/tools")) and
                     SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, text(R.string.recent_unread)),
             ).assertExists()
         compose
@@ -436,39 +496,41 @@ class HomeLayoutUiTest {
     /** 落地方案 B3：有没发出去的草稿时，最近列表第二行是「草稿：…」。 */
     @Test fun draftShowsInTheRecentRow() {
         render(drafts = mapOf("tools" to "再清一遍日志"))
-        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("recent:tools"))
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("recent:first/tools"))
         compose
             .onNodeWithTag(
-                "recent-line:tools",
+                "recent-line:first/tools",
                 useUnmergedTree = true,
             ).assertTextEquals(context.getString(R.string.recent_draft, "再清一遍日志"))
     }
 
-    /** 重连提示在卡片下面；用户滑动列表后消失（设计规格 7.1）。 */
+    /** 重连提示在最上面，几台电脑时写是哪台；用户滑动列表后消失（设计规格 7.1）。 */
     @Test fun reconnectNoticeShowsAndScrollingDismissesIt() {
         var dismissed = 0
         render(reconnect = ReconnectLine(offlineMillis = 2 * 3_600_000L, results = 2), onDismissReconnect = { dismissed++ })
-        compose.onNodeWithTag("home-reconnect").assertTextContains(context.getString(R.string.home_reconnected, "2 小时", 2))
+        compose.onNodeWithTag("home-reconnect").assertTextContains(context.getString(R.string.home_reconnected_on, "开发电脑", "2 小时", 2))
         save("reconnect")
         compose.runOnIdle { assertEquals(0, dismissed) }
         compose.onNodeWithTag("home-list").performTouchInput { swipeUp() }
         compose.runOnIdle { assertEquals(1, dismissed) }
     }
 
-    /** 有问题的电脑在菜单里带短状态，点了不切换，进它的详情页；最后一行「电脑与设置」（设计规格 7.7）。 */
-    @Test fun hostMenuSendsProblemComputersToTheirPage() {
-        var switched = ""
-        var detail = ""
+    /** 有问题的电脑在列表里带短状态，点了也是只看它（处理办法写在首页最上面）；最后一行「电脑与设置」（设计规格 7.7）。 */
+    @Test fun hostMenuMarksProblemComputers() {
+        val filters = mutableListOf<String?>()
         var settings = 0
-        render(onSwitch = { switched = it }, onHostDetail = { detail = it }, onSettings = { settings++ })
+        render(
+            others = listOf(laptop(), HostSlice("third", "实验室服务器", LinkStatus.FingerprintMismatch)),
+            onFilter = { filters += it },
+            onSettings = { settings++ },
+        )
         compose.onNodeWithTag("home-host").performClick()
         compose.onNodeWithText(text(R.string.host_menu_rejected)).assertIsDisplayed()
         compose.onNodeWithTag("home-host:third").performClick()
         compose.onNodeWithTag("home-host").performClick()
         compose.onNodeWithTag("home-computers-settings").performClick()
         compose.runOnIdle {
-            assertEquals("", switched)
-            assertEquals("third", detail)
+            assertEquals(listOf<String?>("third"), filters)
             assertEquals(1, settings)
         }
     }
@@ -499,6 +561,7 @@ class HomeLayoutUiTest {
         var task by mutableStateOf(NewTaskState())
         render(
             newTask = { task },
+            onTargetProject = { _, workspace -> task = task.copy(project = ProjectPick.Existing(workspace)) },
             newTaskActions =
                 NewTaskActions(
                     onChooseProject = { task = task.copy(project = it) },
@@ -510,13 +573,13 @@ class HomeLayoutUiTest {
                 ),
         )
         barText().assertTextEquals(text(R.string.home_new_task))
-        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("group:project:p2"))
-        compose.onNodeWithTag("group-new-task:project:p2").performClick()
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("group:project:first/p2"))
+        compose.onNodeWithTag("group-new-task:project:first/p2").performClick()
         barText().assertTextEquals(context.getString(R.string.new_task_in_project, "工具脚本"))
         // 返回键取消，再点一次加号
         compose.runOnIdle { back!!.onBackPressed() }
         barText().assertTextEquals(text(R.string.home_new_task))
-        compose.onNodeWithTag("group-new-task:project:p2").performClick()
+        compose.onNodeWithTag("group-new-task:project:first/p2").performClick()
         save("new-task-target")
         compose.onNodeWithTag("home-new-session").performClick()
         compose.onNodeWithTag("new-task-input").performClick()
@@ -566,13 +629,32 @@ class HomeLayoutUiTest {
     @Test fun disconnectedHostCannotCreateSessionButRetainsCachedConversations() {
         render(offline = true)
         compose.onNodeWithTag("home-new-session").assertIsNotEnabled()
-        compose.onNodeWithTag("home-status").assertIsDisplayed()
+        compose.onNodeWithTag("home-status:first").assertIsDisplayed()
         compose.onNodeWithText("检查连接恢复逻辑").assertIsDisplayed()
         compose.onNodeWithTag("home-list").performScrollToNode(hasText("清理临时目录"))
     }
 
     /** 收起的新任务输入框里的文字。它被合并进了整条输入框的按钮语义，要在未合并的树里找。 */
     private fun barText() = compose.onNodeWithTag("home-new-session-text", useUnmergedTree = true)
+
+    private val claude = AgentInfo("claude-code", "Claude Code")
+
+    /** 第二台电脑「笔记本」：一个正在做的会话，[waiting] 时再加一个停在审批上的。 */
+    private fun laptop(
+        status: LinkStatus = online,
+        waiting: Boolean = false,
+    ): HostSlice {
+        val running = SessionSummary("note", title = "整理周报", status = SessionStatus.RUNNING, updatedAt = 6)
+        val wait = SessionSummary("note-wait", title = "发布周报", status = SessionStatus.WAITING, updatedAt = 7)
+        return HostSlice(
+            "second",
+            "笔记本",
+            status,
+            sessions = if (waiting) listOf(running, wait) else listOf(running),
+            pending = if (waiting) mapOf("note-wait" to shell.copy(attentionId = "a-note", sessionId = "note-wait")) else emptyMap(),
+            agents = listOf(claude),
+        )
+    }
 
     private fun render(
         offline: Boolean = false,
@@ -581,68 +663,63 @@ class HomeLayoutUiTest {
         onAllSessions: () -> Unit = {},
         grouping: HomeGrouping = HomeGrouping.PROJECT,
         actions: AttentionCardActions = AttentionCardActions(),
+        hostActions: ((String) -> AttentionCardActions)? = null,
         onSession: (String) -> Unit = {},
-        onSwitch: (String) -> Unit = {},
+        onSessionOnHost: ((String, String) -> Unit)? = null,
+        onFilter: (String?) -> Unit = {},
+        filter: String? = null,
         onGrouping: (HomeGrouping) -> Unit = {},
         newTask: () -> NewTaskState = { NewTaskState() },
         newTaskProject: () -> ProjectPick = { ProjectPick.Existing(workspaces[0]) },
         newTaskActions: NewTaskActions = NewTaskActions(),
+        onTargetProject: (String, Workspace) -> Unit = { _, _ -> },
         onProject: (ProjectMode) -> Unit = {},
-        onHostDetail: (String) -> Unit = {},
         onSettings: () -> Unit = {},
-        hosts: List<HostRow> =
-            listOf(
-                HostRow("first", "开发电脑", null, online),
-                HostRow("second", "笔记本", null, LinkStatus.Stopped),
-                HostRow("third", "实验室服务器", null, LinkStatus.FingerprintMismatch),
-            ),
+        agents: List<AgentInfo> = emptyList(),
+        // 其他电脑；默认还有一台连上了、没有会话的
+        others: List<HostSlice> = listOf(HostSlice("second", "笔记本", online)),
         unread: Set<String> = emptySet(),
         reconnect: ReconnectLine? = null,
         onDismissReconnect: () -> Unit = {},
         drafts: Map<String, String> = emptyMap(),
     ) {
-        val state =
-            SessionListState(
-                hostName = "开发电脑",
-                status = if (offline) LinkStatus.Stopped else online,
+        val first =
+            HostSlice(
+                "first",
+                "开发电脑",
+                if (offline) LinkStatus.Stopped else online,
                 sessions = list,
-                sections =
-                    homeSections(list, emptyList(), online = !offline, unread = unread) {
-                        attention[it.sessionId]
-                    },
+                pending = attention,
+                agents = agents,
                 workspaces = workspaces,
-                grouping = grouping,
-                hostId = "first",
-                reconnect = reconnect,
+                unread = unread,
                 drafts = drafts,
+                reconnect = reconnect,
             )
+        val state = HomeState(listOf(first) + others, filter = filter, grouping = grouping, taskHost = "first")
         compose.setContent {
             back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             view = LocalView.current
             KiteTheme {
-                SessionListContent(
+                HomeContent(
                     state = state,
                     newTask = newTask(),
                     defaultProject = newTaskProject(),
                     newTaskActions = newTaskActions,
                     onProject = onProject,
                     navigation =
-                        SessionListNavigation(
-                            onBack = null,
-                            onOpenSession = onSession,
-                            onOpenAttention = {},
-                            onManageHost = {},
-                            onAddHost = {},
-                            onRepair = {},
+                        HomeNavigation(
+                            onOpenSession = onSessionOnHost ?: { _, id -> onSession(id) },
+                            onOpenAttention = { _, _ -> },
+                            onRepair = { _, _ -> },
                             onRetry = {},
                             onOpenSettings = onSettings,
-                            hosts = hosts,
-                            onSwitchHost = onSwitch,
-                            onOpenHostDetail = onHostDetail,
                             onOpenAllSessions = onAllSessions,
                         ),
-                    attentionActions = actions,
+                    attentionActions = hostActions ?: { actions },
                     onGrouping = onGrouping,
+                    onFilter = onFilter,
+                    onTargetProject = onTargetProject,
                     onDismissReconnect = onDismissReconnect,
                 )
             }
@@ -651,18 +728,10 @@ class HomeLayoutUiTest {
 
     private fun renderAll(
         list: List<SessionSummary>,
-        onSession: (String) -> Unit = {},
-        onNewTask: (Workspace) -> Unit = {},
+        onSession: (String, String) -> Unit = { _, _ -> },
+        onNewTask: (String, Workspace) -> Unit = { _, _ -> },
     ) {
-        val state =
-            SessionListState(
-                hostName = "开发电脑",
-                status = online,
-                sessions = list,
-                sections = homeSections(list, emptyList()) { null },
-                workspaces = workspaces,
-                hostId = "first",
-            )
+        val state = HomeState(listOf(HostSlice("first", "开发电脑", online, sessions = list, workspaces = workspaces)))
         compose.setContent {
             KiteTheme { AllSessionsContent(state, onBack = {}, onOpenSession = onSession, onNewTask = onNewTask) }
         }

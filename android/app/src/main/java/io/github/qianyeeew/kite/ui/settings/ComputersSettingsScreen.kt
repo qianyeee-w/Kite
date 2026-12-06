@@ -64,7 +64,6 @@ import kotlinx.coroutines.launch
 fun ComputersSettingsScreen(
     settings: SettingsRepository,
     hosts: List<HostRow>,
-    currentHostId: String?,
     versionName: String,
     onBack: () -> Unit,
     onOpenHost: (hostId: String) -> Unit,
@@ -83,7 +82,6 @@ fun ComputersSettingsScreen(
         }
     ComputersSettingsContent(
         hosts = hosts,
-        currentHostId = currentHostId,
         notificationsEnabled = current?.notificationsEnabled,
         status = status,
         versionName = versionName,
@@ -106,7 +104,6 @@ fun ComputersSettingsScreen(
 @Composable
 fun ComputersSettingsContent(
     hosts: List<HostRow>,
-    currentHostId: String?,
     notificationsEnabled: Boolean?,
     status: DeviceStatus,
     versionName: String,
@@ -134,7 +131,7 @@ fun ComputersSettingsContent(
             Column(Modifier.padding(top = 4.dp)) {
                 hosts.forEachIndexed { index, host ->
                     if (index > 0) DesignDivider()
-                    val line = lineStatus(host.status, host.hostId == currentHostId)
+                    val line = lineStatus(host.status)
                     TwoLineRow(
                         host.name,
                         Modifier.testTag("computer:${host.hostId}"),

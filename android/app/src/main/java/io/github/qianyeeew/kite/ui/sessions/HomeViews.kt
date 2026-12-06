@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import io.github.qianyeeew.kite.R
 import io.github.qianyeeew.kite.data.api.AgentInfo
 import io.github.qianyeeew.kite.data.api.Attention
-import io.github.qianyeeew.kite.data.api.SessionSummary
 import io.github.qianyeeew.kite.ui.DesignTheme
 import io.github.qianyeeew.kite.ui.common.DesignDivider
 import io.github.qianyeeew.kite.ui.common.ProjectChip
@@ -55,7 +54,7 @@ import io.github.qianyeeew.kite.ui.common.sessionTitleText
 
 /*
  * 首页三段里的各种行（设计规格 docs/design/kite-concept/README.md「首页的排列」、画板 `Main`）。
- * 页面怎么排在 SessionListScreen.kt 里。
+ * 页面怎么排在 HomeScreen.kt 里。
  */
 
 /**
@@ -132,6 +131,25 @@ internal fun agentNameOf(
     agent: String?,
 ): String? = agents.firstOrNull { it.id == agent }?.name ?: agents.firstOrNull()?.name
 
+/**
+ * 首页上会话的 agent 名字。同一种 agent 在两台以上电脑上都有、又没有筛选到一台时，写成「台式机上的 Claude Code」，
+ * 才分得清是哪台电脑上的（[HomeState.sharedAgents]）。
+ */
+@Composable
+internal fun agentLabel(
+    state: HomeState,
+    hostId: String,
+    agent: String?,
+): String? {
+    val host = state.host(hostId) ?: return null
+    val info = host.agents.firstOrNull { it.id == agent } ?: host.agents.firstOrNull() ?: return null
+    return if (state.activeFilter == null && info.id in state.sharedAgents) {
+        stringResource(R.string.session_place_on_host, host.name, info.name)
+    } else {
+        info.name
+    }
+}
+
 /** agent 的名字用正文色 600，后面的话用 [color]。 */
 @Composable
 internal fun agentSentence(
@@ -155,13 +173,14 @@ internal fun agentSentence(
  */
 @Composable
 internal fun RunningRow(
-    session: SessionSummary,
+    entry: HostSession,
     project: String?,
     agent: String?,
     onOpen: () -> Unit,
 ) {
     val colors = DesignTheme.colors
-    Column(Modifier.fillMaxWidth().testTag("running:${session.sessionId}")) {
+    val session = entry.session
+    Column(Modifier.fillMaxWidth().testTag("running:${entry.key}")) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -244,10 +263,14 @@ internal fun RecentHeader(
     }
 }
 
-/** 最近结果里一个项目组的标题：项目名（16 号 700）、「今天 N 个结果」，右边「＋」（[onNewTask] 为 null 时没有）。 */
+/**
+ * 最近结果里一个项目组的标题：项目名（16 号 700）、电脑名（[hostName]，几台电脑合在一起看时才写）和「今天 N 个结果」，
+ * 右边「＋」（[onNewTask] 为 null 时没有）。
+ */
 @Composable
 internal fun RecentGroupHeader(
     group: RecentGroup,
+    hostName: String?,
     targeted: Boolean,
     onNewTask: (() -> Unit)?,
 ) {
@@ -272,9 +295,10 @@ internal fun RecentGroupHeader(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
-        if (group.today > 0) {
+        val today = group.today.takeIf { it > 0 }?.let { stringResource(R.string.home_group_today_count, it) }
+        listOfNotNull(hostName, today).takeIf { it.isNotEmpty() }?.let { parts ->
             Text(
-                stringResource(R.string.home_group_today_count, group.today),
+                parts.joinToString("，"),
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.textSecondary,
                 maxLines = 1,
@@ -327,7 +351,7 @@ internal fun PlusRing(
  */
 @Composable
 internal fun ResultRow(
-    session: SessionSummary,
+    entry: HostSession,
     agent: String?,
     project: String?,
     unread: Boolean,
@@ -339,7 +363,8 @@ internal fun ResultRow(
 ) {
     val colors = DesignTheme.colors
     val unreadLabel = stringResource(R.string.recent_unread)
-    Column(modifier.fillMaxWidth().testTag("recent:${session.sessionId}")) {
+    val session = entry.session
+    Column(modifier.fillMaxWidth().testTag("recent:${entry.key}")) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -367,7 +392,7 @@ internal fun ResultRow(
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("recent-line:${session.sessionId}"),
+                    modifier = Modifier.testTag("recent-line:${entry.key}"),
                 )
             }
         }

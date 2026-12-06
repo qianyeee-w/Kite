@@ -27,7 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -60,7 +59,6 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.qianyeeew.kite.R
 import io.github.qianyeeew.kite.data.api.Workspace
-import io.github.qianyeeew.kite.data.live.LinkStatus
 import io.github.qianyeeew.kite.ui.DesignTheme
 import io.github.qianyeeew.kite.ui.attention.AttentionCardActions
 import io.github.qianyeeew.kite.ui.attention.AttentionUi
@@ -80,8 +78,6 @@ import io.github.qianyeeew.kite.ui.common.SectionHeader
 import io.github.qianyeeew.kite.ui.common.dismissPanelOnOutsideTap
 import io.github.qianyeeew.kite.ui.common.relativeTime
 import io.github.qianyeeew.kite.ui.common.rememberPanelDismiss
-import io.github.qianyeeew.kite.ui.common.serverNow
-import io.github.qianyeeew.kite.ui.hosts.HostRow
 import io.github.qianyeeew.kite.ui.hosts.PairMethodDialog
 import io.github.qianyeeew.kite.ui.hosts.color
 import io.github.qianyeeew.kite.ui.hosts.menuStatus
@@ -91,109 +87,100 @@ import io.github.qianyeeew.kite.ui.hosts.offersRetry
 import io.github.qianyeeew.kite.ui.hosts.statusDetail
 import kotlinx.coroutines.flow.first
 
-/** 页面上的导航操作。 */
-class SessionListNavigation(
-    /** 不为 null 时显示返回按钮（从别的页面进入一台电脑的会话列表）。首页没有返回。 */
-    val onBack: (() -> Unit)?,
-    val onOpenSession: (sessionId: String) -> Unit,
-    val onOpenAttention: (attentionId: String) -> Unit,
-    val onManageHost: () -> Unit,
-    /** 不为 null 时菜单中有「添加电脑」（首页）。 */
-    val onAddHost: ((manual: Boolean) -> Unit)?,
-    val onRepair: (manual: Boolean) -> Unit,
-    val onRetry: () -> Unit,
+/** 首页上的导航操作。会话、事项都带着它所在的电脑。 */
+class HomeNavigation(
+    val onOpenSession: (hostId: String, sessionId: String) -> Unit,
+    val onOpenAttention: (hostId: String, attentionId: String) -> Unit,
+    val onRepair: (hostId: String, manual: Boolean) -> Unit,
+    val onRetry: (hostId: String) -> Unit,
     val onOpenSettings: () -> Unit = {},
     /** 列表最上方的提示（例如后台运行的引导）。 */
     val hint: (@Composable () -> Unit)? = null,
-    /** 已配对的电脑，左上角菜单里切换用。 */
-    val hosts: List<HostRow> = emptyList(),
-    val onSwitchHost: (hostId: String) -> Unit = {},
-    /** 电脑菜单里点了有问题的电脑：进它的详情页（设计规格 7.7）。 */
-    val onOpenHostDetail: (hostId: String) -> Unit = {},
     /** 新任务已经开始（会话已创建）：把没完成的步骤交给会话页，然后进入会话。 */
-    val onTaskStarted: (StartedTask) -> Unit = { onOpenSession(it.sessionId) },
+    val onTaskStarted: (hostId: String, StartedTask) -> Unit = { hostId, task -> onOpenSession(hostId, task.sessionId) },
     /** 首页底部的「所有会话」和「还有 N 个结果」。 */
     val onOpenAllSessions: () -> Unit = {},
     /** 票据上改动预览的「看全部」。 */
-    val onOpenApprovalChange: (attentionId: String) -> Unit = {},
+    val onOpenApprovalChange: (hostId: String, attentionId: String) -> Unit = { _, _ -> },
 )
 
 @Composable
-fun SessionListScreen(
-    viewModel: SessionListViewModel,
-    navigation: SessionListNavigation,
+fun HomeScreen(
+    viewModel: HomeViewModel,
+    navigation: HomeNavigation,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val newTask by viewModel.newTask.state.collectAsStateWithLifecycle()
+    val newTask by viewModel.newTask.collectAsStateWithLifecycle()
     val defaultProject by viewModel.defaultProject.collectAsStateWithLifecycle()
-    val project by viewModel.projects.state.collectAsStateWithLifecycle()
-    val attentionNotice by viewModel.attention.notice.collectAsStateWithLifecycle()
+    val project by viewModel.projects.collectAsStateWithLifecycle()
+    val attentionNotice by viewModel.notice.collectAsStateWithLifecycle()
     val preparer = LocalImagePreparer.current
-    // 项目名来自电脑上登记的项目：页面可见并且在线时刷新一次
-    val online = state?.status is LinkStatus.Online
+    // 项目名来自电脑上登记的项目；输入框下面常驻模型和审批方式。页面可见时、有电脑连上时刷新
+    val online =
+        state
+            ?.hosts
+            .orEmpty()
+            .filter { it.online }
+            .mapTo(HashSet()) { it.hostId }
     LifecycleStartEffect(online) {
-        if (online) {
-            viewModel.catalog.refresh()
-            // 输入框下面常驻模型和审批方式，页面一打开就读
-            viewModel.newTask.loadOptions()
-        }
+        if (online.isNotEmpty()) viewModel.refresh(online)
         onStopOrDispose {}
     }
-    val current = state ?: return
+    val current = state?.takeIf { it.hosts.isNotEmpty() } ?: return
     // 票据上显示过的事项在别处被处理时，提示「已在其他地方处理」。只算最上面那张：后面的只露出标题。
     // 放在界面里做：视图模型的状态没人看时就停
     val shown = current.sections.waiting.take(1)
-    LaunchedEffect(shown) {
-        viewModel.attention.shown(shown.mapNotNull(::attentionIdOf))
-    }
-    SessionListContent(
+    LaunchedEffect(shown) { viewModel.shown(shown) }
+    HomeContent(
         state = current,
         navigation = navigation,
         newTask = newTask,
         defaultProject = defaultProject,
         newTaskActions =
             NewTaskActions(
-                onExpand = {
-                    viewModel.newTask.loadOptions()
-                    viewModel.catalog.refresh()
+                onExpand = { viewModel.refresh(online) },
+                onChooseProject = { viewModel.task()?.chooseProject(it) },
+                onClearProject = viewModel::clearTarget,
+                onChooseModel = { viewModel.task()?.chooseModel(it) },
+                onChoosePreset = { viewModel.task()?.choosePreset(it) },
+                onChooseAgent = { viewModel.task()?.chooseAgent(it) },
+                onStart = { text, pick -> viewModel.task()?.start(text, pick) == true },
+                onStarted = { started ->
+                    current.taskHost?.let { hostId ->
+                        navigation.onTaskStarted(hostId, started)
+                        viewModel.consumeStarted(hostId)
+                    }
                 },
-                onChooseProject = viewModel.newTask::chooseProject,
-                onClearProject = viewModel.newTask::clearProject,
-                onChooseModel = viewModel.newTask::chooseModel,
-                onChoosePreset = viewModel.newTask::choosePreset,
-                onChooseAgent = viewModel.newTask::chooseAgent,
-                onStart = viewModel.newTask::start,
-                onStarted = {
-                    navigation.onTaskStarted(it)
-                    viewModel.newTask.consumeStarted()
-                },
-                onAddImages = { uris -> viewModel.newTask.addImages(uris.map { uri -> suspend { preparer?.prepare(uri) } }) },
-                onRemoveImage = viewModel.newTask::removeImage,
-                onImagesUnavailable = viewModel.newTask::explainImages,
+                onAddImages = { uris -> viewModel.task()?.addImages(uris.map { uri -> suspend { preparer?.prepare(uri) } }) },
+                onRemoveImage = { viewModel.task()?.removeImage(it) },
+                onImagesUnavailable = { viewModel.task()?.explainImages() },
             ),
-        onProject = viewModel.projects::open,
-        attentionActions = AttentionCardActions.of(viewModel.attention) { navigation.onOpenApprovalChange(it.attentionId) },
+        onProject = { mode -> viewModel.taskProjects()?.open(mode) },
+        attentionActions = { hostId -> viewModel.actions(hostId) { navigation.onOpenApprovalChange(hostId, it.attentionId) } },
         onGrouping = viewModel::chooseGrouping,
+        onFilter = viewModel::chooseFilter,
+        onTargetProject = viewModel::targetProject,
         onDismissReconnect = viewModel::dismissReconnect,
         attentionNotice = attentionNotice,
-        onDismissAttentionNotice = viewModel.attention::dismissNotice,
+        onDismissAttentionNotice = viewModel::dismissNotice,
     )
     project?.let { selection ->
+        val projects = viewModel.taskProjects() ?: return@let
         ProjectPickerDialog(
             state = selection,
-            hostName = current.hostName,
-            onBrowse = viewModel.projects::browse,
-            onName = viewModel.projects::name,
-            onSubmit = viewModel.projects::submit,
-            onDismiss = viewModel.projects::dismiss,
+            hostName = current.host(current.taskHost)?.name.orEmpty(),
+            onBrowse = projects::browse,
+            onName = projects::name,
+            onSubmit = projects::submit,
+            onDismiss = projects::dismiss,
             onStartSession = { selection.workspace?.let(viewModel::useProject) },
         )
     }
 }
 
 /**
- * 首页（设计规格 docs/design/kite-concept/README.md「首页的排列」、画板 `Main`）：顶栏是风筝记号、电脑名和「⋯」菜单。
- * 下面三段，顺序固定：
+ * 首页（设计规格 docs/design/kite-concept/README.md「首页的排列」、画板 `Main`）：所有电脑的会话和事项合在一起排。
+ * 顶栏是风筝记号、「全部电脑」（点了可以筛选到一台）和「⋯」菜单；没连上的电脑在最上面各写一段状态。下面三段，顺序固定：
  * - 等你：一叠黄色票据，等得最久的在最上面，可以直接处理；没有事等你时整段不显示。
  * - 正在做：按开始时间，新开始的在上。
  * - 一条色带，然后是最近结果：默认按项目分组（每组最多 2 条，「还有 N 个结果」进所有会话），可以切换成按时间；
@@ -201,20 +188,26 @@ fun SessionListScreen(
  * 底部是收起的输入框「新任务」和下面的「模型 · 审批方式」。
  */
 @Composable
-fun SessionListContent(
-    state: SessionListState,
-    navigation: SessionListNavigation,
+fun HomeContent(
+    state: HomeState,
+    navigation: HomeNavigation,
     newTask: NewTaskState = NewTaskState(),
     defaultProject: ProjectPick = ProjectPick.None,
     newTaskActions: NewTaskActions = NewTaskActions(),
     onProject: (ProjectMode) -> Unit = {},
-    attentionActions: AttentionCardActions = AttentionCardActions(),
+    /** 处理某台电脑上的事项。 */
+    attentionActions: (hostId: String) -> AttentionCardActions = { AttentionCardActions() },
     onGrouping: (HomeGrouping) -> Unit = {},
+    /** 顶栏选了只看一台电脑（null 是全部电脑）。 */
+    onFilter: (hostId: String?) -> Unit = {},
+    /** 项目组的「＋」：新任务开在这个项目所在的电脑上。 */
+    onTargetProject: (hostId: String, Workspace) -> Unit = { _, _ -> },
     onDismissReconnect: () -> Unit = {},
     attentionNotice: Resolution? = null,
     onDismissAttentionNotice: () -> Unit = {},
 ) {
-    var choosingRepair by remember { mutableStateOf(false) }
+    // 正在选重新配对方式的电脑
+    var repairing by remember { mutableStateOf<String?>(null) }
     // 电脑列表（设计规格 6.10）
     var panel by remember { mutableStateOf<HomePanel?>(null) }
     // 从收起的输入框下面直接点了模型或审批方式：展开时先打开面板，不弹键盘
@@ -239,7 +232,7 @@ fun SessionListContent(
     // 电脑列表在列表最上面：列表滑下去了也要让它看得见
     LaunchedEffect(panel) { if (panel == HomePanel.HOSTS) listState.animateScrollToItem(0) }
     // 重连提示：用户滑动列表后消失（进入会话后由 ReadTracker 去掉）
-    val reconnecting = state.reconnect != null
+    val reconnecting = state.shown.any { it.reconnect != null }
     LaunchedEffect(reconnecting, listState) {
         if (reconnecting) {
             snapshotFlow { listState.isScrollInProgress }.first { it }
@@ -247,7 +240,8 @@ fun SessionListContent(
         }
     }
     val uncover = { panel = null }
-    val online = state.status is LinkStatus.Online
+    // 新任务那台电脑在不在线
+    val online = state.host(state.taskHost)?.online == true
     val colors = DesignTheme.colors
     val snackbar = remember { SnackbarHostState() }
     val elsewhere = stringResource(R.string.attention_elsewhere)
@@ -265,7 +259,7 @@ fun SessionListContent(
                 open = panel == HomePanel.HOSTS,
                 onToggle = { panel = if (panel == HomePanel.HOSTS) null else HomePanel.HOSTS },
             ) {
-                HomeMoreMenu(onProject, navigation.onOpenSettings)
+                HomeMoreMenu(onProject, navigation.onOpenSettings, projectsEnabled = online)
             }
         },
         bottomBar = {
@@ -290,9 +284,10 @@ fun SessionListContent(
         containerColor = colors.page,
     ) { padding ->
         val sections = state.sections
-        val now = serverNow(System.currentTimeMillis(), state.clockOffsetMillis)
-        val workspaces = remember(state.workspaces) { state.workspaces.associateBy { it.workspaceId } }
-        val stale = Modifier.alpha(if (online) 1f else STALE_ALPHA)
+        val now = System.currentTimeMillis()
+        val projects = remember(state.workspaces) { state.workspaces.mapValues { (_, list) -> list.associateBy { it.workspaceId } } }
+        val stale = { hostId: String -> Modifier.alpha(if (state.host(hostId)?.online == true) 1f else STALE_ALPHA) }
+        val many = state.hosts.size > 1
         // 面板展开时，除了面板和触发它的那一行，其余内容都盖一层页面底色，点了收起
         val covered = panel != null
         LazyColumn(
@@ -301,25 +296,30 @@ fun SessionListContent(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 16.dp),
         ) {
             item(key = "host-panel") {
-                HostPanel(state, navigation, visible = panel == HomePanel.HOSTS, onDone = uncover)
+                HostPanel(state, onFilter, navigation.onOpenSettings, visible = panel == HomePanel.HOSTS, onDone = uncover)
             }
             navigation.hint?.let { hint ->
                 item(key = "hint") { Covered(covered, uncover, Modifier.padding(top = 10.dp, bottom = 2.dp)) { hint() } }
             }
-            if (!online) {
-                item(key = "status") {
+            // 没连上的电脑各写一段：不影响其他电脑，它的会话照上次的内容显示（变淡）
+            state.shown.filterNot { it.online }.forEach { host ->
+                item(key = "status:${host.hostId}") {
                     Covered(covered, uncover, Modifier.padding(top = 10.dp)) {
                         StatusBanner(
-                            state.status,
-                            hasSessions = state.sessions.isNotEmpty(),
-                            navigation,
-                            onRepair = { choosingRepair = true },
+                            host,
+                            named = many,
+                            onRetry = { navigation.onRetry(host.hostId) },
+                            onRepair = { repairing = host.hostId },
                         )
                     }
                 }
             }
-            state.reconnect?.let { line ->
-                item(key = "reconnect") { Covered(covered, uncover, Modifier.padding(top = 10.dp)) { ReconnectNotice(line) } }
+            state.shown.forEach { host ->
+                host.reconnect?.let { line ->
+                    item(key = "reconnect:${host.hostId}") {
+                        Covered(covered, uncover, Modifier.padding(top = 10.dp)) { ReconnectNotice(line, host.name.takeIf { many }) }
+                    }
+                }
             }
             sections.waiting.firstOrNull()?.let { top ->
                 item(key = "waiting") {
@@ -327,9 +327,9 @@ fun SessionListContent(
                         WaitingStack(
                             total = sections.waiting.size,
                             next = sections.waiting.getOrNull(1)?.let { waitingTitle(it) },
-                            modifier = stale,
+                            modifier = stale(top.hostId),
                         ) {
-                            WaitingTicket(top, state, workspaces, now, online, attentionActions, navigation, sections.waiting.size)
+                            WaitingTicket(top, state, projects, now, attentionActions(top.hostId), navigation, sections.waiting.size)
                         }
                     }
                 }
@@ -343,11 +343,13 @@ fun SessionListContent(
                         )
                     }
                 }
-                items(sections.running, key = { "running:${it.sessionId}" }) { session ->
+                items(sections.running, key = { "running:${it.key}" }) { entry ->
                     Covered(covered, uncover) {
-                        RunningRow(session, projectNameOf(session, workspaces), agentNameOf(state.agents, session.agent)) {
-                            navigation.onOpenSession(session.sessionId)
-                        }
+                        RunningRow(
+                            entry,
+                            projectNameOf(entry.session, projects[entry.hostId].orEmpty()),
+                            agentLabel(state, entry.hostId, entry.session.agent),
+                        ) { navigation.onOpenSession(entry.hostId, entry.session.sessionId) }
                     }
                 }
             }
@@ -368,34 +370,37 @@ fun SessionListContent(
                     if (!byTime) {
                         item(key = "group:${group.key}") {
                             Covered(covered, uncover) {
+                                val hostId = group.hostId
                                 RecentGroupHeader(
                                     group,
-                                    targeted = (target as? ProjectPick.Existing)?.workspace?.workspaceId == group.workspace?.workspaceId,
+                                    // 项目名后面写电脑名：两台电脑上可能有同名的项目
+                                    hostName = hostId?.takeIf { many && state.activeFilter == null }?.let { state.host(it)?.name },
+                                    targeted =
+                                        hostId == state.taskHost &&
+                                            (target as? ProjectPick.Existing)?.workspace?.workspaceId == group.workspace?.workspaceId,
                                     onNewTask =
-                                        group.workspace?.takeIf { online }?.let { workspace ->
-                                            {
-                                                // 点「＋」：输入框提示「在 <项目> 工作区新建任务」，不弹键盘；点输入框再开始写
-                                                newTaskActions.onChooseProject(ProjectPick.Existing(workspace))
-                                                newTaskActions.onExpand()
-                                            }
+                                        group.workspace?.takeIf { hostId != null && state.host(hostId)?.online == true }?.let { workspace ->
+                                            // 点「＋」：输入框提示「在 <项目> 工作区新建任务」，不弹键盘；点输入框再开始写
+                                            { onTargetProject(checkNotNull(hostId), workspace) }
                                         },
                                 )
                             }
                         }
                     }
-                    items(group.sessions.take(limit), key = { "recent:${it.sessionId}" }) { session ->
+                    items(group.sessions.take(limit), key = { "recent:${it.key}" }) { entry ->
+                        val host = state.host(entry.hostId)
                         Covered(covered, uncover) {
                             ResultRow(
-                                session,
-                                agent = agentNameOf(state.agents, session.agent),
+                                entry,
+                                agent = agentLabel(state, entry.hostId, entry.session.agent),
                                 // 按项目分组时组名就是项目，按时间时每行带项目胶囊
-                                project = if (byTime) projectNameOf(session, workspaces) else null,
-                                unread = session.sessionId in sections.unread,
-                                draft = state.drafts[session.sessionId],
-                                online = online,
-                                time = relativeTime(resultTime(session), now),
-                                modifier = stale,
-                            ) { navigation.onOpenSession(session.sessionId) }
+                                project = if (byTime) projectNameOf(entry.session, projects[entry.hostId].orEmpty()) else null,
+                                unread = entry.key in sections.unread,
+                                draft = host?.drafts?.get(entry.session.sessionId),
+                                online = host?.online == true,
+                                time = relativeTime(resultTime(entry.session), now),
+                                modifier = stale(entry.hostId),
+                            ) { navigation.onOpenSession(entry.hostId, entry.session.sessionId) }
                         }
                     }
                     val more = group.sessions.size - limit
@@ -413,7 +418,8 @@ fun SessionListContent(
                     Covered(covered, uncover, Modifier.padding(top = 14.dp)) { AllSessionsEntry(onClick = navigation.onOpenAllSessions) }
                 }
             }
-            if (state.sessions.isEmpty() && state.otherAttention.isEmpty() && online) {
+            val nothing = state.sessions.isEmpty() && sections.waiting.isEmpty()
+            if (nothing && state.shown.any { it.online }) {
                 item(key = "empty") { Covered(covered, uncover) { EmptySessions() } }
             }
         }
@@ -441,7 +447,7 @@ fun SessionListContent(
                     online = online,
                     actions = newTaskActions,
                     startMenu = startMenu,
-                    agents = state.agents,
+                    agents = state.host(state.taskHost)?.agents.orEmpty(),
                     modifier =
                         Modifier
                             .align(Alignment.BottomCenter)
@@ -451,14 +457,14 @@ fun SessionListContent(
             }
         }
     }
-    if (choosingRepair) {
+    repairing?.let { hostId ->
         PairMethodDialog(
             title = stringResource(R.string.repair_method_title),
             onChoose = { manual ->
-                choosingRepair = false
-                navigation.onRepair(manual)
+                repairing = null
+                navigation.onRepair(hostId, manual)
             },
-            onDismiss = { choosingRepair = false },
+            onDismiss = { repairing = null },
         )
     }
 }
@@ -467,39 +473,38 @@ fun SessionListContent(
 private enum class HomePanel { HOSTS, }
 
 /**
- * 顶栏：电脑名（17 号 600）和一个小箭头，点了在顶栏下面展开电脑列表（设计规格 7.7）。
- * 只配对了一台电脑时不展开只有一行的列表：点电脑名直接进「电脑与设置」，小箭头朝右。
+ * 顶栏：风筝记号、「全部电脑」或筛选到的那台电脑的名字（17 号 600）和一个小箭头，点了在顶栏下面展开电脑列表（设计规格 7.7）。
+ * 只配对了一台电脑时不展开只有一行的列表：写这台电脑的名字，点了直接进「电脑与设置」，小箭头朝右。
  */
 @Composable
 private fun HomeTopBar(
-    state: SessionListState,
-    navigation: SessionListNavigation,
+    state: HomeState,
+    navigation: HomeNavigation,
     open: Boolean,
     onToggle: () -> Unit,
     more: @Composable () -> Unit,
 ) {
     val colors = DesignTheme.colors
-    val single = navigation.hosts.size <= 1
+    val single = state.hosts.size <= 1
+    val title =
+        when {
+            single ->
+                state.hosts
+                    .firstOrNull()
+                    ?.name
+                    .orEmpty()
+            else -> state.host(state.activeFilter)?.name ?: stringResource(R.string.home_all_computers)
+        }
     Row(
         Modifier
             .fillMaxWidth()
             .background(colors.page)
             .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(start = if (navigation.onBack != null) 4.dp else 12.dp, end = 16.dp, top = 8.dp)
+            .padding(start = 12.dp, end = 16.dp, top = 8.dp)
             .heightIn(min = 52.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        navigation.onBack?.let { back ->
-            IconButton(onClick = back) {
-                Icon(
-                    painterResource(R.drawable.ic_dsh_chevron_left),
-                    stringResource(R.string.action_back),
-                    Modifier.size(20.dp),
-                    tint = colors.text,
-                )
-            }
-        }
-        // 电脑名占满左边剩下的宽度（太长时截断），「⋯」贴在最右边
+        // 标题占满左边剩下的宽度（太长时截断），「⋯」贴在最右边
         Box(Modifier.weight(1f)) {
             Row(
                 Modifier
@@ -516,7 +521,7 @@ private fun HomeTopBar(
             ) {
                 KiteMark(height = 20.dp)
                 Text(
-                    state.hostName,
+                    title,
                     style = MaterialTheme.typography.titleLarge,
                     color = colors.text,
                     maxLines = 1,
@@ -546,6 +551,7 @@ private fun HomeTopBar(
 private fun HomeMoreMenu(
     onProject: (ProjectMode) -> Unit,
     onSettings: () -> Unit,
+    projectsEnabled: Boolean,
 ) {
     val colors = DesignTheme.colors
     var open by remember { mutableStateOf(false) }
@@ -575,11 +581,14 @@ private fun HomeMoreMenu(
             border = BorderStroke(1.dp, colors.panelBorder),
             modifier = Modifier.widthIn(min = 220.dp).testTag("home-more-menu"),
         ) {
-            MenuRow(stringResource(R.string.project_create), R.drawable.ic_dsh_folder, tag = "home-project-create") {
-                close { onProject(ProjectMode.CREATE) }
-            }
-            MenuRow(stringResource(R.string.project_import), R.drawable.ic_dsh_folder, tag = "home-project-import") {
-                close { onProject(ProjectMode.IMPORT) }
+            // 新建、导入项目都在新任务那台电脑上做：它没连上时不给
+            if (projectsEnabled) {
+                MenuRow(stringResource(R.string.project_create), R.drawable.ic_dsh_folder, tag = "home-project-create") {
+                    close { onProject(ProjectMode.CREATE) }
+                }
+                MenuRow(stringResource(R.string.project_import), R.drawable.ic_dsh_folder, tag = "home-project-import") {
+                    close { onProject(ProjectMode.IMPORT) }
+                }
             }
             MenuRow(
                 stringResource(R.string.computers_and_settings),
@@ -628,42 +637,47 @@ private fun MenuRow(
 }
 
 /**
- * 电脑列表（设计规格 7.7），每行高 48：当前电脑加粗带勾；其他正常的电脑点了切换过去；有问题的电脑右边一个短状态，
- * 点了不切换，进它的详情页；分隔线下面是「电脑与设置」。
+ * 电脑列表（设计规格 7.7），每行高 48：第一行「全部电脑」，下面每台电脑一行，点了只看这台；正在看的那行加粗带勾。
+ * 有问题的电脑右边一个短状态（它的处理办法写在首页最上面）。分隔线下面是「电脑与设置」。
  */
 @Composable
 private fun HostPanel(
-    state: SessionListState,
-    navigation: SessionListNavigation,
+    state: HomeState,
+    onFilter: (String?) -> Unit,
+    onSettings: () -> Unit,
     visible: Boolean,
     onDone: () -> Unit,
 ) {
     InlinePanel(visible, Modifier.testTag("home-host-panel")) {
-        navigation.hosts.forEach { host ->
-            val current = host.hostId == state.hostId
-            val problem = if (current) null else menuStatus(host.status)
+        ChoiceRow(
+            stringResource(R.string.home_all_computers),
+            {
+                onDone()
+                onFilter(null)
+            },
+            Modifier.testTag("home-host:all"),
+            selected = state.activeFilter == null,
+        )
+        state.hosts.forEach { host ->
+            val problem = menuStatus(host.status)
             ChoiceRow(
                 host.name,
                 {
                     onDone()
-                    when {
-                        current -> Unit
-                        problem != null -> navigation.onOpenHostDetail(host.hostId)
-                        else -> navigation.onSwitchHost(host.hostId)
-                    }
+                    onFilter(host.hostId)
                 },
                 Modifier.testTag("home-host:${host.hostId}"),
-                selected = current,
+                selected = host.hostId == state.activeFilter,
                 trailing = problem?.let { stringResource(it.text) },
                 trailingColor = problem?.tone?.color() ?: Color.Unspecified,
             )
         }
-        if (navigation.hosts.isNotEmpty()) DesignDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        DesignDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         ChoiceRow(
             stringResource(R.string.computers_and_settings),
             {
                 onDone()
-                navigation.onOpenSettings()
+                onSettings()
             },
             Modifier.testTag("home-computers-settings"),
             trailingIcon = R.drawable.ic_dsh_chevron_right,
@@ -671,78 +685,103 @@ private fun HostPanel(
     }
 }
 
-/** 不在线时显示连接状态和对应的操作。状态正常时不显示（设计原则 2）。 */
+/**
+ * 一台电脑没连上时显示连接状态和对应的操作（几台电脑时先写电脑名）。连上时不显示（设计原则 2）。
+ * 它的会话照上次的内容显示，变淡。
+ */
 @Composable
 private fun StatusBanner(
-    status: LinkStatus,
-    hasSessions: Boolean,
-    navigation: SessionListNavigation,
+    host: HostSlice,
+    named: Boolean,
+    onRetry: () -> Unit,
     onRepair: () -> Unit,
 ) {
     val colors = DesignTheme.colors
-    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp).testTag("home-status"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val status = host.status
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = 6.dp).testTag("home-status:${host.hostId}"),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (named) {
+            Text(
+                host.name,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Text(
             statusDetail(status),
             style = MaterialTheme.typography.bodySmall,
             color = if (status.needsAttention) colors.danger else colors.textSecondary,
         )
-        if (hasSessions) {
+        if (host.sessions.isNotEmpty()) {
             Text(stringResource(R.string.sessions_stale), style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
         }
         if (status.offersRepair) {
             PillButton(stringResource(R.string.host_repair), onRepair, primary = true)
         } else if (status.offersRetry) {
-            PillButton(stringResource(R.string.host_retry), navigation.onRetry)
+            PillButton(stringResource(R.string.host_retry), onRetry)
         }
     }
 }
 
-/** 「等你」最上面的那张票据：会话的标题、agent、项目和等了多久；子代理发起的事项用事项本身的说明，点了进处理页。 */
+/**
+ * 「等你」最上面的那张票据：会话的标题、agent、项目和等了多久；子代理发起的事项用事项本身的说明，点了进处理页。
+ * 处理、点进去都用这件事所在的那台电脑。
+ */
 @Composable
 private fun WaitingTicket(
     item: WaitingItem,
-    state: SessionListState,
-    workspaces: Map<String, Workspace>,
+    state: HomeState,
+    projects: Map<String, Map<String, Workspace>>,
     now: Long,
-    online: Boolean,
     actions: AttentionCardActions,
-    navigation: SessionListNavigation,
+    navigation: HomeNavigation,
     total: Int,
 ) {
     val attention = item.attention
+    val host = state.host(item.hostId)
     val session = (item as? WaitingItem.Session)?.session
     HomeTicket(
         title = waitingTitle(item),
         meta =
             ticketMeta(
-                agentNameOf(state.agents, session?.agent),
-                session?.let { projectNameOf(it, workspaces) },
+                agentLabel(state, item.hostId, session?.agent),
+                session?.let { projectNameOf(it, projects[item.hostId].orEmpty()) },
                 relativeTime(item.since, now),
             ),
         attention = attention,
-        ui = attention?.let { state.attentionUi[it.attentionId] } ?: AttentionUi(),
+        ui = attention?.let { host?.attentionUi?.get(it.attentionId) } ?: AttentionUi(),
         actions = actions,
         onOpen = {
             when (item) {
-                is WaitingItem.Session -> navigation.onOpenSession(item.session.sessionId)
-                is WaitingItem.Orphan -> navigation.onOpenAttention(item.attention.attentionId)
+                is WaitingItem.Session -> navigation.onOpenSession(item.hostId, item.session.sessionId)
+                is WaitingItem.Orphan -> navigation.onOpenAttention(item.hostId, item.attention.attentionId)
             }
         },
         modifier = Modifier.testTag(item.key),
         total = total,
         cwd = session?.cwd,
-        enabled = online,
+        enabled = host?.online == true,
     )
 }
 
-/** 重连提示（设计规格 7.1）：卡片下面一行灰字。 */
+/** 重连提示（设计规格 7.1）：一行灰字。几台电脑时写是哪台（[hostName]）。 */
 @Composable
-private fun ReconnectNotice(line: ReconnectLine) {
+private fun ReconnectNotice(
+    line: ReconnectLine,
+    hostName: String?,
+) {
+    val duration = offlineDuration(line.offlineMillis)
     Text(
-        stringResource(R.string.home_reconnected, offlineDuration(line.offlineMillis), line.results),
+        hostName?.let { stringResource(R.string.home_reconnected_on, it, duration, line.results) }
+            ?: stringResource(R.string.home_reconnected, duration, line.results),
         style = MaterialTheme.typography.bodySmall,
         color = DesignTheme.colors.textSecondary,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("home-reconnect"),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).testTag("home-reconnect"),
     )
 }
 
