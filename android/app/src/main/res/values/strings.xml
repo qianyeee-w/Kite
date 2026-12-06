@@ -152,12 +152,9 @@
     <string name="new_task_collapse">收起输入框</string>
     <string name="home_running">运行中</string>
     <string name="home_waiting">等你处理</string>
-    <string name="home_other_answer">其他</string>
-    <string name="home_wants_run">想运行</string>
-    <string name="home_wants_edit">想修改</string>
+    <string name="home_other_answer">其他回答</string>
     <string name="home_switch_host">切换电脑</string>
     <string name="choice_selected">当前选中</string>
-    <string name="home_unread_count">%1$d 条未读</string>
     <string name="recent_unread">未读</string>
     <string name="recent_draft">草稿：%1$s</string>
     <string name="usage_tokens">%1$s token</string>

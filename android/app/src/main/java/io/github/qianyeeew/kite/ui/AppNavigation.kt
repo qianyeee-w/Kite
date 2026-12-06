@@ -5,8 +5,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
@@ -34,7 +36,9 @@ import io.github.qianyeeew.kite.ui.hosts.HostRow
 import io.github.qianyeeew.kite.ui.hosts.NoHostsContent
 import io.github.qianyeeew.kite.ui.pairing.PairingScreen
 import io.github.qianyeeew.kite.ui.pairing.PairingViewModel
+import io.github.qianyeeew.kite.ui.sessions.AllSessionsScreen
 import io.github.qianyeeew.kite.ui.sessions.PluginSessionCreator
+import io.github.qianyeeew.kite.ui.sessions.ProjectPick
 import io.github.qianyeeew.kite.ui.sessions.SessionListNavigation
 import io.github.qianyeeew.kite.ui.sessions.SessionListScreen
 import io.github.qianyeeew.kite.ui.sessions.SessionListViewModel
@@ -81,6 +85,12 @@ data class DiffRoute(
 data class ApprovalChangeRoute(
     val hostId: String,
     val attentionId: String,
+)
+
+/** 所有会话：从首页底部进来，和首页共用一个视图模型。 */
+@Serializable
+data class AllSessionsRoute(
+    val hostId: String,
 )
 
 /** 独立的处理页面（子代理发起的事项、从通知进入）。 */
@@ -226,6 +236,23 @@ fun AppNavigation(
             val route = entry.toRoute<ApprovalChangeRoute>()
             ApprovalChangeScreen(container.connections.states, route.hostId, route.attentionId, onBack = { nav.popBackStack() })
         }
+        composable<AllSessionsRoute> { entry ->
+            val route = entry.toRoute<AllSessionsRoute>()
+            // 首页一直在返回栈的最底下：用它的视图模型，和首页看到的是同一份状态
+            val home = remember(entry) { nav.getBackStackEntry<HomeRoute>() }
+            val viewModel = sessionListViewModel(container, route.hostId, home)
+            AllSessionsScreen(
+                viewModel,
+                onBack = { nav.popBackStack() },
+                onOpenSession = { nav.navigate(SessionRoute(route.hostId, it)) },
+                onNewTask = { workspace ->
+                    // 回到首页，输入框提示「在 <项目> 工作区新建任务」
+                    viewModel.newTask.chooseProject(ProjectPick.Existing(workspace))
+                    viewModel.newTask.loadOptions()
+                    nav.popBackStack()
+                },
+            )
+        }
         composable<SettingsRoute> {
             val hosts = viewModel { HostListViewModel(container.hosts.hosts, container.connections.states) }
             val rows by hosts.rows.collectAsStateWithLifecycle()
@@ -288,31 +315,7 @@ private fun SessionList(
     onSwitchHost: (String) -> Unit = {},
 ) {
     SessionListScreen(
-        // 首页上的会话列表跟着唯一的主机变化，所以按 hostId 区分 ViewModel
-        viewModel =
-            viewModel(key = "sessions:$hostId") {
-                SessionListViewModel(
-                    hostId = hostId,
-                    hosts = container.hosts.hosts,
-                    states = container.connections.states,
-                    creator = PluginSessionCreator { container.connections.api(hostId) },
-                    projectBackend =
-                        io.github.qianyeeew.kite.ui.sessions
-                            .PluginProjectBackend { container.connections.api(hostId) },
-                    responder = LiveAttentionResponder(container.connections, hostId),
-                    resolvedEvents = container.connections.resolvedEvents(hostId),
-                    grouping = container.settings.homeGrouping,
-                    saveGrouping = { container.settings.setHomeGrouping(it.name) },
-                    lastProject = container.settings.lastProject(hostId),
-                    saveLastProject = { container.settings.setLastProject(hostId, it) },
-                    lastAgent = container.settings.lastAgent(hostId),
-                    saveLastAgent = { container.settings.setLastAgent(hostId, it) },
-                    seen = container.reads.records.map { it[hostId] },
-                    reconnect = container.reads.reconnects.map { it[hostId] },
-                    onDismissReconnect = { container.reads.dismiss(hostId) },
-                    drafts = container.drafts.drafts(hostId),
-                )
-            },
+        viewModel = sessionListViewModel(container, hostId, checkNotNull(LocalViewModelStoreOwner.current)),
         navigation =
             SessionListNavigation(
                 onBack = if (home) null else ({ nav.popBackStack() }),
@@ -331,9 +334,45 @@ private fun SessionList(
                     started.handoff?.let { container.handoffs.put(hostId, started.sessionId, it) }
                     nav.navigate(SessionRoute(hostId, started.sessionId))
                 },
+                onOpenAllSessions = { nav.navigate(AllSessionsRoute(hostId)) },
+                onOpenApprovalChange = { nav.navigate(ApprovalChangeRoute(hostId, it)) },
             ),
     )
 }
+
+/**
+ * 首页的视图模型（所有会话也用这一个，[owner] 传首页的返回栈项）。首页上的会话列表跟着唯一的主机变化，
+ * 所以按 hostId 区分。
+ */
+@Composable
+private fun sessionListViewModel(
+    container: AppContainer,
+    hostId: String,
+    owner: ViewModelStoreOwner,
+): SessionListViewModel =
+    viewModel(viewModelStoreOwner = owner, key = "sessions:$hostId") {
+        SessionListViewModel(
+            hostId = hostId,
+            hosts = container.hosts.hosts,
+            states = container.connections.states,
+            creator = PluginSessionCreator { container.connections.api(hostId) },
+            projectBackend =
+                io.github.qianyeeew.kite.ui.sessions
+                    .PluginProjectBackend { container.connections.api(hostId) },
+            responder = LiveAttentionResponder(container.connections, hostId),
+            resolvedEvents = container.connections.resolvedEvents(hostId),
+            grouping = container.settings.homeGrouping,
+            saveGrouping = { container.settings.setHomeGrouping(it.name) },
+            lastProject = container.settings.lastProject(hostId),
+            saveLastProject = { container.settings.setLastProject(hostId, it) },
+            lastAgent = container.settings.lastAgent(hostId),
+            saveLastAgent = { container.settings.setLastAgent(hostId, it) },
+            seen = container.reads.records.map { it[hostId] },
+            reconnect = container.reads.reconnects.map { it[hostId] },
+            onDismissReconnect = { container.reads.dismiss(hostId) },
+            drafts = container.drafts.drafts(hostId),
+        )
+    }
 
 /** 会话页的视图模型（计划页也用会话页的这一个）。 */
 private fun chatViewModel(

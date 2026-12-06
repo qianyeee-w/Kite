@@ -27,7 +27,6 @@ import io.github.qianyeeew.kite.ui.attention.AttentionUi
 import io.github.qianyeeew.kite.ui.chat.pendingAttention
 import io.github.qianyeeew.kite.ui.hosts.statusOf
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -35,7 +34,6 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** 会话列表页的内容。 */
@@ -48,7 +46,7 @@ data class SessionListState(
     val clockOffsetMillis: Long = 0,
     /** 不属于列表中任何会话的待处理事项（例如子代理发起的），在列表上方单独显示。 */
     val otherAttention: List<Attention> = emptyList(),
-    /** 首页的两段（设计规格 7.1）。默认按 [sessions] 和 [otherAttention] 算，不带项目名和事项。 */
+    /** 首页的三段：等你、正在做、最近结果。默认按 [sessions] 和 [otherAttention] 算，不带事项。 */
     val sections: HomeSections = homeSections(sessions, otherAttention) { null },
     /** 最近列表的分组方式。 */
     val grouping: HomeGrouping = HomeGrouping.PROJECT,
@@ -176,17 +174,13 @@ class SessionListViewModel(
     /** 已登记的项目（显示项目名）。页面可见时刷新。 */
     val catalog = WorkspaceCatalog(viewModelScope, creator::workspaces)
 
-    /** 「⋯」菜单里换了分组方式。 */
+    /** 最近结果上方切换了「按项目」「按时间」。 */
     fun chooseGrouping(grouping: HomeGrouping) {
         viewModelScope.launch { saveGrouping(grouping) }
     }
 
-    /** 「N 条未读」：只看未读，再点一次看全部。只在这次打开期间有效，不记住。 */
-    private val unreadOnly = MutableStateFlow(false)
-
-    fun toggleUnreadOnly() {
-        unreadOnly.update { !it }
-    }
+    /** 正在做的会话从什么时候开始（排序用，见 [RunningSince]）。 */
+    private val runningSince = RunningSince()
 
     /** 用户滑动了列表：重连提示消失。 */
     fun dismissReconnect() = onDismissReconnect()
@@ -207,9 +201,9 @@ class SessionListViewModel(
             hosts,
             states,
             combine(catalog.state, grouping, attention.ui, ::Triple),
-            combine(seen, reconnect, unreadOnly, ::Triple),
+            combine(seen, reconnect, ::Pair),
             drafts,
-        ) { list, live, (workspaces, groupingName, attentionUi), (record, offline, onlyUnread), sessionDrafts ->
+        ) { list, live, (workspaces, groupingName, attentionUi), (record, offline), sessionDrafts ->
             val host = list.firstOrNull { it.hostId == hostId } ?: return@combine null
             val hostState = live[hostId]
             val sessions = hostState?.sessions?.values.orEmpty()
@@ -230,7 +224,7 @@ class SessionListViewModel(
                         others,
                         online = hostState?.status is LinkStatus.Online,
                         unread = unread,
-                        unreadOnly = onlyUnread,
+                        runningSince = runningSince.update(sessions),
                     ) { session ->
                         pendingAttention(hostState, session, session.sessionId).firstOrNull { !done(it) }
                     },
@@ -284,10 +278,5 @@ private fun rank(status: SessionStatus): Int =
         SessionStatus.UNKNOWN -> 3
     }
 
-/** 卡片里这一行对应的事项（运行中的会话没有）。 */
-internal fun attentionIdOf(item: ActiveItem): String? =
-    when (item) {
-        is ActiveItem.Waiting -> item.attention?.attentionId
-        is ActiveItem.Orphan -> item.attention.attentionId
-        is ActiveItem.Running -> null
-    }
+/** 票据对应的事项 id（会话在等、事项还没到时为 null）。 */
+internal fun attentionIdOf(item: WaitingItem): String? = item.attention?.attentionId
