@@ -1,27 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 图标：命令提示符「>_」，「_」是琥珀色的水面，一条鲸尾从水面钻出来（原创图形，108dp 画布，内容在中间 66dp 的安全区内）。
-     monochrome 层也用它：主题图标只取形状，三部分同一个颜色。 -->
+<!-- 启动图标前景：一只墨色风筝（上短下长，两根骨架），一根墨色细线从左下角伸进来连到风筝，背景是鸢黄（colors.xml）。
+     和 App 里「轮到你」的记号同一个形状，设计见 docs/design/kite-concept/README.md「图标」。
+     108dp 画布，风筝在中间 66dp 的安全区内；线伸到画布外，由系统按图标形状裁掉。
+     monochrome 层也用它：主题图标只取形状，骨架和风筝同色，看不出来，只剩风筝和线的剪影。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:scaleX="0.9"
-        android:scaleY="0.9"
-        android:translateX="2.7"
-        android:translateY="1">
-        <path
-            android:pathData="M28,40l13,11l-13,11"
-            android:strokeColor="#FFFFFF"
-            android:strokeWidth="6.5"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round" />
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M58.5,72C59.5,65.5 60.5,60.5 61.5,57C54,58.5 47,55 44.5,47.5C43.5,44.2 45.5,41.8 48.5,42.6C55.5,44.4 61,47.5 65,52C69,47.5 74.5,44.4 81.5,42.6C84.5,41.8 86.5,44.2 85.5,47.5C83,55 76,58.5 68.5,57C69.5,60.5 70.5,65.5 71.5,72Z" />
-        <path
-            android:fillColor="#E0A040"
-            android:pathData="M46.75,72h36.5a2.75,2.75 0,0 1,0 5.5h-36.5a2.75,2.75 0,0 1,0 -5.5z" />
-    </group>
+    <path
+        android:pathData="M61.95,40.01C58,62 36,84 12,96"
+        android:strokeColor="#161B2E"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#161B2E"
+        android:pathData="M65.84,28.03L75.93,44.55L54.16,63.97L47.97,35.47Z" />
+    <path
+        android:pathData="M65.84,28.03L54.16,63.97M47.97,35.47L75.93,44.55"
+        android:strokeAlpha="0.5"
+        android:strokeColor="#FFC83D"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round" />
 </vector>
