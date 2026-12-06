@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Kite 启动页 动画和退场</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:1360px;height:1260px;box-sizing:border-box;background:#F7F8FA;color:#161B2E;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;padding:40px;overflow:hidden">
+  <h1 style="margin:0;font-size:24px;line-height:32px;font-weight:700">启动页：放线，然后风筝落到顶栏</h1>
+  <p style="margin:6px 0 0;font-size:14px;line-height:22px;color:#565D72">进场 750 毫秒，退场 300 毫秒。App 准备得快时进场会被直接打断，进入退场，不会为了放完动画让人多等。</p>
+  <div style="margin-top:28px;display:grid;grid-template-columns:864px 1fr;gap:56px">
+    <div style="display:flex;flex-direction:column;gap:28px">
+      <section><h2 style="margin:0 0 12px;font-size:18px;line-height:26px">进场</h2><div style="display:flex;gap:28px"><figure style="margin:0;display:flex;flex-direction:column;gap:8px;width:195px">
+        <div style="width:195px;height:422px;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px #D5DAE2"><div style="width:390px;height:844px;transform:scale(.5);transform-origin:0 0"><div style="width:390px;height:844px;background:#FFC83D;position:relative;overflow:hidden"><div style="position:absolute;left:0;right:0;top:0;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:13px;font-weight:600;color:#161B2E">
+      <span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="width:14px;height:10px;border-radius:2px;background:#161B2E;opacity:.85"></span><span style="width:20px;height:10px;border-radius:2px;border:1.5px solid #161B2E;box-sizing:border-box"></span></span></div>
+        <svg width="288" height="288" viewBox="0 0 108 108" aria-hidden="true" style="position:absolute;left:51px;top:278px">
+          <defs><linearGradient id="f1" gradientUnits="userSpaceOnUse" x1="30" y1="80" x2="61.95" y2="40.01">
+        <stop offset="0" stop-color="#161B2E" stop-opacity="0"></stop><stop offset=".45" stop-color="#161B2E" stop-opacity="1"></stop></linearGradient></defs>
+      <path class="ln" d="M30,80 C44,74 58,60 61.95,40.01" pathLength="60" stroke="url(#f1)" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="1" style="stroke-dasharray:60;stroke-dashoffset:60"></path>
+      <g class="kt" style="transform-origin:60px 46px;opacity:0"><path d="M65.84,28.03 L75.93,44.55 L54.16,63.97 L47.97,35.47 Z" fill="#161B2E"></path><path d="M65.84,28.03 L54.16,63.97 M47.97,35.47 L75.93,44.55" stroke="#FFC83D" stroke-opacity="0.5" stroke-width="1.4" stroke-linecap="round" fill="none"></path></g>
+        </svg></div></div></div>
+        <figcaption style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12.5px;font-weight:600">0 ms</span><span style="font-size:12.5px;line-height:18px;color:#565D72">系统先铺满鸢黄底色</span></figcaption>
+      </figure><figure style="margin:0;display:flex;flex-direction:column;gap:8px;width:195px">
+        <div style="width:195px;height:422px;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px #D5DAE2"><div style="width:390px;height:844px;transform:scale(.5);transform-origin:0 0"><div style="width:390px;height:844px;background:#FFC83D;position:relative;overflow:hidden"><div style="position:absolute;left:0;right:0;top:0;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:13px;font-weight:600;color:#161B2E">
+      <span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="width:14px;height:10px;border-radius:2px;background:#161B2E;opacity:.85"></span><span style="width:20px;height:10px;border-radius:2px;border:1.5px solid #161B2E;box-sizing:border-box"></span></span></div>
+        <svg width="288" height="288" viewBox="0 0 108 108" aria-hidden="true" style="position:absolute;left:51px;top:278px">
+          <defs><linearGradient id="f2" gradientUnits="userSpaceOnUse" x1="30" y1="80" x2="61.95" y2="40.01">
+        <stop offset="0" stop-color="#161B2E" stop-opacity="0"></stop><stop offset=".45" stop-color="#161B2E" stop-opacity="1"></stop></linearGradient></defs>
+      <path class="ln" d="M30,80 C44,74 58,60 61.95,40.01" pathLength="60" stroke="url(#f2)" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="1" style="stroke-dasharray:60;stroke-dashoffset:40"></path>
+      <g class="kt" style="transform-origin:60px 46px;opacity:.2;transform:translate(-7px,9px) rotate(-6deg) scale(.87)"><path d="M65.84,28.03 L75.93,44.55 L54.16,63.97 L47.97,35.47 Z" fill="#161B2E"></path><path d="M65.84,28.03 L54.16,63.97 M47.97,35.47 L75.93,44.55" stroke="#FFC83D" stroke-opacity="0.5" stroke-width="1.4" stroke-linecap="round" fill="none"></path></g>
+        </svg></div></div></div>
+        <figcaption style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12.5px;font-weight:600">200 ms</span><span style="font-size:12.5px;line-height:18px;color:#565D72">线从左下角往上放出去</span></figcaption>
+      </figure><figure style="margin:0;display:flex;flex-direction:column;gap:8px;width:195px">
+        <div style="width:195px;height:422px;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px #D5DAE2"><div style="width:390px;height:844px;transform:scale(.5);transform-origin:0 0"><div style="width:390px;height:844px;background:#FFC83D;position:relative;overflow:hidden"><div style="position:absolute;left:0;right:0;top:0;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:13px;font-weight:600;color:#161B2E">
+      <span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="width:14px;height:10px;border-radius:2px;background:#161B2E;opacity:.85"></span><span style="width:20px;height:10px;border-radius:2px;border:1.5px solid #161B2E;box-sizing:border-box"></span></span></div>
+        <svg width="288" height="288" viewBox="0 0 108 108" aria-hidden="true" style="position:absolute;left:51px;top:278px">
+          <defs><linearGradient id="f3" gradientUnits="userSpaceOnUse" x1="30" y1="80" x2="61.95" y2="40.01">
+        <stop offset="0" stop-color="#161B2E" stop-opacity="0"></stop><stop offset=".45" stop-color="#161B2E" stop-opacity="1"></stop></linearGradient></defs>
+      <path class="ln" d="M30,80 C44,74 58,60 61.95,40.01" pathLength="60" stroke="url(#f3)" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="1" style="stroke-dasharray:60;stroke-dashoffset:0"></path>
+      <g class="kt" style="transform-origin:60px 46px;opacity:.9;transform:translate(0,-1.2px) rotate(4deg) scale(.99)"><path d="M65.84,28.03 L75.93,44.55 L54.16,63.97 L47.97,35.47 Z" fill="#161B2E"></path><path d="M65.84,28.03 L54.16,63.97 M47.97,35.47 L75.93,44.55" stroke="#FFC83D" stroke-opacity="0.5" stroke-width="1.4" stroke-linecap="round" fill="none"></path></g>
+        </svg></div></div></div>
+        <figcaption style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12.5px;font-weight:600">450 ms</span><span style="font-size:12.5px;line-height:18px;color:#565D72">风筝升起来，被风带着偏一点</span></figcaption>
+      </figure><figure style="margin:0;display:flex;flex-direction:column;gap:8px;width:195px">
+        <div style="width:195px;height:422px;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px #D5DAE2"><div style="width:390px;height:844px;transform:scale(.5);transform-origin:0 0"><div style="width:390px;height:844px;background:#FFC83D;position:relative;overflow:hidden"><div style="position:absolute;left:0;right:0;top:0;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:13px;font-weight:600;color:#161B2E">
+      <span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="width:14px;height:10px;border-radius:2px;background:#161B2E;opacity:.85"></span><span style="width:20px;height:10px;border-radius:2px;border:1.5px solid #161B2E;box-sizing:border-box"></span></span></div>
+        <svg width="288" height="288" viewBox="0 0 108 108" aria-hidden="true" style="position:absolute;left:51px;top:278px">
+          <defs><linearGradient id="f4" gradientUnits="userSpaceOnUse" x1="30" y1="80" x2="61.95" y2="40.01">
+        <stop offset="0" stop-color="#161B2E" stop-opacity="0"></stop><stop offset=".45" stop-color="#161B2E" stop-opacity="1"></stop></linearGradient></defs>
+      <path class="ln" d="M30,80 C44,74 58,60 61.95,40.01" pathLength="60" stroke="url(#f4)" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="1" style="stroke-dasharray:60;stroke-dashoffset:0"></path>
+      <g class="kt" style="transform-origin:60px 46px;"><path d="M65.84,28.03 L75.93,44.55 L54.16,63.97 L47.97,35.47 Z" fill="#161B2E"></path><path d="M65.84,28.03 L54.16,63.97 M47.97,35.47 L75.93,44.55" stroke="#FFC83D" stroke-opacity="0.5" stroke-width="1.4" stroke-linecap="round" fill="none"></path></g>
+        </svg></div></div></div>
+        <figcaption style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12.5px;font-weight:600">750 ms</span><span style="font-size:12.5px;line-height:18px;color:#565D72">停稳。App 已经准备好就直接退场</span></figcaption>
+      </figure></div></section>
+      <section><h2 style="margin:0 0 12px;font-size:18px;line-height:26px">退场到首页</h2><div style="display:flex;gap:28px"><figure style="margin:0;display:flex;flex-direction:column;gap:8px;width:195px">
+        <div style="width:195px;height:422px;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px #D5DAE2"><div style="width:390px;height:844px;transform:scale(.5);transform-origin:0 0"><div style="width:390px;height:844px;background:#FFC83D;position:relative;overflow:hidden"><div style="position:absolute;left:0;right:0;top:0;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:13px;font-weight:600;color:#161B2E">
+      <span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="width:14px;height:10px;border-radius:2px;background:#161B2E;opacity:.85"></span><span style="width:20px;height:10px;border-radius:2px;border:1.5px solid #161B2E;box-sizing:border-box"></span></span></div>
+        <svg width="288" height="288" viewBox="0 0 108 108" aria-hidden="true" style="position:absolute;left:51px;top:278px">
+          <defs><linearGradient id="f5" gradientUnits="userSpaceOnUse" x1="30" y1="80" x2="61.95" y2="40.01">
+        <stop offset="0" stop-color="#161B2E" stop-opacity="0"></stop><stop offset=".45" stop-color="#161B2E" stop-opacity="1"></stop></linearGradient></defs>
+      <path class="ln" d="M30,80 C44,74 58,60 61.95,40.01" pathLength="60" stroke="url(#f5)" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="1" style="stroke-dasharray:60;stroke-dashoffset:0"></path>
+      <g class="kt" style="transform-origin:60px 46px;"><path d="M65.84,28.03 L75.93,44.55 L54.16,63.97 L47.97,35.47 Z" fill="#161B2E"></path><path d="M65.84,28.03 L54.16,63.97 M47.97,35.47 L75.93,44.55" stroke="#FFC83D" stroke-opacity="0.5" stroke-width="1.4" stroke-linecap="round" fill="none"></path></g>
+        </svg></div></div></div>
+        <figcaption style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12.5px;font-weight:600">0 ms</span><span style="font-size:12.5px;line-height:18px;color:#565D72">首页第一帧画好</span></figcaption>
+      </figure><figure style="margin:0;display:flex;flex-direction:column;gap:8px;width:195px">
+        <div style="width:195px;height:422px;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px #D5DAE2"><div style="width:390px;height:844px;transform:scale(.5);transform-origin:0 0"><div style="width:390px;height:844px;position:relative;overflow:hidden">
+        <div style="position:absolute;inset:0;opacity:.55"><div style="width:390px;height:844px;background:#F2F4F7;position:relative;overflow:hidden;color:#161B2E"><div style="position:absolute;left:0;right:0;top:0;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:13px;font-weight:600;color:#161B2E">
+      <span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="width:14px;height:10px;border-radius:2px;background:#161B2E;opacity:.85"></span><span style="width:20px;height:10px;border-radius:2px;border:1.5px solid #161B2E;box-sizing:border-box"></span></span></div>
+        <div style="position:absolute;top:36px;left:0;right:0;height:52px;display:flex;align-items:center;gap:8px;padding:0 20px;font-size:15px;font-weight:600"><span style="width:16px;height:20px;display:inline-block"></span>全部电脑</div>
+        <div style="position:absolute;top:96px;left:20px;right:20px">
+          <div style="font-size:13px;font-weight:600;color:#565D72;margin-left:2px">等你</div>
+          <div style="margin-top:8px;height:250px;border-radius:24px;background:#FFC83D;padding:16px;box-sizing:border-box">
+            <div style="display:flex;justify-content:space-between"><div><div style="font-size:15px;font-weight:600">发布 v0.2 安装包</div><div style="font-size:12.5px;color:#4D4111">Claude Code，在 kite 里，2 分钟前</div></div><span style="height:24px;padding:0 9px;border-radius:12px;background:#161B2E;color:#FFC83D;font-size:12.5px;line-height:24px;font-weight:700">1 / 2</span></div>
+            <div style="margin-top:12px;height:120px;border-radius:14px;background:rgba(22,27,46,.08)"></div>
+          </div>
+          <div style="margin-top:28px;font-size:13px;font-weight:600;color:#565D72;margin-left:2px">正在做</div>
+          <div style="padding:14px 2px;border-bottom:1px solid #DDE1E8;font-size:15px">修复中继断线重连</div>
+          <div style="padding:14px 2px;border-bottom:1px solid #DDE1E8;font-size:15px">首页最近列表加未读标记</div>
+        </div></div></div>
+        <div style="position:absolute;inset:0;background:#FFC83D;opacity:.45"></div>
+        <svg width="72" height="72" viewBox="0 0 108 108" aria-hidden="true" style="position:absolute;left:60px;top:150px">
+          <g style="transform-origin:60px 46px;transform:rotate(-12deg)"><path d="M65.84,28.03 L75.93,44.55 L54.16,63.97 L47.97,35.47 Z" fill="#161B2E"></path></g>
+        </svg></div></div></div>
+        <figcaption style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12.5px;font-weight:600">150 ms</span><span style="font-size:12.5px;line-height:18px;color:#565D72">黄色淡去，线收起，风筝缩小飞向左上角</span></figcaption>
+      </figure><figure style="margin:0;display:flex;flex-direction:column;gap:8px;width:195px">
+        <div style="width:195px;height:422px;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px #D5DAE2"><div style="width:390px;height:844px;transform:scale(.5);transform-origin:0 0"><div style="width:390px;height:844px;background:#F2F4F7;position:relative;overflow:hidden;color:#161B2E"><div style="position:absolute;left:0;right:0;top:0;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:13px;font-weight:600;color:#161B2E">
+      <span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="width:14px;height:10px;border-radius:2px;background:#161B2E;opacity:.85"></span><span style="width:20px;height:10px;border-radius:2px;border:1.5px solid #161B2E;box-sizing:border-box"></span></span></div>
+        <div style="position:absolute;top:36px;left:0;right:0;height:52px;display:flex;align-items:center;gap:8px;padding:0 20px;font-size:15px;font-weight:600"><svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1 L15 7 L8 19 L1 7 Z" fill="#FFC83D" stroke="#161B2E" stroke-width="1.5" stroke-linejoin="round"></path></svg>全部电脑</div>
+        <div style="position:absolute;top:96px;left:20px;right:20px">
+          <div style="font-size:13px;font-weight:600;color:#565D72;margin-left:2px">等你</div>
+          <div style="margin-top:8px;height:250px;border-radius:24px;background:#FFC83D;padding:16px;box-sizing:border-box">
+            <div style="display:flex;justify-content:space-between"><div><div style="font-size:15px;font-weight:600">发布 v0.2 安装包</div><div style="font-size:12.5px;color:#4D4111">Claude Code，在 kite 里，2 分钟前</div></div><span style="height:24px;padding:0 9px;border-radius:12px;background:#161B2E;color:#FFC83D;font-size:12.5px;line-height:24px;font-weight:700">1 / 2</span></div>
+            <div style="margin-top:12px;height:120px;border-radius:14px;background:rgba(22,27,46,.08)"></div>
+          </div>
+          <div style="margin-top:28px;font-size:13px;font-weight:600;color:#565D72;margin-left:2px">正在做</div>
+          <div style="padding:14px 2px;border-bottom:1px solid #DDE1E8;font-size:15px">修复中继断线重连</div>
+          <div style="padding:14px 2px;border-bottom:1px solid #DDE1E8;font-size:15px">首页最近列表加未读标记</div>
+        </div></div></div></div>
+        <figcaption style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12.5px;font-weight:600">300 ms</span><span style="font-size:12.5px;line-height:18px;color:#565D72">风筝落在顶栏，成了「全部电脑」前面的记号</span></figcaption>
+      </figure></div></section>
+    </div>
+    
+      <div style="display:flex;flex-direction:column;gap:14px;font-size:13.5px;line-height:21px;color:#3A4056">
+        <h3 style="margin:0;font-size:16px;line-height:22px;color:#161B2E">做法和限制</h3>
+        <p style="margin:0">安卓 12 起启动页由系统画：只有底色、正中一个图标（可以动，最多约 1 秒）和退场动画，不能放文字和按钮。安卓 8–11 用 AndroidX 的 SplashScreen 库，样子相同，但图标不动。</p>
+        <p style="margin:0">浅色用鸢黄底、墨色风筝，和桌面图标一样；深色换成墨底、鸢黄风筝，避免夜里一屏亮黄。</p>
+        <p style="margin:0">线是从你手里放出去的，所以从左下角往上画，末端渐隐，不会被系统的圆形遮罩切出一道硬边。</p>
+        <p style="margin:0">启动页只等本地数据（配过的电脑、缓存的会话）读完，<b style="color:#161B2E">不等网络</b>。连不上电脑也先进首页，在首页里说明连接状态。</p>
+        <p style="margin:0">系统设置里关掉动画时，直接显示停稳的那一帧，退场改成淡出。</p>
+      </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":1260}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
