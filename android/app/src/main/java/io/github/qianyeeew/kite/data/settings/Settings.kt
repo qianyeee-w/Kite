@@ -63,6 +63,16 @@ class SettingsRepository internal constructor(
         store.edit { it[agentKey(hostId)] = agent }
     }
 
+    /** 「用已有的文件夹」「新建项目」上次用的位置（每台电脑各自记）：电脑上的路径，null 是还没用过（从主目录开始）。 */
+    fun lastDirectory(hostId: String): Flow<String?> = store.data.map { it[directoryKey(hostId)] }
+
+    suspend fun setLastDirectory(
+        hostId: String,
+        path: String,
+    ) {
+        store.edit { it[directoryKey(hostId)] = path }
+    }
+
     suspend fun setLastHost(hostId: String) {
         store.edit { it[LAST_HOST] = hostId }
     }
@@ -90,6 +100,8 @@ class SettingsRepository internal constructor(
         private fun projectKey(hostId: String) = stringPreferencesKey("new_task_project:$hostId")
 
         private fun agentKey(hostId: String) = stringPreferencesKey("new_task_agent:$hostId")
+
+        private fun directoryKey(hostId: String) = stringPreferencesKey("project_directory:$hostId")
 
         /** 每个进程只调用一次（DataStore 的要求）。 */
         fun create(context: Context): SettingsRepository =

@@ -13,6 +13,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 enum class ProjectMode { CREATE, IMPORT }
 
@@ -31,6 +32,8 @@ data class ProjectState(
     val directoryCreated: Boolean = false,
     val uncertainCreation: Boolean = false,
     val workspace: Workspace? = null,
+    /** 「用已有的文件夹」里选中的子文件夹；null 是用当前这个文件夹。 */
+    val selected: String? = null,
 )
 
 interface ProjectBackend {
@@ -59,20 +62,48 @@ class PluginProjectBackend(
     override suspend fun registerWorkspace(path: String) = connected().registerWorkspace(path)
 }
 
-/** 由会话页 ViewModel 持有。读操作可取消；写入不因重复点击或关闭而重复执行。 */
+/**
+ * 「用已有的文件夹」和「新建项目」（设计规格第 11、12 条），由首页上那台电脑的部分持有。读操作可取消；写入不因重复点击或关闭而重复执行。
+ * 打开时停在上次建好或用了项目的位置（[lastDirectory]，读不到时回到主目录）。
+ */
 class ProjectFlow(
     private val scope: CoroutineScope,
     private val backend: ProjectBackend,
+    private val lastDirectory: () -> String? = { null },
+    private val saveLastDirectory: suspend (String) -> Unit = {},
 ) {
     private val mutableState = MutableStateFlow<ProjectState?>(null)
     val state = mutableState.asStateFlow()
     private var readJob: Job? = null
 
+    /** 最近一次要读的文件夹，读失败时「再试一次」用。 */
+    private var requested: String? = null
+
     fun open(mode: ProjectMode) {
         if (mutableState.value != null) return
         mutableState.value = ProjectState(mode)
-        browse(null)
+        browse(lastDirectory(), fallBackHome = true)
     }
+
+    /**
+     * 两页之间切换：「在这里新建」「换个位置」。都在当前文件夹，重新读一遍（创建结果不确定时，用户在浏览里刷新后自己选已有的文件夹）。
+     */
+    fun switchMode(mode: ProjectMode) {
+        val current = mutableState.value ?: return
+        if (current.writing || current.mode == mode) return
+        mutableState.value = current.copy(mode = mode)
+        browse(current.listing?.path ?: requested)
+    }
+
+    /** 点了文件夹的名字：选中它，再点一次取消。登记失败等待重试时不能换。 */
+    fun select(path: String) {
+        val current = mutableState.value ?: return
+        if (current.writing || current.loading || current.registrationPath != null || current.mode != ProjectMode.IMPORT) return
+        mutableState.value = current.copy(selected = if (current.selected == path) null else path)
+    }
+
+    /** 文件夹没读出来：再读一次。 */
+    fun retry() = browse(requested)
 
     fun dismiss() {
         if (mutableState.value?.writing == true) return
@@ -98,10 +129,17 @@ class ProjectFlow(
         }
     }
 
-    fun browse(path: String?) {
+    fun browse(path: String?) = browse(path, fallBackHome = false)
+
+    /** [fallBackHome]：上次的位置读不出来（例如已经删了）时改读主目录，不报错。 */
+    private fun browse(
+        path: String?,
+        fallBackHome: Boolean,
+    ) {
         val current = mutableState.value ?: return
         if (current.writing) return
         readJob?.cancel()
+        requested = path
         val next =
             current.copy(
                 loading = true,
@@ -110,16 +148,25 @@ class ProjectFlow(
                 registrationPath = null,
                 directoryCreated = false,
                 uncertainCreation = false,
+                selected = null,
             )
         mutableState.value = next
         readJob =
             scope.launch {
-                try {
-                    mutableState.value = next.copy(listing = backend.directories(path), loading = false)
-                } catch (e: ApiException) {
-                    mutableState.value = next.copy(loading = false, listingFailed = true, error = projectError(e))
-                } catch (_: OfflineException) {
-                    mutableState.value = next.copy(loading = false, listingFailed = true, error = ProjectError.OFFLINE)
+                val failure =
+                    try {
+                        mutableState.value = next.copy(listing = backend.directories(path), loading = false)
+                        null
+                    } catch (e: ApiException) {
+                        projectError(e)
+                    } catch (_: OfflineException) {
+                        ProjectError.OFFLINE
+                    }
+                if (failure == null) return@launch
+                if (fallBackHome && path != null && failure in setOf(ProjectError.UNAVAILABLE, ProjectError.INVALID)) {
+                    browse(null, fallBackHome = false)
+                } else {
+                    mutableState.value = next.copy(loading = false, listingFailed = true, error = failure)
                 }
             }
     }
@@ -129,7 +176,8 @@ class ProjectFlow(
         val listing = current.listing ?: return
         if (current.loading || current.listingFailed || current.writing || current.workspace != null || current.uncertainCreation) return
         if (current.error != null && current.registrationPath == null) return
-        if (current.mode == ProjectMode.CREATE && current.registrationPath == null && current.name.isBlank()) return
+        val naming = current.mode == ProjectMode.CREATE && current.registrationPath == null
+        if (naming && (current.name.isBlank() || nameProblem(current.name, listing) != null)) return
         mutableState.value = current.copy(writing = true, error = null)
         scope.launch {
             var path = current.registrationPath
@@ -143,12 +191,17 @@ class ProjectFlow(
                         creating = false
                         created = true
                     } else {
-                        path = listing.path
+                        path = current.selected ?: listing.path
                     }
                 }
                 mutableState.value = current.copy(writing = true, registrationPath = path, directoryCreated = created)
                 val result = backend.registerWorkspace(path)
                 mutableState.value = current.copy(workspace = result.workspace, registrationPath = path, directoryCreated = created)
+                // 下次从这里开始浏览。记不下来不影响这次
+                try {
+                    saveLastDirectory(listing.path)
+                } catch (_: IOException) {
+                }
             } catch (e: ApiException) {
                 // 只有明确的拒绝才能判断没有创建；网络／无法解析／服务端异常均可能已落盘。
                 val definitelyRejected =

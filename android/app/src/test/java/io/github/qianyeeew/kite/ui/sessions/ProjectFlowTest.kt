@@ -1,6 +1,7 @@
 package io.github.qianyeeew.kite.ui.sessions
 
 import io.github.qianyeeew.kite.data.api.ApiException
+import io.github.qianyeeew.kite.data.api.DirectoryEntry
 import io.github.qianyeeew.kite.data.api.DirectoryListing
 import io.github.qianyeeew.kite.data.api.ErrorCode
 import io.github.qianyeeew.kite.data.api.Workspace
@@ -147,9 +148,110 @@ class ProjectFlowTest {
         assertTrue(backend.created.isEmpty())
     }
 
+    /** 「用已有的文件夹」里选中一个子文件夹就登记它；再点一次取消，用当前的文件夹。进到别的文件夹时选择清掉。 */
+    @Test
+    fun importUsesTheSelectedFolderAndSelectingAgainClearsIt() {
+        flow.open(ProjectMode.IMPORT)
+        flow.select("/work/notes-app")
+        assertEquals("/work/notes-app", flow.state.value?.selected)
+        flow.select("/work/notes-app")
+        assertNull(flow.state.value?.selected)
+        flow.select("/work/kite")
+        flow.browse("/work/kite")
+        assertNull("进到里面后选择清掉", flow.state.value?.selected)
+        flow.browse("/work")
+        flow.select("/work/notes-app")
+        flow.submit()
+        assertEquals(listOf("/work/notes-app"), backend.registered)
+        // 新建项目那一页不能选
+        val other = ProjectFlow(scope, backend)
+        other.open(ProjectMode.CREATE)
+        other.select("/work/notes-app")
+        assertNull(other.state.value?.selected)
+    }
+
+    /** 「在这里新建」「换个位置」：在同一个文件夹，重新读一遍，写的名字留着。创建结果不确定时换到浏览就能刷新、自己选。 */
+    @Test
+    fun switchingPagesRereadsTheSameFolderAndKeepsTheName() {
+        flow.open(ProjectMode.IMPORT)
+        flow.browse("/work/code")
+        flow.switchMode(ProjectMode.CREATE)
+        assertEquals(ProjectMode.CREATE, flow.state.value?.mode)
+        assertEquals(listOf<String?>(null, "/work/code", "/work/code"), backend.listed)
+        flow.name("kite-docs")
+        backend.createError = ApiException.Network(IOException("lost"))
+        flow.submit()
+        assertTrue(flow.state.value!!.uncertainCreation)
+        flow.switchMode(ProjectMode.IMPORT)
+        val state = flow.state.value!!
+        assertEquals(ProjectMode.IMPORT, state.mode)
+        assertFalse(state.uncertainCreation)
+        assertEquals("kite-docs", state.name)
+        assertEquals("/work/code", backend.listed.last())
+        assertEquals(listOf("kite-docs"), backend.created)
+    }
+
+    /** 打开时停在上次用过的位置；那个文件夹已经没有了，就从主目录开始，不报错。 */
+    @Test
+    fun opensAtTheLastFolderAndFallsBackHomeWhenItIsGone() {
+        var last: String? = "/work/code"
+        val saved = mutableListOf<String>()
+        val remembering = ProjectFlow(scope, backend, { last }, { saved += it })
+        remembering.open(ProjectMode.IMPORT)
+        assertEquals(
+            "/work/code",
+            remembering.state.value
+                ?.listing
+                ?.path,
+        )
+        remembering.select("/work/code/app")
+        remembering.submit()
+        assertEquals(listOf("/work/code"), saved)
+        remembering.dismiss()
+
+        last = "/work/gone"
+        backend.missing += "/work/gone"
+        remembering.open(ProjectMode.IMPORT)
+        val state = remembering.state.value!!
+        assertEquals("/work", state.listing?.path)
+        assertFalse(state.listingFailed)
+        assertNull(state.error)
+        // 自己点进一个读不出来的文件夹：照常报错，可以再试一次
+        remembering.browse("/work/gone")
+        assertTrue(remembering.state.value!!.listingFailed)
+        backend.missing.clear()
+        remembering.retry()
+        assertEquals(
+            "/work/gone",
+            remembering.state.value
+                ?.listing
+                ?.path,
+        )
+    }
+
+    /** 名字不合法、重名时不发给电脑（按钮也不可点）。 */
+    @Test
+    fun invalidOrDuplicateNamesAreNeverSent() {
+        backend.entries = listOf(DirectoryEntry("kite", "/work/kite", false))
+        flow.open(ProjectMode.CREATE)
+        flow.name("a/b")
+        flow.submit()
+        flow.name("kite")
+        flow.submit()
+        flow.name("   ")
+        flow.submit()
+        assertTrue(backend.created.isEmpty())
+        flow.name("kite-docs")
+        flow.submit()
+        assertEquals(listOf("kite-docs"), backend.created)
+    }
+
     private class FakeProjects : ProjectBackend {
         val created = mutableListOf<String>()
         val registered = mutableListOf<String>()
+        val listed = mutableListOf<String?>()
+        val missing = mutableSetOf<String>()
+        var entries = emptyList<DirectoryEntry>()
         var listError: ApiException? = null
         var createError: ApiException? = null
         var registerError: ApiException? = null
@@ -157,9 +259,11 @@ class ProjectFlowTest {
         var listGate: CompletableDeferred<Unit>? = null
 
         override suspend fun directories(path: String?): DirectoryListing {
+            listed += path
             listGate?.await()
             listError?.let { throw it }
-            return DirectoryListing(path ?: "/work", "/work", "/", emptyList(), false)
+            if (path in missing) throw ApiException.Http(422, ErrorCode.DIRECTORY_UNAVAILABLE, null)
+            return DirectoryListing(path ?: "/work", "/work", "/", entries, false)
         }
 
         override suspend fun createDirectory(

@@ -14,7 +14,7 @@
 - `plugin/src/dsh/facade.js`：目录异常转换、通过公开 `workspace/create` 登记工作区，精简响应。
 - `plugin/src/server/routes.js`：三个必须认证的白名单操作。
 - Android `data/api/`：目录和登记的数据结构、接口与错误码。
-- Android `ui/sessions/ProjectFlow.kt`、`ProjectPicker.kt`：在新建会话中进入目录选择，创建／导入后明确点击「开始会话」。进程存活时跨界面重建保留操作状态。
+- Android `ui/sessions/ProjectFlow.kt`、`ProjectPages.kt`、`FolderPaths.kt`：从新任务输入框的「更多」进入「用已有的文件夹」或「新建项目」，登记好后回到输入框并选上这个项目，发送时才开始会话（2026-12-06 起，见 [`kite-concept.md`](kite-concept.md) K6；之前是创建／导入后明确点击「开始会话」）。进程存活时跨界面重建保留操作状态。
 
 ## 恢复规则
 
@@ -45,6 +45,6 @@
 
 ## 与 Android 视觉改版的集成
 
-首页工作区分组、项目选择和新建会话入口已与视觉改版合并；保留创建成功后显式点击「开始会话」以及失败恢复规则。整体验证结果见 [`android-visual-refresh.md`](android-visual-refresh.md)。
+首页工作区分组、项目选择和新建会话入口已与视觉改版合并；失败恢复规则保留。2026-12-06 起按「放线」规格改成两整页，登记好后回到输入框，发送时开始会话（见 [`kite-concept.md`](kite-concept.md) K6）。整体验证结果见 [`android-visual-refresh.md`](android-visual-refresh.md)。
 
 未实际执行的项目不视为通过。

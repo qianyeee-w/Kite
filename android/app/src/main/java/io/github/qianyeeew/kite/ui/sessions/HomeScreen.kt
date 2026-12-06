@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -128,50 +129,64 @@ fun HomeScreen(
     // 放在界面里做：视图模型的状态没人看时就停
     val shown = current.sections.waiting.take(1)
     LaunchedEffect(shown) { viewModel.shown(shown) }
-    HomeContent(
-        state = current,
-        navigation = navigation,
-        newTask = newTask,
-        defaultProject = defaultProject,
-        newTaskActions =
-            NewTaskActions(
-                onExpand = { viewModel.refresh(online) },
-                onChooseProject = viewModel::chooseProject,
-                onClearProject = viewModel::clearTarget,
-                onChooseModel = { viewModel.task()?.chooseModel(it) },
-                onChoosePreset = { viewModel.task()?.choosePreset(it) },
-                onChooseThinking = { viewModel.task()?.chooseThinkingLevel(it) },
-                onChooseAgent = viewModel::chooseAgent,
-                onStart = { text, pick -> viewModel.task()?.start(text, pick) == true },
-                onStarted = { started ->
-                    current.taskHost?.let { hostId ->
-                        navigation.onTaskStarted(hostId, started)
-                        viewModel.consumeStarted(hostId)
-                    }
-                },
-                onAddImages = { uris -> viewModel.task()?.addImages(uris.map { uri -> suspend { preparer?.prepare(uri) } }) },
-                onRemoveImage = { viewModel.task()?.removeImage(it) },
-                onImagesUnavailable = { viewModel.task()?.explainImages() },
-            ),
-        onProject = { mode -> viewModel.taskProjects()?.open(mode) },
-        attentionActions = { hostId -> viewModel.actions(hostId) { navigation.onOpenApprovalChange(hostId, it.attentionId) } },
-        onGrouping = viewModel::chooseGrouping,
-        onFilter = viewModel::chooseFilter,
-        onTargetProject = viewModel::targetProject,
-        onDismissReconnect = viewModel::dismissReconnect,
-        attentionNotice = attentionNotice,
-        onDismissAttentionNotice = viewModel::dismissNotice,
-    )
-    project?.let { selection ->
+    // 项目登记好了：回到输入框，选上它（发送时才开始会话，仍是用户明确操作）
+    val registered = project?.workspace
+    LaunchedEffect(registered) { registered?.let(viewModel::useProject) }
+    // 文件夹那两页盖在首页上时，下面的内容不给读屏
+    val covered = if (project != null) Modifier.clearAndSetSemantics {} else Modifier
+    Box(Modifier.fillMaxSize().then(covered)) {
+        HomeContent(
+            state = current,
+            navigation = navigation,
+            newTask = newTask,
+            defaultProject = defaultProject,
+            newTaskActions =
+                NewTaskActions(
+                    onExpand = { viewModel.refresh(online) },
+                    onChooseProject = viewModel::chooseProject,
+                    onClearProject = viewModel::clearTarget,
+                    onChooseModel = { viewModel.task()?.chooseModel(it) },
+                    onChoosePreset = { viewModel.task()?.choosePreset(it) },
+                    onChooseThinking = { viewModel.task()?.chooseThinkingLevel(it) },
+                    onChooseAgent = viewModel::chooseAgent,
+                    onStart = { text, pick -> viewModel.task()?.start(text, pick) == true },
+                    onStarted = { started ->
+                        current.taskHost?.let { hostId ->
+                            navigation.onTaskStarted(hostId, started)
+                            viewModel.consumeStarted(hostId)
+                        }
+                    },
+                    onAddImages = { uris -> viewModel.task()?.addImages(uris.map { uri -> suspend { preparer?.prepare(uri) } }) },
+                    onRemoveImage = { viewModel.task()?.removeImage(it) },
+                    onImagesUnavailable = { viewModel.task()?.explainImages() },
+                ),
+            onProject = { mode -> viewModel.taskProjects()?.open(mode) },
+            attentionActions = { hostId -> viewModel.actions(hostId) { navigation.onOpenApprovalChange(hostId, it.attentionId) } },
+            onGrouping = viewModel::chooseGrouping,
+            onFilter = viewModel::chooseFilter,
+            onTargetProject = viewModel::targetProject,
+            onDismissReconnect = viewModel::dismissReconnect,
+            attentionNotice = attentionNotice,
+            onDismissAttentionNotice = viewModel::dismissNotice,
+        )
+    }
+    project?.takeIf { it.workspace == null }?.let { selection ->
         val projects = viewModel.taskProjects() ?: return@let
-        ProjectPickerDialog(
+        val host = current.host(current.taskHost)
+        ProjectPage(
             state = selection,
-            hostName = current.host(current.taskHost)?.name.orEmpty(),
-            onBrowse = projects::browse,
-            onName = projects::name,
-            onSubmit = projects::submit,
-            onDismiss = projects::dismiss,
-            onStartSession = { selection.workspace?.let(viewModel::useProject) },
+            hostName = host?.name.orEmpty(),
+            projects = host?.workspaces.orEmpty().map { it.path },
+            actions =
+                ProjectPageActions(
+                    onBrowse = projects::browse,
+                    onSelect = projects::select,
+                    onName = projects::name,
+                    onMode = projects::switchMode,
+                    onSubmit = projects::submit,
+                    onRetry = projects::retry,
+                    onDismiss = projects::dismiss,
+                ),
         )
     }
 }

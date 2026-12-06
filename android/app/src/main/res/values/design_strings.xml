@@ -69,4 +69,26 @@
     <string name="new_task_create_project_hint">在电脑上建个文件夹</string>
     <string name="new_task_use_folder">用已有的文件夹</string>
     <string name="new_task_use_folder_hint">电脑上现成的代码</string>
+    <!-- 用已有的文件夹、新建项目（画板 Folders、NewProject） -->
+    <string name="folders_on_host">%1$s上的文件夹</string>
+    <string name="folders_path_label">当前位置</string>
+    <string name="folders_is_project">已是项目</string>
+    <string name="folders_show_hidden">显示 %1$d 个隐藏文件夹</string>
+    <string name="folders_hide_hidden">收起隐藏文件夹</string>
+    <string name="folders_help">点名字选中，点右边的箭头进到里面。只列出文件夹，不读文件内容。</string>
+    <string name="folders_enter">进入 %1$s</string>
+    <string name="folders_empty">这里没有文件夹</string>
+    <string name="folders_truncated">这里的文件夹太多，只列出了一部分。</string>
+    <string name="folders_retry">再试一次</string>
+    <string name="folders_create_here">在这里新建</string>
+    <string name="folders_use">用 %1$s</string>
+    <string name="new_project_on_host">建在%1$s上</string>
+    <string name="new_project_where_label">建在哪个文件夹里</string>
+    <string name="new_project_name_label">新文件夹的名字</string>
+    <string name="new_project_will_be">会建在 %1$s，建好后就是这个任务的项目。</string>
+    <string name="new_project_existing">%1$s 里已经有的</string>
+    <string name="new_project_invalid">名字里不能有 / \\ : * ? \" &lt; &gt; |，也不能以空格或点结尾。</string>
+    <string name="new_project_exists">这里已经有 %1$s 了，换个名字。</string>
+    <string name="new_project_elsewhere">换个位置</string>
+    <string name="new_project_create">新建并用它</string>
 </resources>
