@@ -59,10 +59,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2p
           </p>
           <div style="display:flex;gap:10px">
             <button type="button" onClick="{{ deny }}" style="flex:1;height:50px;border-radius:25px;border:1.5px solid #161B2E;background:transparent;color:#161B2E;font-size:15px;font-weight:600">拒绝</button>
-            <button type="button" onPointerDown="{{ hold }}" onPointerUp="{{ release }}" onPointerLeave="{{ release }}" aria-label="按住一秒允许这条命令" style="flex:1.35;height:50px;border-radius:25px;border:0;background:#161B2E;color:#FFFFFF;font-size:15px;font-weight:600;position:relative;overflow:hidden;touch-action:none">
-              <span aria-hidden="true" style="position:absolute;left:0;top:0;bottom:0;width:{{ pct }};background:#2E5BFF"></span>
-              <span style="position:relative">按住允许</span>
-            </button>
+            <button type="button" onClick="{{ allow }}" style="flex:1.35;height:50px;border-radius:25px;border:0;background:#161B2E;color:#FFFFFF;font-size:15px;font-weight:600">允许</button>
           </div>
         </article>
       </div>
@@ -158,28 +155,14 @@ button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2p
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { stage: 0, p: 0 };
-    this.timer = null;
+    this.state = { stage: 0 };
   }
-  componentWillUnmount() { clearInterval(this.timer); }
   tail(spec) {
     const m = { r: [5, '#8B93A6'], s: [5, '#8B93A6'], t: [3, '#8B93A6'], x: [10, '#565D72'], e: [16, '#161B2E'], f: [10, '#C8371D'] };
     return spec.split('').map((ch) => ({ h: m[ch][0], c: m[ch][1] }));
   }
   renderVals() {
-    const st = this.state || { stage: 0, p: 0 };
-    const stage = st.stage || 0;
-    const hold = () => {
-      if (stage !== 0) return;
-      clearInterval(this.timer);
-      const t0 = Date.now();
-      this.timer = setInterval(() => {
-        const v = Math.min(100, (Date.now() - t0) / 9);
-        if (v >= 100) { clearInterval(this.timer); this.setState({ stage: 1, p: 0 }); }
-        else this.setState({ p: v });
-      }, 30);
-    };
-    const release = () => { clearInterval(this.timer); if ((this.state || {}).stage === 0) this.setState({ p: 0 }); };
+    const stage = (this.state || {}).stage || 0;
     const item = (title, time, agent, text, kind, href) => ({
       title, time, agent, text, href: href || 'Session.dc.html',
       w: kind === 'unread' ? 700 : 500,
@@ -191,10 +174,8 @@ class Component extends DCLogic {
       runTop: stage < 2 ? '24px' : '6px',
       showApproval: stage === 0,
       showQuestion: stage === 1,
-      pct: (st.p || 0) + '%',
-      hold,
-      release,
-      deny: () => { clearInterval(this.timer); this.setState({ stage: 1, p: 0 }); },
+      allow: () => this.setState({ stage: 1 }),
+      deny: () => this.setState({ stage: 1 }),
       answer: () => this.setState({ stage: 2 }),
       running: [
         { agent: 'DSH', project: 'kite', title: '修复中继断线重连', time: '12 分钟', verb: '在运行', obj: 'go test ./relay/...', bars: this.tail('rrsrexrrexfeexx') },
