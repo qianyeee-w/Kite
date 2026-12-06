@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Kite 所有会话</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2448D8}a:hover{color:#16309E}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F2F4F7;color:#161B2E;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;position:relative;overflow:hidden;display:flex;flex-direction:column">
+  <div style="height:36px;flex-shrink:0"></div>
+  <header style="height:58px;flex-shrink:0;display:flex;align-items:center;gap:2px;padding:0 16px 0 4px;border-bottom:1px solid #E1E5EB">
+    <a href="Main.dc.html" aria-label="返回" style="width:44px;height:44px;display:grid;place-items:center;color:#161B2E">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <div style="flex:1;min-width:0">
+      <div style="font-size:16px;line-height:22px;font-weight:600">所有会话</div>
+      <div style="font-size:12.5px;line-height:17px;color:#565D72">全部电脑，按项目</div>
+    </div>
+  </header>
+
+  <main style="flex:1;overflow:hidden;padding:0 20px">
+    <section>
+      <button type="button" aria-expanded="true" style="width:100%;min-height:64px;border:0;background:transparent;display:flex;align-items:center;gap:10px;padding:8px 2px;text-align:left;color:#161B2E">
+        <span style="flex:1;display:flex;flex-direction:column">
+          <span style="font-size:17px;line-height:24px;font-weight:700">kite</span>
+          <span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12px;line-height:17px;color:#565D72">书房台式机 ~/code/kite</span>
+        </span>
+        <span style="font-size:12.5px;color:#565D72">23 个会话</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#565D72" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg>
+      </button>
+      <sc-for list="{{ kite }}" as="it" hint-placeholder-count="4">
+        <a href="Session.dc.html" style="display:flex;flex-direction:column;gap:3px;padding:11px 2px;border-top:1px solid #DDE1E8;text-decoration:none;color:#161B2E">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="flex:1;min-width:0;font-size:15px;line-height:21px;font-weight:{{ it.w }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ it.title }}</span>
+            <span style="font-size:12.5px;color:#565D72;white-space:nowrap">{{ it.time }}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:7px;font-size:13px;line-height:19px;color:{{ it.c }};min-width:0">
+            <sc-if value="{{ it.live }}" hint-placeholder-val="{{ false }}"><span aria-label="正在做" style="width:7px;height:7px;border-radius:50%;background:#2E5BFF;flex-shrink:0"></span></sc-if>
+            <span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="color:#161B2E;font-weight:600">{{ it.agent }}</span> {{ it.text }}</span>
+          </div>
+        </a>
+      </sc-for>
+      <a href="#" style="display:flex;align-items:center;height:44px;padding:0 2px;border-top:1px solid #DDE1E8;font-size:13px;font-weight:600;text-decoration:none">显示更早的 19 个会话</a>
+    </section>
+
+    <sc-for list="{{ folded }}" as="g" hint-placeholder-count="3">
+      <button type="button" aria-expanded="false" style="width:100%;min-height:64px;border:0;border-top:1px solid #C9CED8;background:transparent;display:flex;align-items:center;gap:10px;padding:8px 2px;text-align:left;color:#161B2E">
+        <span style="flex:1;display:flex;flex-direction:column">
+          <span style="font-size:17px;line-height:24px;font-weight:700">{{ g.name }}</span>
+          <span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12px;line-height:17px;color:#565D72">{{ g.where }}</span>
+        </span>
+        <span style="font-size:12.5px;color:#565D72">{{ g.count }}</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#565D72" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+      </button>
+    </sc-for>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const it = (title, time, agent, text, kind) => ({
+      title, time, agent, text, live: kind === 'live',
+      w: kind === 'unread' ? 700 : 500,
+      c: kind === 'unread' ? '#161B2E' : '#565D72'
+    });
+    return {
+      kite: [
+        it('修复中继断线重连', '12 分钟', 'DSH', '在运行 go test ./relay/...', 'live'),
+        it('整理配对页文案', '28 分钟前', 'Claude Code', '改了 3 个文件，多 42 行，少 7 行', 'unread'),
+        it('host 安装包加版本检查', '2 小时前', 'Claude Code', '加好了，Windows 和 Linux 都试过', 'read'),
+        it('中继 App 端：地址列表和选路', '11月29日', 'DSH', '改了 14 个文件，测试都通过了', 'read')
+      ],
+      folded: [
+        { name: 'blog', where: '书房台式机 ~/sites/blog', count: '6 个会话' },
+        { name: 'dsh-notes', where: '书房台式机 ~/code/dsh-notes', count: '3 个会话' },
+        { name: '没放进项目', where: '书房台式机、笔记本', count: '2 个会话' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
