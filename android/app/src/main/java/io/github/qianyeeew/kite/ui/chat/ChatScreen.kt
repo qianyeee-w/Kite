@@ -476,14 +476,14 @@ private fun HistoryHeader(
                 }
             !state.loaded ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatusMarker(StatusMark.RUNNING)
+                    StatusMarker(StatusMark.LOADING)
                     Text(
                         stringResource(R.string.chat_loading),
                         style = MaterialTheme.typography.bodySmall,
                         color = DesignTheme.colors.textSecondary,
                     )
                 }
-            state.hasMore || state.loadingOlder -> StatusMarker(StatusMark.RUNNING)
+            state.hasMore || state.loadingOlder -> StatusMarker(StatusMark.LOADING)
             state.items.isEmpty() ->
                 Text(
                     stringResource(R.string.chat_empty),

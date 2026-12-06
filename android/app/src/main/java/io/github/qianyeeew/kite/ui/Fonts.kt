@@ -6,24 +6,27 @@ import androidx.compose.ui.text.font.FontWeight
 import io.github.qianyeeew.kite.R
 
 /**
- * 界面和正文：IBM Plex Sans SC。它同时带中文和西文字形，所以所有系统版本都只用这一个字族，
- * 不再需要 Android 10 起的自定义回退链，Android 8、9 也不用另走一条分支。两者都没有的字形（例如 emoji）
- * 由系统字体回退。
+ * 界面和正文：Atkinson Hyperlegible Next（设计规格 docs/design/kite-concept/README.md 第 5 节）。
+ * 它只有拉丁字母、数字和常用符号，中文由系统字体回退（思源黑体／Noto Sans CJK、MiSans 等），不打包中文字体。
  *
- * 字族是进程级的单例：Compose 的字体解析器和 `ResourcesCompat` 都按资源缓存已加载的 Typeface，
- * 每个约 8.5 MB 的字重在一个进程里只加载一次。不要在 Composable 里新建字族或用 `Font.Builder` 读字体文件——
- * 上一次改版这样做时，每次创建界面都重新加载中文字库，真机测试进程因此内存不足。
+ * 用的是从可变字体切出来的固定字重（来源见 android/font-sources.md）：系统按 Typeface 记录的字重挑回退的中文字体，
+ * 可变字体设了 `wght` 也只记着 400，中文标题会比英文细一档。
+ *
+ * 字族是进程级的单例：Compose 的字体解析器和 `ResourcesCompat` 都按资源缓存已加载的 Typeface。
+ * 不要在 Composable 里新建字族或用 `Font.Builder` 读字体文件——以前打包中文字库时这样做，每次创建界面都重新加载，
+ * 真机测试进程因此内存不足。
  */
 val InterfaceFontFamily =
     FontFamily(
-        Font(R.font.ibm_plex_sans_sc_regular, FontWeight.Normal),
-        Font(R.font.ibm_plex_sans_sc_medium, FontWeight.Medium),
-        Font(R.font.ibm_plex_sans_sc_semibold, FontWeight.SemiBold),
+        Font(R.font.atkinson_next_regular, FontWeight.Normal),
+        Font(R.font.atkinson_next_medium, FontWeight.Medium),
+        Font(R.font.atkinson_next_semibold, FontWeight.SemiBold),
+        Font(R.font.atkinson_next_bold, FontWeight.Bold),
     )
 
-/** 代码：JetBrains Mono，400 和 600（关键字加粗）。 */
+/** 命令、路径、代码：Atkinson Hyperlegible Mono，400 和 600（审批里的危险写法、代码关键字）。 */
 val CodeFontFamily =
     FontFamily(
-        Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
-        Font(R.font.jetbrains_mono_semibold, FontWeight.SemiBold),
+        Font(R.font.atkinson_mono_regular, FontWeight.Normal),
+        Font(R.font.atkinson_mono_semibold, FontWeight.SemiBold),
     )

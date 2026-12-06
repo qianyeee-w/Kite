@@ -486,7 +486,7 @@ private fun PickerMessage(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (loading) StatusMarker(StatusMark.RUNNING)
+        if (loading) StatusMarker(StatusMark.LOADING)
         Text(text, style = MaterialTheme.typography.bodySmall, color = DesignTheme.colors.textSecondary)
     }
 }

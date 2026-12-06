@@ -45,7 +45,7 @@ import kotlin.math.roundToInt
 // 上下文在发送键的外圈上，本轮用量在这一轮的结尾，按住发送键在气泡里看整个会话。拿不到的项不显示，不当成 0。
 // ---------------------------------------------------------------------------
 
-/** 上下文用到这么多算「快满」：外圈变琥珀色，发送键左边写「上下文快满」。 */
+/** 上下文用到这么多算「快满」：外圈变成墨色，发送键左边写「上下文快满」。 */
 const val CONTEXT_ALMOST_FULL = 0.8f
 
 /** token 数的简写：「850」「1.2k」「59k」「1M」「1.5M」。 */
@@ -77,7 +77,7 @@ fun contextPhrase(ratio: Float): Int =
     }
 
 /**
- * 发送键的外圈（6.3）：2.5 粗的细线，从顶部顺时针画到上下文用掉的比例，次要文字色；八成以上琥珀色。
+ * 发送键的外圈（6.3）：2.5 粗的细线，从顶部顺时针画到上下文用掉的比例，次要文字色；八成以上换成墨色（黄色只表示轮到你）。
  * [ratio] 为 null 且 [trackOnly] 时只画轨道（新任务还没有上下文）；两者都没有时不画。
  */
 @Composable
@@ -87,7 +87,7 @@ fun Modifier.contextRing(
 ): Modifier {
     if (ratio == null && !trackOnly) return this
     val colors = DesignTheme.colors
-    val progress = if (ratio != null && ratio >= CONTEXT_ALMOST_FULL) colors.waitingDot else colors.ringProgress
+    val progress = if (ratio != null && ratio >= CONTEXT_ALMOST_FULL) colors.text else colors.ringProgress
     return drawBehind {
         val stroke = 2.5.dp.toPx()
         val radius = 19.dp.toPx() - stroke / 2
@@ -134,7 +134,7 @@ fun UsageDetails(usage: SessionUsage?) {
                         Modifier
                             .fillMaxHeight()
                             .fillMaxWidth(ratio)
-                            .background(if (ratio >= CONTEXT_ALMOST_FULL) colors.waitingDot else colors.ringProgress),
+                            .background(if (ratio >= CONTEXT_ALMOST_FULL) colors.text else colors.ringProgress),
                     )
                 }
             }
