@@ -299,8 +299,9 @@ fun sharedAgents(agents: Map<String, List<AgentInfo>>): Set<String> =
         .keys
 
 /**
- * 新任务开在哪台电脑上：点过项目组的「＋」就是那个项目的电脑（[chosen]）；筛选到一台时是那台（[filter]）；
- * 否则是上次开任务的那台（[last]），它不在线时换成第一台在线的。都没有时是第一台。
+ * 新任务开在哪次配对上：点过项目组的「＋」就是那个项目的（[chosen]）。筛选到一台电脑时（[filter] 是电脑的 key，
+ * 见 [io.github.qianyeeew.kite.ui.hosts.machineKeys]）只在这台电脑的几次配对里选；否则在全部里选。
+ * 先选上次开任务的那次（[last]），它不在线时换成第一个在线的；都没有时是第一个。
  */
 fun taskHost(
     hostIds: List<String>,
@@ -308,12 +309,15 @@ fun taskHost(
     chosen: String?,
     filter: String?,
     last: String?,
+    machines: Map<String, String> = emptyMap(),
 ): String? {
-    listOfNotNull(chosen, filter).firstOrNull { it in hostIds }?.let { return it }
-    return last?.takeIf { it in hostIds && it in online }
-        ?: hostIds.firstOrNull { it in online }
-        ?: last?.takeIf { it in hostIds }
-        ?: hostIds.firstOrNull()
+    chosen?.takeIf { it in hostIds }?.let { return it }
+    val machineOf = { id: String -> machines[id] ?: id }
+    val candidates = filter?.let { key -> hostIds.filter { machineOf(it) == key } }?.takeIf { it.isNotEmpty() } ?: hostIds
+    return last?.takeIf { it in candidates && it in online }
+        ?: candidates.firstOrNull { it in online }
+        ?: last?.takeIf { it in candidates }
+        ?: candidates.firstOrNull()
 }
 
 /** 最近列表每行第二行左边：这个会话最后的结果（设计规格 7.1 的表）。 */

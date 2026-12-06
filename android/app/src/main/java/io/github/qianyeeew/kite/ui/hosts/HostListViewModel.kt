@@ -23,6 +23,8 @@ data class HostRow(
     val status: LinkStatus,
     /** 这台电脑上接的 agent（连上过才知道）。 */
     val agents: List<AgentInfo> = emptyList(),
+    /** 属于哪台电脑（[machineKeys]）：同一台电脑上的 DSH 插件和 host 相同，合成一台显示。 */
+    val machine: String = hostId,
 )
 
 /** 首页：已配对的主机和各自的在线状态（m2-android.md 3.3「在线状态」）。 */
@@ -33,6 +35,7 @@ class HostListViewModel(
     /** null 表示还在读取主机列表。 */
     val rows: StateFlow<List<HostRow>?> =
         combine(hosts, states) { list, live ->
+            val machines = machineKeys(list)
             list.map { host ->
                 val status = statusOf(host, live[host.hostId])
                 HostRow(
@@ -41,6 +44,7 @@ class HostListViewModel(
                     address = (status as? LinkStatus.Online)?.address ?: host.lastGoodAddress ?: host.addresses.firstOrNull(),
                     status = status,
                     agents = live[host.hostId]?.agents.orEmpty(),
+                    machine = machines[host.hostId] ?: host.hostId,
                 )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)

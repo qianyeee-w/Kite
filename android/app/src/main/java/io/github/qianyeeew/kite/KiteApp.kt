@@ -64,6 +64,7 @@ class AppContainer(
             markGoodAddress = hosts::markGoodAddress,
             log = ::log,
             setRelayAddresses = hosts::setRelayAddresses,
+            setMachineId = hosts::setMachineId,
         )
 
     val pairing: PairingService =

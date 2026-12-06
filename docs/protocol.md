@@ -469,7 +469,7 @@ App 只维持**一条** WebSocket 连接，前台服务和界面共用。
 
 | 消息 | 内容 | 时机 |
 |---|---|---|
-| `hello` | `{ protocol, sessions: [会话摘要], attention: [待处理事项] }` | 连接建立后第一条消息，即当前的完整状态。在它之前发生的变化会排在它后面发送 |
+| `hello` | `{ protocol, machineId?, sessions: [会话摘要], attention: [待处理事项] }` | 连接建立后第一条消息，即当前的完整状态。在它之前发生的变化会排在它后面发送。`machineId` 见下方「机器标识」 |
 | `session.updated` | `{ session: 会话摘要 }` | 会话摘要发生变化（状态、标题、模型、权限模式、待处理事项等），也用于新出现的会话。通过 `/v1/sessions/{id}/model`、`/permission-preset` 切换后会立即推送 |
 | `session.removed` | `{ sessionId }` | 会话从列表中消失（被删除或归档） |
 | `session.idle` | `{ sessionId, title, result? }` | 会话从运行变为空闲，并持续 8 秒（用于发出「任务结束」通知；8 秒内又开始运行就不发）。停下来是因为在等审批或提问时不发。`result` 是刚结束那一轮的结果（同 5.4），拿不到时没有这个字段 |
@@ -480,6 +480,15 @@ App 只维持**一条** WebSocket 连接，前台服务和界面共用。
 | `turn.updated` | `{ sessionId, turn }`（`turn` 结构见 5.4） | **只对已订阅的会话发送**：一轮开始或结束。同一轮的后一次推送整条替换前一次 |
 | `plan.updated` | `{ sessionId, plan }`（`plan` 结构同 `/v1/sessions/{id}/plan`） | **只对已订阅的会话发送**：目标或任务清单变了（包括新一轮开始时清单被清空）。整条替换。订阅时 App 先读一次 `/v1/sessions/{id}/plan` |
 | `error` | `{ code, message }` | 出错，`code` 同第 7 节 |
+
+**机器标识**（`hello` 的 `machineId`，协议 v1 的兼容扩展）
+
+同一台电脑上可以既装 DSH 插件、又跑 host，手机上是两次配对。`machineId` 让 App 知道它们在同一台电脑上，**只用来合并显示**（一台电脑一行、一个名字）；连接、认证、指纹仍然各自独立，互不影响。
+
+- 22 个字符的 base64url（16 个随机字节），电脑端第一次运行时生成，存在当前用户的数据目录里：Windows 是 `%LOCALAPPDATA%\kite\machine-id`，其他系统是 `$XDG_DATA_HOME/kite/machine-id`（默认 `~/.local/share/kite/machine-id`）。DSH 插件和 host 读写同一个文件，所以同一台电脑、同一个用户下相同。不取硬件序列号、MAC 地址这些能追踪人的信息。
+- 只放在需要认证的 `hello` 里，不放进无需认证的 `/v1/info`：局域网里或知道 `relayId` 的人拿不到它。
+- 读不到或文件内容不对时不带这个字段（电脑端照常运行，在日志里说明）；旧版本电脑端也没有。没有这个字段、或者格式不对时，App 不合并这台电脑。
+- App 记下每台电脑最近一次收到的 `machineId`。标识相同的几台电脑合成一行，用同一个名字：后配对的那台合进来时改用先配对的那台的名字，改名时一起改。
 
 ### 6.2 App → 插件
 

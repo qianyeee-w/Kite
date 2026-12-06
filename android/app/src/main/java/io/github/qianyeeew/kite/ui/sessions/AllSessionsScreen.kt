@@ -95,7 +95,7 @@ fun AllSessionsContent(
     val now = System.currentTimeMillis()
     val place =
         when {
-            state.hosts.size <= 1 ->
+            state.machines.size <= 1 ->
                 state.hosts
                     .firstOrNull()
                     ?.name

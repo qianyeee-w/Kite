@@ -9,6 +9,7 @@ import { parseConfig } from '@kite/core/config.js'
 import { openPluginStorage } from './src/dsh/home.js'
 import { DSH_CONFLICT_HINT, dshDescriptor, dshView } from './src/dsh/descriptor.js'
 import { loadOrCreateIdentity } from '@kite/core/tls/identity.js'
+import { loadMachineId } from '@kite/core/machine.js'
 import { startLanServer, createRelayServer } from '@kite/core/server/https.js'
 import { RelayStore } from '@kite/core/relay/settings.js'
 import { RelayTunnel } from '@kite/core/relay/tunnel.js'
@@ -146,7 +147,9 @@ async function start(ctx, config, log) {
       },
       log: (level, message) => log(level, message),
     })
-    const stream = attachStream({ server: [lan.server, relayServer.server], devices, hub, unavailable: backend.unavailable, audit })
+    // 和同一台电脑上的 host 共用的机器标识，App 用它合并显示（protocol.md 6.1「机器标识」）
+    const machineId = await loadMachineId({ warn: (message) => log('warn', message) })
+    const stream = attachStream({ server: [lan.server, relayServer.server], devices, hub, unavailable: backend.unavailable, audit, machineId })
     let admin
     try {
       admin = await startAdminServer({

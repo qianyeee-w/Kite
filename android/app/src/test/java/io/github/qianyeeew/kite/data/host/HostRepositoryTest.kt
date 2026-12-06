@@ -26,6 +26,8 @@ import javax.crypto.SecretKey
  * HostRepository 在 JVM 上的测试：DataStore 写真实的临时文件，SecretBox 用软件密钥。
  * 真机上用 Keystore 的测试见 androidTest 的 HostRepositoryDeviceTest。
  */
+private const val MACHINE = "Ab3_-xYz0123456789AbCd"
+
 class HostRepositoryTest {
     @get:Rule
     val temp = TemporaryFolder()
@@ -256,6 +258,50 @@ class HostRepositoryTest {
             assertEquals(listOf(b.hostId), repo.hosts.first().map { it.hostId })
             repo.remove("missing")
             assertEquals(1, repo.hosts.first().size)
+        }
+
+    /**
+     * protocol.md 6.1「机器标识」：同一台电脑上的第二次配对记下标识时改用第一次的名字，以后改名一起改；
+     * 格式不对的不收；重新打开后还在。
+     */
+    @Test
+    fun machineIdJoinsTheFirstPairingsNameAndRenamesTogether() =
+        runBlocking {
+            val repo = open()
+            val dsh = repo.add("书房台式机", address, "d_a", credentials)
+            val host = repo.add("DESKTOP-7Q2", address, "d_b", otherCredentials)
+            val lab = repo.add("实验室", address, "d_c", credentials)
+            repo.setMachineId(dsh.hostId, MACHINE)
+            repo.setMachineId(host.hostId, MACHINE)
+            repo.setMachineId(lab.hostId, "Zz9_-xYz0123456789AbCd")
+            assertEquals(listOf("书房台式机", "书房台式机", "实验室"), repo.hosts.first().map { it.name })
+            assertEquals(listOf(MACHINE, MACHINE, "Zz9_-xYz0123456789AbCd"), repo.hosts.first().map { it.machineId })
+
+            repo.rename(host.hostId, "书房")
+            assertEquals(listOf("书房", "书房", "实验室"), repo.hosts.first().map { it.name })
+
+            // 格式不对的不收，记下的不变
+            repo.setMachineId(dsh.hostId, "not-a-machine-id")
+            assertEquals(MACHINE, repo.get(dsh.hostId)?.machineId)
+
+            closeAll()
+            assertEquals(listOf(MACHINE, MACHINE, "Zz9_-xYz0123456789AbCd"), open(reuseFile = true).hosts.first().map { it.machineId })
+        }
+
+    @Test
+    fun hostsWithoutMachineIdRenameAlone() =
+        runBlocking {
+            val repo = open()
+            val a = repo.add("A", address, "d_a", credentials)
+            repo.add("B", address, "d_b", otherCredentials)
+            repo.rename(a.hostId, "C")
+            assertEquals(listOf("C", "B"), repo.hosts.first().map { it.name })
+            assertNull(
+                repo.hosts
+                    .first()
+                    .first()
+                    .machineId,
+            )
         }
 
     @Test

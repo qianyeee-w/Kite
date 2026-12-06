@@ -75,13 +75,50 @@ class HostRepository internal constructor(
         update(hostId) { it.copy(deviceId = validDeviceId, secret = secret) }
     }
 
-    /** 重命名。名称按 [HostNames.clean] 清理，清理后为空时抛出 IllegalArgumentException。 */
+    /**
+     * 重命名。名称按 [HostNames.clean] 清理，清理后为空时抛出 IllegalArgumentException。
+     * 同一台电脑（机器标识相同）的几次配对显示成一台、用同一个名字，所以一起改。
+     */
     suspend fun rename(
         hostId: String,
         name: String,
     ) {
         val cleaned = requireName(name)
-        update(hostId) { it.copy(name = cleaned) }
+        store.updateData { file ->
+            val target = file.hosts.firstOrNull { it.hostId == hostId }
+            require(target != null) { "主机不存在" }
+            val machine = target.machineId
+            file.copy(
+                hosts =
+                    file.hosts.map {
+                        if (it.hostId == hostId ||
+                            (machine != null && it.machineId == machine)
+                        ) {
+                            it.copy(name = cleaned)
+                        } else {
+                            it
+                        }
+                    },
+            )
+        }
+    }
+
+    /**
+     * 记下电脑端的机器标识（protocol.md 6.1「机器标识」）。格式不对的忽略；没有变化时不写文件。
+     * 已经有别的配对是这台电脑时，改用先配对的那台的名字（合成一台显示，名字要一样）。
+     */
+    suspend fun setMachineId(
+        hostId: String,
+        machineId: String,
+    ) {
+        if (!MACHINE_ID.matches(machineId)) return
+        store.updateData { file ->
+            val host = file.hosts.firstOrNull { it.hostId == hostId } ?: return@updateData file
+            if (host.machineId == machineId) return@updateData file
+            val name = file.hosts.firstOrNull { it.hostId != hostId && it.machineId == machineId }?.name ?: host.name
+            val updated = host.copy(machineId = machineId, name = name)
+            file.copy(hosts = file.hosts.map { if (it.hostId == hostId) updated else it })
+        }
     }
 
     /**
@@ -170,6 +207,7 @@ class HostRepository internal constructor(
             lastGoodAddress = stored.lastGoodAddress?.toAddressOrNull()?.takeIf { it in addresses },
             deviceId = stored.deviceId,
             credentials = open(stored),
+            machineId = stored.machineId?.takeIf { MACHINE_ID.matches(it) },
         )
     }
 
@@ -234,6 +272,8 @@ internal data class StoredHost(
     val deviceId: String,
     /** [SecretPayload] 的 JSON 经 [SecretBox] 加密后的 base64。 */
     val secret: String,
+    /** 后来加的（P2）：旧文件里没有，为 null。 */
+    val machineId: String? = null,
 )
 
 /**

@@ -35,6 +35,18 @@ class StreamEventTest {
         assertEquals(AttentionKind.APPROVAL, hello.attention.single().kind)
     }
 
+    /** protocol.md 6.1「机器标识」：格式对才收下；没有或格式不对时为 null，hello 照样有效。 */
+    @Test
+    fun parsesTheMachineIdInHello() {
+        fun machineOf(extra: String) =
+            (StreamEvent.parse(event("hello", """"protocol":1,$extra"sessions":[],"attention":[]""", "e1")) as StreamEvent.Hello).machineId
+        assertEquals("Ab3_-xYz0123456789AbCd", machineOf(""""machineId":"Ab3_-xYz0123456789AbCd","""))
+        assertNull(machineOf(""))
+        assertNull(machineOf(""""machineId":"short","""))
+        assertNull(machineOf(""""machineId":"Ab3/-xYz0123456789AbCd","""))
+        assertNull(machineOf(""""machineId":42,"""))
+    }
+
     @Test
     fun parsesEveryEventType() {
         assertEquals("s1", (parse("session.updated", """"session":${session("s1")}""") as StreamEvent.SessionUpdated).session.sessionId)

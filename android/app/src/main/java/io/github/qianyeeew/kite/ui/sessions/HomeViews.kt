@@ -132,6 +132,21 @@ internal fun agentNameOf(
 ): String? = agents.firstOrNull { it.id == agent }?.name ?: agents.firstOrNull()?.name
 
 /**
+ * 一次配对的名字：同一台电脑上有几次配对（DSH 插件和 host，protocol.md 6.1「机器标识」）时，
+ * 写成「书房台式机上的 Claude Code、Antigravity」才分得清是哪一次；还不知道它接了哪些 agent 时只写电脑名。
+ */
+@Composable
+internal fun pairingName(
+    host: HostSlice,
+    hosts: List<HostSlice>,
+): String =
+    if (hosts.count { it.machine == host.machine } > 1 && host.agents.isNotEmpty()) {
+        stringResource(R.string.session_place_on_host, host.name, host.agents.joinToString("、") { it.name })
+    } else {
+        host.name
+    }
+
+/**
  * 首页上会话的 agent 名字。同一种 agent 在两台以上电脑上都有、又没有筛选到一台时，写成「台式机上的 Claude Code」，
  * 才分得清是哪台电脑上的（[HomeState.sharedAgents]）。
  */

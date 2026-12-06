@@ -141,7 +141,7 @@ internal fun MoreProjectsSheet(
                         Column(Modifier.padding(horizontal = 20.dp)) {
                             if (index > 0) DesignDivider()
                             Text(
-                                group.name,
+                                hosts.firstOrNull { it.hostId == group.hostId }?.let { pairingName(it, hosts) } ?: group.name,
                                 style = MaterialTheme.typography.labelMedium.copy(lineHeight = 18.sp),
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.textSecondary,

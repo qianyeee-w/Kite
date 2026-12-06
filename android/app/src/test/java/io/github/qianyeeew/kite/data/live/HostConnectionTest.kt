@@ -36,6 +36,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 
 /** 测试用的时间：局域网先单独试的时间放长（测试机上第一次 TLS 握手可能较慢），经中继时试局域网的间隔缩短。 */
+private const val MACHINE = "Ab3_-xYz0123456789AbCd"
+
 private val TIMING =
     LiveTiming(
         helloTimeoutMillis = 3_000,
@@ -60,6 +62,7 @@ class HostConnectionTest {
     private val logs = CopyOnWriteArrayList<String>()
     private val goodAddresses = CopyOnWriteArrayList<HostAddress>()
     private val relayUpdates = CopyOnWriteArrayList<List<HostAddress>>()
+    private val machineUpdates = CopyOnWriteArrayList<String>()
 
     /** 每次连接尝试（connectOnce）创建一次客户端，用它来数连接尝试的次数。 */
     private val attempts = AtomicInteger()
@@ -98,6 +101,33 @@ class HostConnectionTest {
             assertEquals(setOf("s1", "s2"), state.sessions.keys)
             assertEquals(setOf("a1"), state.attention.keys)
             waitUntil { goodAddresses == listOf(plugin.address) }
+        }
+
+    /** protocol.md 6.1「机器标识」：hello 带来的标识和记下的不一样时交给 HostRepository 保存，一样时不写。 */
+    @Test
+    fun machineIdFromHelloIsSavedWhenItChanges() =
+        runBlocking<Unit> {
+            val connection = connection(host())
+            connection.start()
+            plugin.nextConnection().hello(machineId = MACHINE)
+            connection.awaitStatus { it is LinkStatus.Online }
+            waitUntil { machineUpdates.toList() == listOf(MACHINE) }
+        }
+
+    @Test
+    fun machineIdIsNotWrittenAgainWhenUnchangedOrMissing() =
+        runBlocking<Unit> {
+            val connection = connection(host(machineId = MACHINE))
+            connection.start()
+            plugin.nextConnection().hello(machineId = MACHINE)
+            connection.awaitStatus { it is LinkStatus.Online }
+            // 旧版本电脑端不带标识：也不写（不清掉记下的）
+            val legacy = connection(host().copy(hostId = "h2"))
+            legacy.start()
+            plugin.nextConnection().hello()
+            legacy.awaitStatus { it is LinkStatus.Online }
+            delay(200)
+            assertTrue(machineUpdates.isEmpty())
         }
 
     @Test
@@ -716,7 +746,8 @@ class HostConnectionTest {
     private fun host(
         addresses: List<HostAddress> = listOf(plugin.address),
         lastGood: HostAddress? = null,
-    ) = Host("h1", "PC", addresses, lastGood, "d_1", Credentials(pin, token))
+        machineId: String? = null,
+    ) = Host("h1", "PC", addresses, lastGood, "d_1", Credentials(pin, token), machineId)
 
     private fun connection(
         host: Host,
@@ -732,6 +763,7 @@ class HostConnectionTest {
             },
             markGoodAddress = { goodAddresses += it },
             updateRelayAddresses = { relayUpdates += it },
+            updateMachineId = { machineUpdates += it },
             liveEvents = liveEvents,
             log = { logs += it },
             timing = timing,

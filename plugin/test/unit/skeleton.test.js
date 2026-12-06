@@ -51,7 +51,10 @@ test('enabled: false 时不注册任何生命周期', async () => {
 test('默认启用：注册一个生命周期，打开状态目录，卸载函数可调用', async () => {
   const home = await mkdtemp(join(tmpdir(), 'kite-skeleton-'))
   const previous = process.env.DSH_HOME
+  const previousMachine = process.env.KITE_MACHINE_HOME
   process.env.DSH_HOME = home
+  // 机器标识也放进临时目录，不写到用户自己的数据目录里
+  process.env.KITE_MACHINE_HOME = join(home, 'machine')
   try {
     /** @type {Promise<() => Promise<void>> | undefined} */
     let pending
@@ -67,11 +70,14 @@ test('默认启用：注册一个生命周期，打开状态目录，卸载函�
     const dispose = await pending
     assert.ok((await stat(join(home, 'kite'))).isDirectory())
     assert.ok((await stat(join(home, 'kite', 'tls-cert.pem'))).isFile())
+    assert.ok((await stat(join(home, 'machine', 'machine-id'))).isFile())
     assert.equal(typeof dispose, 'function')
     await dispose()
   } finally {
     if (previous === undefined) delete process.env.DSH_HOME
     else process.env.DSH_HOME = previous
+    if (previousMachine === undefined) delete process.env.KITE_MACHINE_HOME
+    else process.env.KITE_MACHINE_HOME = previousMachine
     await rm(home, { recursive: true, force: true })
   }
 })
@@ -120,12 +126,17 @@ function isFree(port) {
 async function withHome(fn) {
   const home = await mkdtemp(join(tmpdir(), 'kite-skeleton-'))
   const previous = process.env.DSH_HOME
+  const previousMachine = process.env.KITE_MACHINE_HOME
   process.env.DSH_HOME = home
+  // 机器标识也放进临时目录，不写到用户自己的数据目录里
+  process.env.KITE_MACHINE_HOME = join(home, 'machine')
   try {
     await fn(home)
   } finally {
     if (previous === undefined) delete process.env.DSH_HOME
     else process.env.DSH_HOME = previous
+    if (previousMachine === undefined) delete process.env.KITE_MACHINE_HOME
+    else process.env.KITE_MACHINE_HOME = previousMachine
     await rm(home, { recursive: true, force: true })
   }
 }

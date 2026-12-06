@@ -56,10 +56,11 @@ function rejectUpgrade(socket, status, code, message, headers = {}) {
  *   unavailable: import('../backend.js').UnavailableText,
  *   audit?: (event: string, detail?: Record<string, string>) => void,
  *   pingIntervalMs?: number,
- * }} options
+ *   machineId?: string | undefined,
+ * }} options machineId：hello 里的机器标识（machine.js），没有时不带这个字段
  * @returns {{ close: () => void, connections: () => number }}
  */
-export function attachStream({ server, devices, hub, unavailable, audit, pingIntervalMs = PING_INTERVAL_MS }) {
+export function attachStream({ server, devices, hub, unavailable, audit, pingIntervalMs = PING_INTERVAL_MS, machineId }) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_INBOUND_BYTES, perMessageDeflate: false })
   /** @type {Map<string, Set<import('ws').WebSocket>>} deviceId → 连接 */
   const byDevice = new Map()
@@ -120,7 +121,11 @@ export function attachStream({ server, devices, hub, unavailable, audit, pingInt
     })
 
     hub.snapshot(deviceId).then((state) => {
-      send({ type: 'hello', eventId: randomUUID(), protocol: PROTOCOL_VERSION, sessions: state.sessions, attention: state.attention })
+      send({
+        type: 'hello', eventId: randomUUID(), protocol: PROTOCOL_VERSION,
+        ...(machineId === undefined ? {} : { machineId }),
+        sessions: state.sessions, attention: state.attention,
+      })
       const queued = pending ?? []
       pending = undefined
       for (const message of queued) send(message)

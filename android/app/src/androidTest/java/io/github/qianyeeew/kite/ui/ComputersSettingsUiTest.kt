@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -82,6 +84,36 @@ class ComputersSettingsUiTest {
             assertEquals(listOf(true), pairing)
         }
         save("computers-settings")
+    }
+
+    /** 同一台电脑上的 DSH 插件和 host（protocol.md 6.1「机器标识」）：名字写一次，下面两行各自点进自己的那次配对。 */
+    @Test
+    fun pairingsOfOneComputerShareOneName() {
+        var opened = ""
+        render(
+            rows =
+                listOf(
+                    HostRow("desk-dsh", "书房台式机", address, LinkStatus.Online(address), listOf(AgentInfo("dsh", "DSH", "0.2.2"))),
+                    HostRow("lab", "实验室", null, LinkStatus.Offline(OfflineReason.UNREACHABLE, 1_000)),
+                    HostRow(
+                        "desk-host",
+                        "书房台式机",
+                        null,
+                        LinkStatus.Offline(OfflineReason.UNREACHABLE, 1_000),
+                        listOf(AgentInfo("claude-code", "Claude Code")),
+                        machine = "desk-dsh",
+                    ),
+                ),
+            onOpenHost = { opened = it },
+        )
+        compose.onAllNodesWithText("书房台式机").assertCountEquals(1)
+        compose.onNodeWithTag("machine:desk-dsh").assertIsDisplayed()
+        compose.onNodeWithTag("computer-agent:desk-host/claude-code", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("computer:desk-host").performClick()
+        compose.runOnIdle { assertEquals("desk-host", opened) }
+        compose.onNodeWithTag("computer:desk-dsh").performClick()
+        compose.runOnIdle { assertEquals("desk-dsh", opened) }
+        save("computers-settings-merged")
     }
 
     @Test
@@ -160,6 +192,7 @@ class ComputersSettingsUiTest {
     }
 
     private fun render(
+        rows: List<HostRow> = hosts,
         enabled: () -> Boolean = { true },
         taskDone: () -> Boolean = { true },
         status: DeviceStatus = DeviceStatus(canNotify = true, ignoringBatteryOptimizations = false),
@@ -174,7 +207,7 @@ class ComputersSettingsUiTest {
         compose.setContent {
             KiteTheme {
                 ComputersSettingsContent(
-                    hosts = hosts,
+                    hosts = rows,
                     notificationsEnabled = enabled(),
                     status = status,
                     versionName = "0.1.0-rc.1",
