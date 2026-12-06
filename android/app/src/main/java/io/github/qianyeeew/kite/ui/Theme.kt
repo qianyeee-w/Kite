@@ -98,10 +98,18 @@ data class DesignColors(
 
     /** 黄色票据上的次要字。 */
     val onKiteSecondary: Color get() = KiteInkSecondary
+
+    /** 黄色票据上的朱色：危险写法的划线、提示图标和改动预览里的减号（图形和白底上的字，两种明暗都一样）。 */
+    val onKiteDanger: Color get() = KiteDanger
+
+    /** 黄色票据上改动预览（白底）里的加号。 */
+    val onKiteAdded: Color get() = KiteAdded
 }
 
 private val KiteInk = Color(0xFF161B2E)
 private val KiteInkSecondary = Color(0xFF4D4111)
+private val KiteDanger = Color(0xFFB42A12)
+private val KiteAdded = Color(0xFF1F6B3B)
 
 internal val LightDesignColors =
     DesignColors(

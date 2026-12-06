@@ -131,6 +131,8 @@ fun ChatScreen(
     onOpenPlan: () -> Unit = {},
     /** 看某一轮的改动。 */
     onOpenChanges: (turn: Int, fileIndex: Int) -> Unit = { _, _ -> },
+    /** 审批改文件时点「看全部」：整屏看要做的改动。 */
+    onOpenApprovalChange: (attentionId: String) -> Unit = {},
     /** 另开的对话建好了：进入它（text 放进它的输入框）。 */
     onForked: (ForkState.Done) -> Unit = {},
 ) {
@@ -185,7 +187,7 @@ fun ChatScreen(
                 onReturnedTextShown = viewModel::consumeReturnedText,
                 onOpenChanges = onOpenChanges,
             ),
-        attentionActions = AttentionCardActions.of(viewModel.attention),
+        attentionActions = AttentionCardActions.of(viewModel.attention, onOpenChange = { onOpenApprovalChange(it.attentionId) }),
         attentionNotice = attentionNotice,
         onDismissAttentionNotice = viewModel.attention::dismissNotice,
         initialDraft = viewModel.initialDraft,
@@ -453,6 +455,9 @@ private fun MessageList(
     ) {
         if (state.unconfirmed) {
             item(key = "unconfirmed-line") { UnconfirmedLine() }
+        } else if (state.session?.status == SessionStatus.WAITING && state.attention.isNotEmpty() && state.online) {
+            // 停在审批或提问上：尾巴末端换成小风筝，写「等你决定」（设计规格「会话：审批改文件」）
+            item(key = "waiting-line") { WaitingLine(tail = currentTurnTail(blocks)) }
         } else if (state.running) {
             item(key = "running-line") {
                 RunningLine(
@@ -566,7 +571,13 @@ private fun AttentionPanel(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         state.attention.forEach { attention ->
-            AttentionCard(attention, state.attentionUi[attention.attentionId] ?: AttentionUi(), actions, cwd = state.session?.cwd)
+            AttentionCard(
+                attention,
+                state.attentionUi[attention.attentionId] ?: AttentionUi(),
+                actions,
+                cwd = state.session?.cwd,
+                agentName = state.agentName,
+            )
         }
     }
 }

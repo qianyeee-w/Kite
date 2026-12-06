@@ -549,6 +549,27 @@ fun RunningLine(
     }
 }
 
+/** 会话停在审批或提问上：尾巴末端是小风筝，后面黄字「等你决定」。 */
+@Composable
+fun WaitingLine(
+    modifier: Modifier = Modifier,
+    tail: List<TailKind> = emptyList(),
+) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("waiting-line"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Tail(tail, end = TailEnd.WAITING)
+        Text(
+            stringResource(R.string.chat_waiting_decision),
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            color = DesignTheme.colors.waitingText,
+        )
+    }
+}
+
 /** 断线前还在运行，重新连上之前不知道结果（落地方案 B1）：不转圈，只写一句。 */
 @Composable
 fun UnconfirmedLine(modifier: Modifier = Modifier) {

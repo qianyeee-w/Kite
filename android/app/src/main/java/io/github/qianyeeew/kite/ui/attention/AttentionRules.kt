@@ -4,6 +4,15 @@ import io.github.qianyeeew.kite.data.api.Approval
 import io.github.qianyeeew.kite.data.api.Attention
 import io.github.qianyeeew.kite.data.api.AttentionKind
 import io.github.qianyeeew.kite.data.live.HostLiveState
+import io.github.qianyeeew.kite.ui.chat.ChangeHunk
+import io.github.qianyeeew.kite.ui.chat.DiffKind
+import io.github.qianyeeew.kite.ui.chat.DiffLine
+import io.github.qianyeeew.kite.ui.chat.FileChange
+import io.github.qianyeeew.kite.ui.chat.TRUNCATION_MARK
+import io.github.qianyeeew.kite.ui.chat.fileName
+import io.github.qianyeeew.kite.ui.chat.lineDiff
+import io.github.qianyeeew.kite.ui.chat.lines
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
@@ -71,8 +80,65 @@ fun approvalTarget(approval: Approval): String? {
             ApprovalAction.EDIT -> "file_path"
             ApprovalAction.OTHER -> return null
         }
-    return (input[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.takeIf { it.isNotBlank() }
+    return input.string(key)?.takeIf { it.isNotBlank() }
 }
+
+private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+
+/**
+ * 审批改文件时要做的改动（还没改，设计规格「会话：审批改文件」）：`edit` 是改动前后的对比，`write` 是写入的全部内容。
+ * 参数里没有路径或内容时为 null。插件截断过的参数（protocol.md 5.2）对比不完整，不给行数。
+ */
+fun approvalChange(approval: Approval): FileChange? {
+    if (approvalAction(approval.toolName) != ApprovalAction.EDIT) return null
+    val input = approval.input ?: return null
+    val path = input.string("file_path")?.takeIf { it.isNotBlank() } ?: return null
+    val hunk =
+        if (approval.toolName == "edit") {
+            val old = input.string("old_string") ?: return null
+            val new = input.string("new_string") ?: return null
+            ChangeHunk(lineDiff(old, new), clipped = isClippedInput(old) || isClippedInput(new))
+        } else {
+            val content = input.string("content") ?: return null
+            ChangeHunk(if (content.isEmpty()) emptyList() else lines(content).map { DiffLine(DiffKind.ADDED, it) }, isClippedInput(content))
+        }
+    val added = hunk.lines.count { it.kind == DiffKind.ADDED }
+    val removed = hunk.lines.count { it.kind == DiffKind.REMOVED }
+    return FileChange(path, fileName(path), added.takeUnless { hunk.clipped }, removed.takeUnless { hunk.clipped }, listOf(hunk))
+}
+
+/** 插件截断的字符串：截到上限再加一个省略号（protocol.md 5.2）。 */
+private fun isClippedInput(text: String) = text.length > TOOL_INPUT_STRING_LIMIT && text.endsWith(TRUNCATION_MARK)
+
+private const val TOOL_INPUT_STRING_LIMIT = 2_000
+
+/** 票据上的改动预览：改了的行（不含没变的上下文）里的前几行，[more] 是剩下的行数。 */
+data class ChangePreview(
+    val lines: List<DiffLine>,
+    val more: Int,
+    /** 参数被截断过，后面还有看不到的内容。 */
+    val clipped: Boolean,
+)
+
+fun changePreview(change: FileChange): ChangePreview {
+    val changed = change.hunks.flatMap { hunk -> hunk.lines.filter { it.kind != DiffKind.CONTEXT } }
+    return ChangePreview(
+        lines = changed.take(APPROVAL_PREVIEW_LINES),
+        more = (changed.size - APPROVAL_PREVIEW_LINES).coerceAtLeast(0),
+        clipped = change.hunks.any { it.clipped },
+    )
+}
+
+/** 票据上最多预览几行改动（设计规格：最多 4 行，「看全部」进看改动）。 */
+const val APPROVAL_PREVIEW_LINES = 4
+
+/** 显示用的目录：Linux、macOS 的家目录写成 `~`（`/home/me/code/kite` → `~/code/kite`）。 */
+fun displayDirectory(path: String): String {
+    val home = HOME_PREFIX.find(path)?.value ?: return path
+    return "~" + path.substring(home.length)
+}
+
+private val HOME_PREFIX = Regex("^(/home/[^/]+|/Users/[^/]+)(?=/|$)")
 
 /**
  * 从通知点进一个事项时打开哪个会话：事项自己的会话，或者在会话摘要里列出了它的会话（子代理发起的事项挂在父会话上）。

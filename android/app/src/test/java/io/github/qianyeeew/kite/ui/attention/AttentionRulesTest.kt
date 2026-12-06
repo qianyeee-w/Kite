@@ -8,6 +8,7 @@ import io.github.qianyeeew.kite.data.api.Question
 import io.github.qianyeeew.kite.data.api.QuestionSet
 import io.github.qianyeeew.kite.data.api.SessionSummary
 import io.github.qianyeeew.kite.data.live.HostLiveState
+import io.github.qianyeeew.kite.ui.chat.DiffKind
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
@@ -95,5 +96,61 @@ class AttentionRulesTest {
         assertNull(attentionSession(host, "missing"))
         assertNull(attentionSession(null, "a1"))
         assertNull(attentionSession(host.copy(sessions = emptyMap()), "a1"))
+    }
+
+    @Test
+    fun editApprovalChangeIsTheDiffOfOldAndNew() {
+        val change =
+            approvalChange(
+                Approval(
+                    "edit",
+                    input =
+                        JsonObject(
+                            mapOf(
+                                "file_path" to JsonPrimitive("/home/me/kite/src/a.kt"),
+                                "old_string" to JsonPrimitive("val a = 1\nval b = 2"),
+                                "new_string" to JsonPrimitive("val a = 1\nval b = 3\nval c = 4"),
+                            ),
+                        ),
+                ),
+            )!!
+        assertEquals("a.kt", change.name)
+        assertEquals(2, change.added)
+        assertEquals(1, change.removed)
+        val preview = changePreview(change)
+        // 预览只放改了的行，不放没变的上下文
+        assertEquals(listOf(DiffKind.REMOVED, DiffKind.ADDED, DiffKind.ADDED), preview.lines.map { it.kind })
+        assertEquals(0, preview.more)
+        assertEquals(false, preview.clipped)
+    }
+
+    @Test
+    fun writeApprovalPreviewsTheFirstFourLines() {
+        val content = (1..19).joinToString("\n") { "line $it" }
+        val change = approvalChange(approval("write", "file_path" to "README.md", "content" to content).approval!!)!!
+        assertEquals(19, change.added)
+        val preview = changePreview(change)
+        assertEquals(listOf("line 1", "line 2", "line 3", "line 4"), preview.lines.map { it.text })
+        assertEquals(APPROVAL_PREVIEW_LINES, preview.lines.size)
+        assertEquals(15, preview.more)
+    }
+
+    @Test
+    fun clippedApprovalInputHasNoLineCounts() {
+        val clipped = "x".repeat(2_000) + "…"
+        val change = approvalChange(approval("write", "file_path" to "big.txt", "content" to clipped).approval!!)!!
+        assertNull(change.added)
+        assertEquals(true, changePreview(change).clipped)
+        // 没有内容、不是改文件时没有预览
+        assertNull(approvalChange(approval("write", "file_path" to "a.txt").approval!!))
+        assertNull(approvalChange(approval("bash", "command" to "ls").approval!!))
+    }
+
+    @Test
+    fun directoriesUnderHomeAreShortened() {
+        assertEquals("~/code/kite", displayDirectory("/home/me/code/kite"))
+        assertEquals("~/code", displayDirectory("/Users/me/code"))
+        assertEquals("/srv/app", displayDirectory("/srv/app"))
+        assertEquals("C:\\Users\\me\\code", displayDirectory("C:\\Users\\me\\code"))
     }
 }
