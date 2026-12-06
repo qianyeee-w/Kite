@@ -1,10 +1,7 @@
 package io.github.qianyeeew.kite.ui.common
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -44,10 +41,10 @@ fun MessageDialog(
     body: String,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_done)) } },
-        title = { Text(title) },
-        text = { Column { Text(body) } },
+    DesignDialog(
+        onDismiss = onDismiss,
+        title = title,
+        body = body,
+        confirm = DialogAction(stringResource(R.string.action_done), onDismiss),
     )
 }

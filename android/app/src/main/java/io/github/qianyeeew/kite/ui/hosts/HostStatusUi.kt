@@ -1,23 +1,11 @@
 package io.github.qianyeeew.kite.ui.hosts
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import io.github.qianyeeew.kite.R
 import io.github.qianyeeew.kite.data.live.LinkStatus
 import io.github.qianyeeew.kite.data.live.OfflineReason
 import io.github.qianyeeew.kite.data.live.PairingReason
-import io.github.qianyeeew.kite.ui.DesignTheme
 
 /** 状态是否需要用户处理（显示为错误色）。 */
 val LinkStatus.needsAttention: Boolean
@@ -37,21 +25,6 @@ val LinkStatus.offersRepair: Boolean
  */
 val LinkStatus.offersRetry: Boolean
     get() = this is LinkStatus.Offline || this is LinkStatus.DshIncompatible
-
-@Composable
-fun statusLabel(status: LinkStatus): String =
-    stringResource(
-        when (status) {
-            is LinkStatus.Online -> R.string.status_online
-            LinkStatus.Connecting -> R.string.status_connecting
-            LinkStatus.Stopped -> R.string.status_stopped
-            is LinkStatus.Offline -> R.string.status_offline
-            is LinkStatus.DshIncompatible -> R.string.status_dsh_incompatible
-            is LinkStatus.NeedsPairing -> R.string.status_needs_pairing
-            LinkStatus.FingerprintMismatch -> R.string.status_fingerprint_mismatch
-            is LinkStatus.AppTooOld -> R.string.status_app_too_old
-        },
-    )
 
 @Composable
 fun statusDetail(status: LinkStatus): String =
@@ -84,29 +57,3 @@ fun statusDetail(status: LinkStatus): String =
         LinkStatus.FingerprintMismatch -> stringResource(R.string.status_detail_fingerprint_mismatch)
         is LinkStatus.AppTooOld -> stringResource(R.string.status_detail_app_too_old, status.protocol)
     }
-
-/** 彩色圆点加状态文字。 */
-@Composable
-fun StatusBadge(
-    status: LinkStatus,
-    modifier: Modifier = Modifier,
-) {
-    val color =
-        when {
-            status is LinkStatus.Online -> DesignTheme.colors.textSecondary
-            status.needsAttention -> MaterialTheme.colorScheme.error
-            else -> MaterialTheme.colorScheme.outline
-        }
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(
-            Modifier
-                .size(6.dp)
-                .background(color, CircleShape),
-        )
-        Text(
-            statusLabel(status),
-            style = MaterialTheme.typography.labelMedium,
-            color = if (status.needsAttention) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}

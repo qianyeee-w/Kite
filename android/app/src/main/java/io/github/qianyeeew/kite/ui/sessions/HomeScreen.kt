@@ -48,10 +48,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.qianyeeew.kite.R
@@ -747,14 +750,22 @@ private fun offlineDuration(millis: Long): String {
     }
 }
 
+/** 还没有会话（设计规格第 10 节「空状态」）：标题和一句话，指向底部的输入框；没有记号，也不用黄色。 */
 @Composable
 private fun EmptySessions() {
-    Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.sessions_empty_title), style = MaterialTheme.typography.titleMedium, color = DesignTheme.colors.text)
+    Column(Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 24.dp).testTag("sessions-empty")) {
+        Text(
+            stringResource(R.string.sessions_empty_title),
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, lineHeight = 24.sp),
+            fontWeight = FontWeight.SemiBold,
+            color = DesignTheme.colors.text,
+            modifier = Modifier.semantics { heading() },
+        )
         Text(
             stringResource(R.string.sessions_empty_body),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
             color = DesignTheme.colors.textSecondary,
+            modifier = Modifier.padding(top = 6.dp),
         )
     }
 }

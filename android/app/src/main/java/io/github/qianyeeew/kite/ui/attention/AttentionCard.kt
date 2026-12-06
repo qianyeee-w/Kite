@@ -20,11 +20,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,6 +71,8 @@ import io.github.qianyeeew.kite.data.attention.QuestionProblem
 import io.github.qianyeeew.kite.ui.CodeTextStyles
 import io.github.qianyeeew.kite.ui.DesignTheme
 import io.github.qianyeeew.kite.ui.chat.DiffKind
+import io.github.qianyeeew.kite.ui.common.DesignDialog
+import io.github.qianyeeew.kite.ui.common.DialogAction
 import io.github.qianyeeew.kite.ui.common.KiteMark
 import io.github.qianyeeew.kite.ui.common.StatusMark
 import io.github.qianyeeew.kite.ui.common.StatusMarker
@@ -528,20 +528,20 @@ private fun AllowAlways(
         )
     }
     if (confirming) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.attention_allow_always_title)) },
-            text = { Text(stringResource(R.string.attention_allow_always_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
+        DesignDialog(
+            onDismiss = { confirming = false },
+            title = stringResource(R.string.attention_allow_always_title),
+            body = stringResource(R.string.attention_allow_always_body),
+            confirm =
+                DialogAction(
+                    stringResource(R.string.attention_allow_always_confirm),
+                    {
                         confirming = false
                         actions.onDecide(attention, ApprovalDecision.ALLOW_ALWAYS)
                     },
-                    modifier = Modifier.testTag(ALLOW_ALWAYS_CONFIRM_TAG),
-                ) { Text(stringResource(R.string.attention_allow_always_confirm)) }
-            },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.action_cancel)) } },
+                    tag = ALLOW_ALWAYS_CONFIRM_TAG,
+                ),
+            dismiss = DialogAction(stringResource(R.string.action_cancel), { confirming = false }),
         )
     }
 }

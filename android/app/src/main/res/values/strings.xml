@@ -59,15 +59,7 @@
     <string name="refused_reinstalled">如果你刚在那台电脑上重装过 Kite，回到电脑前重新配对就好。</string>
     <string name="host_address_delete">删除这个地址</string>
     <string name="no_hosts_title">还没有配对电脑</string>
-    <string name="no_hosts_body">在电脑上打开 Kite 配对页（DSH 插件或 kite-host），然后扫码配对。</string>
-    <string name="status_online">在线</string>
-    <string name="status_connecting">连接中</string>
-    <string name="status_stopped">未连接</string>
-    <string name="status_offline">离线</string>
-    <string name="status_dsh_incompatible">DSH 版本不兼容</string>
-    <string name="status_needs_pairing">需要重新配对</string>
-    <string name="status_fingerprint_mismatch">证书指纹不一致</string>
-    <string name="status_app_too_old">需要升级 App</string>
+    <string name="no_hosts_body">Kite 要先和你的电脑配对。在电脑上打开 Kite 配对页（DSH 插件或 kite-host），点「生成配对码」，再用手机扫页面上的二维码。</string>
 
     <string name="status_detail_online">已连接到 %1$s。</string>
     <string name="status_detail_connecting">正在连接这台电脑……</string>
@@ -214,7 +206,7 @@
     <string name="offline_hours">%1$d 小时</string>
     <string name="offline_days">%1$d 天</string>
     <string name="sessions_empty_title">还没有会话</string>
-    <string name="sessions_empty_body">点「新建会话」开始。在电脑上的 DeepSeek Harness 中新建的会话也会出现在这里。</string>
+    <string name="sessions_empty_body">在下面写一件事交给 agent，就开始了。在电脑上新建的会话也会出现在这里。</string>
     <string name="sessions_untitled">新会话</string>
     <string name="sessions_stale">不在线，下面是上次连接时的内容。</string>
 
