@@ -33,11 +33,9 @@ button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2p
         <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
           <span style="font-size:17px;line-height:24px;font-weight:600">书房台式机</span>
           <span style="font-size:13px;line-height:19px;color:#565D72">在线，走局域网</span>
-          <div style="display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
             <sc-for list="{{ agents }}" as="g" hint-placeholder-count="3">
-              <span style="display:flex;align-items:center;gap:6px;font-size:12.5px;line-height:18px;color:#2C3247">
-                <span style="width:20px;height:20px;border-radius:6px;background:#161B2E;color:#F2F4F7;display:grid;place-items:center;font-weight:700;font-size:10.5px">{{ g.l }}</span>{{ g.name }}
-              </span>
+              <span style="height:28px;padding:0 11px;border-radius:14px;background:#E3E6EC;display:flex;align-items:center;gap:6px;font-size:12.5px;line-height:18px;color:#2C3247"><span style="font-weight:600;color:#161B2E">{{ g.name }}</span>{{ g.ver }}</span>
             </sc-for>
           </div>
         </div>
@@ -95,9 +93,9 @@ class Component extends DCLogic {
   renderVals() {
     return {
       agents: [
-        { l: 'D', name: 'DSH 0.2.2' },
-        { l: 'C', name: 'Claude Code' },
-        { l: 'A', name: 'Antigravity' }
+        { name: 'DSH', ver: '0.2.2' },
+        { name: 'Claude Code', ver: '' },
+        { name: 'Antigravity', ver: '' }
       ],
       toggles: [
         { label: '需要我时通知', desc: '审批和提问，立刻响' },
