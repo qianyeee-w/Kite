@@ -19,7 +19,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2p
 @media (prefers-reduced-motion: reduce){.kpulse{animation:none}}
 </style>
 </helmet>
-<div style="width:390px;height:1330px;box-sizing:border-box;background:#F2F4F7;color:#161B2E;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;position:relative;overflow:hidden;display:flex;flex-direction:column">
+<div style="width:390px;height:1280px;box-sizing:border-box;background:#F2F4F7;color:#161B2E;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;position:relative;overflow:hidden;display:flex;flex-direction:column">
   <div style="height:36px;flex-shrink:0"></div>
   <header style="height:52px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 10px">
     <button type="button" style="display:flex;align-items:center;gap:8px;height:44px;padding:0 10px;border:0;background:transparent;font-size:15px;font-weight:600;color:#161B2E">
@@ -33,26 +33,20 @@ button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2p
   </header>
 
   <main style="flex:1;overflow:hidden;padding:2px 20px 120px;display:flex;flex-direction:column">
-    <div style="padding:0 2px">
-      <sc-if value="{{ hasCount }}" hint-placeholder-val="{{ true }}">
-        <h1 style="margin:6px 0 0;font-size:30px;line-height:42px;font-weight:700;letter-spacing:-0.01em"><span style="position:relative;display:inline-block;white-space:nowrap;margin:0 5px 0 3px"><span aria-hidden="true" style="position:absolute;left:-4px;right:-4px;bottom:3px;height:15px;background:#FFC83D;border-radius:5px 8px 6px 9px;transform:rotate(-1.5deg)"></span><span style="position:relative">{{ count }} 件事</span></span>等你</h1>
-      </sc-if>
-      <sc-if value="{{ allClear }}" hint-placeholder-val="{{ false }}">
-        <h1 style="margin:6px 0 0;font-size:30px;line-height:42px;font-weight:700;letter-spacing:-0.01em">没有事等你</h1>
-      </sc-if>
-      <p style="margin:6px 0 0;font-size:14px;line-height:20px;color:#565D72">另有 2 个任务在进行，两台电脑都在线</p>
-    </div>
+    <sc-if value="{{ hasCount }}" hint-placeholder-val="{{ true }}">
+      <h2 style="margin:6px 2px 0;font-size:13px;line-height:20px;font-weight:600;color:#565D72">等你</h2>
+    </sc-if>
 
     <sc-if value="{{ showApproval }}" hint-placeholder-val="{{ true }}">
-      <div style="position:relative;margin-top:14px;padding-bottom:10px">
+      <div style="position:relative;margin-top:8px;padding-bottom:10px">
         <div aria-hidden="true" style="position:absolute;left:18px;right:18px;bottom:0;height:30px;border-radius:0 0 18px 18px;background:#FFE9AE"></div>
         <article style="position:relative;background:#FFC83D;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 1px 0 rgba(22,27,46,.08)">
           <div style="display:flex;align-items:flex-start;gap:10px">
             <div style="flex:1;min-width:0">
               <div style="font-size:15px;line-height:20px;font-weight:600">发布 v0.2 安装包</div>
-              <div style="font-size:12.5px;line-height:17px;color:#4D4111">Claude Code，2 分钟前</div>
+              <div style="font-size:12.5px;line-height:17px;color:#4D4111">Claude Code，在 kite 里，2 分钟前</div>
             </div>
-            <span style="height:24px;padding:0 9px;border-radius:12px;background:rgba(22,27,46,.1);font-size:12.5px;line-height:24px;font-weight:600">kite</span>
+            <span aria-label="第 1 件，共 {{ count }} 件" style="height:24px;padding:0 9px;border-radius:12px;background:#161B2E;color:#FFC83D;font-size:12.5px;line-height:24px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap">1 / {{ count }}</span>
           </div>
           <div style="background:rgba(22,27,46,.08);border-radius:14px;padding:11px 14px 12px">
             <div style="font-size:12.5px;line-height:18px;font-weight:600;color:#3D3410;margin-bottom:4px">想运行命令</div>
@@ -76,13 +70,12 @@ button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2p
     </sc-if>
 
     <sc-if value="{{ showQuestion }}" hint-placeholder-val="{{ false }}">
-      <article style="margin-top:16px;background:#FFC83D;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px">
+      <article style="margin-top:8px;background:#FFC83D;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px">
         <div style="display:flex;align-items:flex-start;gap:10px">
           <div style="flex:1;min-width:0">
             <div style="font-size:15px;line-height:20px;font-weight:600">迁移旧配对数据</div>
-            <div style="font-size:12.5px;line-height:17px;color:#4D4111">DSH，刚刚</div>
+            <div style="font-size:12.5px;line-height:17px;color:#4D4111">DSH，在 kite 里，刚刚</div>
           </div>
-          <span style="height:24px;padding:0 9px;border-radius:12px;background:rgba(22,27,46,.1);font-size:12.5px;line-height:24px;font-weight:600">kite</span>
         </div>
         <div style="font-size:17px;line-height:25px;font-weight:600">迁移前要先备份 devices.json 吗？</div>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
@@ -93,7 +86,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2p
       </article>
     </sc-if>
 
-    <section style="margin-top:20px">
+    <section style="margin-top:{{ runTop }}">
       <h2 style="margin:0 2px 2px;font-size:13px;line-height:20px;font-weight:600;color:#565D72">正在做</h2>
       <sc-for list="{{ running }}" as="r" hint-placeholder-count="2">
         <a href="Session.dc.html" style="display:flex;flex-direction:column;gap:7px;padding:12px 2px;border-bottom:1px solid #DDE1E8;text-decoration:none;color:#161B2E">
@@ -161,7 +154,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2p
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1330}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1280}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -195,7 +188,7 @@ class Component extends DCLogic {
     return {
       count: stage === 0 ? 2 : 1,
       hasCount: stage < 2,
-      allClear: stage === 2,
+      runTop: stage < 2 ? '24px' : '6px',
       showApproval: stage === 0,
       showQuestion: stage === 1,
       pct: (st.p || 0) + '%',
