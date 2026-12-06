@@ -19,7 +19,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2p
 @media (prefers-reduced-motion: reduce){.kpulse{animation:none}}
 </style>
 </helmet>
-<div style="width:390px;height:1300px;box-sizing:border-box;background:#F2F4F7;color:#161B2E;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;position:relative;overflow:hidden;display:flex;flex-direction:column">
+<div style="width:390px;height:1330px;box-sizing:border-box;background:#F2F4F7;color:#161B2E;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;position:relative;overflow:hidden;display:flex;flex-direction:column">
   <div style="height:36px;flex-shrink:0"></div>
   <header style="height:52px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 10px">
     <button type="button" style="display:flex;align-items:center;gap:8px;height:44px;padding:0 10px;border:0;background:transparent;font-size:15px;font-weight:600;color:#161B2E">
@@ -116,7 +116,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2p
       </sc-for>
     </section>
 
-    <section style="margin-top:24px">
+    <div aria-hidden="true" style="height:8px;margin:20px -20px 0;background:#E6E9EF;flex-shrink:0"></div>
+    <section style="margin-top:20px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin:0 2px">
         <h2 style="margin:0;font-size:13px;line-height:20px;font-weight:600;color:#565D72">最近结果</h2>
         <div role="group" aria-label="最近结果的排列方式" style="display:flex;gap:2px;padding:2px;border-radius:18px;background:#E3E6EC">
@@ -163,7 +164,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2p
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1330}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
