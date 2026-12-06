@@ -60,7 +60,11 @@ button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2p
         </div>
       </sc-for>
     </a>
-    <div style="font-size:12.5px;line-height:18px;color:#565D72;margin-top:-4px">这一轮用了 3 分 12 秒</div>
+    <div role="separator" aria-label="这一轮结束，用了 3 分 12 秒" style="display:flex;align-items:center;gap:10px;margin:2px 0 8px">
+      <span aria-hidden="true" style="flex:1;height:1px;background:#CDD2DC"></span>
+      <span style="font-size:12.5px;line-height:18px;color:#565D72;white-space:nowrap">这一轮用了 3 分 12 秒</span>
+      <span aria-hidden="true" style="flex:1;height:1px;background:#CDD2DC"></span>
+    </div>
 
     <div style="align-self:flex-end;max-width:286px;background:#E1E6F3;border-radius:20px 20px 6px 20px;padding:10px 14px;font-size:15px;line-height:24px">顺便把完整的 relay-e2e 跑一遍</div>
 
