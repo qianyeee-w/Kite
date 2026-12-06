@@ -52,6 +52,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.qianyeeew.kite.R
 import io.github.qianyeeew.kite.ui.common.BlockButton
+import io.github.qianyeeew.kite.ui.common.CENTERED_LINE_TAG
+import io.github.qianyeeew.kite.ui.common.CenteredLine
 import io.github.qianyeeew.kite.ui.common.CounterPill
 import io.github.qianyeeew.kite.ui.common.DesignDivider
 import io.github.qianyeeew.kite.ui.common.DesignSwitch
@@ -72,11 +74,9 @@ import io.github.qianyeeew.kite.ui.common.SectionHeader
 import io.github.qianyeeew.kite.ui.common.StatusMark
 import io.github.qianyeeew.kite.ui.common.StatusMarker
 import io.github.qianyeeew.kite.ui.common.TAIL_TAG
-import io.github.qianyeeew.kite.ui.common.TURN_END_LINE_TAG
 import io.github.qianyeeew.kite.ui.common.Tail
 import io.github.qianyeeew.kite.ui.common.TailEnd
 import io.github.qianyeeew.kite.ui.common.TailKind
-import io.github.qianyeeew.kite.ui.common.TurnEndLine
 import io.github.qianyeeew.kite.ui.common.TwoLineRow
 import io.github.qianyeeew.kite.ui.common.designPanel
 import org.junit.Assert.assertEquals
@@ -131,7 +131,7 @@ class DesignComponentsUiTest {
                     Tail(List(30) { TailKind.RUN }, end = TailEnd.RUNNING)
                     SectionBand(bleed = 20.dp)
                     CounterPill("1 / 2", "第 1 件，共 2 件")
-                    TurnEndLine("这一轮用了 3 分 12 秒")
+                    CenteredLine("这一轮用了 3 分 12 秒")
                 }
             }
         }
@@ -151,7 +151,7 @@ class DesignComponentsUiTest {
         assertEquals(root, band.width, 1f)
         assertEquals(0f, band.left, 1f)
         compose.onNodeWithContentDescription("第 1 件，共 2 件").assertIsDisplayed()
-        compose.onNodeWithTag(TURN_END_LINE_TAG).assertIsDisplayed()
+        compose.onNodeWithTag(CENTERED_LINE_TAG).assertIsDisplayed()
     }
 
     /** 看上去 32、34、44、48 高，和样稿一致。 */
@@ -314,7 +314,7 @@ class DesignComponentsUiTest {
                 KiteMark(height = 20.dp)
             }
             SectionBand(spacing = 4.dp, bleed = 20.dp)
-            TurnEndLine("这一轮用了 3 分 12 秒")
+            CenteredLine("这一轮用了 3 分 12 秒")
             Column(
                 Modifier.fillMaxWidth().designPanel(RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
             ) {

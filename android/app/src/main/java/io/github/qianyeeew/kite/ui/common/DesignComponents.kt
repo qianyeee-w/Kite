@@ -378,82 +378,59 @@ const val STATUS_RUNNING_TAG = "status-running"
 const val STATUS_LOADING_TAG = "status-loading"
 
 /**
- * 顶栏（设计规格 5、7.2）：内容高 44，左边返回（图标 20），右边是对象名和一行灰字。页面不加大标题；
- * 只有返回键的页面（例如独立的处理页）不传 [title]。
+ * 顶栏（设计规格 docs/design/kite-concept/README.md 第 7 节）：左边返回（图标 22），右边是对象名（16/22，600）和一行灰字（12.5）。
+ * 顶部只放名字和返回，操作都在屏幕下半部分。只有返回键的页面不传 [title]。
+ * [divider] 时底下有一条细线，把顶栏和滚动的内容分开（会话页、看改动）。
  */
 @Composable
 fun DesignBackBar(
     onBack: () -> Unit,
     title: String? = null,
     subtitle: String? = null,
-    /** 第二行最后可以点的一项（例如会话页的审批方式），接在 [subtitle] 后面。 */
-    subtitleAction: Pair<String, () -> Unit>? = null,
+    divider: Boolean = false,
 ) {
     val colors = DesignTheme.colors
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(colors.page)
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(start = 4.dp, end = 20.dp, top = 8.dp)
-            .heightIn(min = 52.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                painterResource(R.drawable.ic_dsh_chevron_left),
-                stringResource(R.string.action_back),
-                Modifier.size(20.dp),
-                tint = colors.text,
-            )
-        }
-        if (title != null) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+    Column(Modifier.fillMaxWidth().background(colors.page).windowInsetsPadding(WindowInsets.statusBars)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 4.dp, end = 16.dp)
+                .heightIn(min = 58.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    painterResource(R.drawable.ic_dsh_chevron_left),
+                    stringResource(R.string.action_back),
+                    Modifier.size(22.dp),
+                    tint = colors.text,
                 )
-                if (!subtitle.isNullOrEmpty() || subtitleAction != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (!subtitle.isNullOrEmpty()) {
-                            Text(
-                                if (subtitleAction != null) "$subtitle · " else subtitle,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.textSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false).testTag(TOP_BAR_SUBTITLE_TAG),
-                            )
-                        }
-                        subtitleAction?.let { (label, action) ->
-                            Row(
-                                Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable(role = Role.Button, onClick = action)
-                                    .padding(horizontal = 4.dp, vertical = 2.dp)
-                                    .testTag(TOP_BAR_SUBTITLE_ACTION_TAG),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                Text(label, style = MaterialTheme.typography.labelSmall, color = colors.text, maxLines = 1)
-                                Icon(
-                                    painterResource(R.drawable.ic_dsh_chevron_down),
-                                    null,
-                                    Modifier.size(10.dp),
-                                    tint = colors.textSecondary,
-                                )
-                            }
-                        }
+            }
+            if (title != null) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (!subtitle.isNullOrEmpty()) {
+                        Text(
+                            subtitle,
+                            style = MaterialTheme.typography.labelMedium.copy(lineHeight = 17.sp),
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag(TOP_BAR_SUBTITLE_TAG),
+                        )
                     }
                 }
             }
         }
+        if (divider) DesignDivider()
     }
 }
 
 const val TOP_BAR_SUBTITLE_TAG = "top-bar-subtitle"
-const val TOP_BAR_SUBTITLE_ACTION_TAG = "top-bar-subtitle-action"

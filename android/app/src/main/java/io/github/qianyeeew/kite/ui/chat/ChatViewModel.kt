@@ -441,7 +441,7 @@ class ChatViewModel(
                 turns = t.turns,
                 clockOffsetMillis = host?.clockOffsetMillis ?: 0,
                 capabilities = host?.capabilitiesOf(session) ?: AgentCapabilities.UNKNOWN,
-                agentName = host?.takeIf { it.multipleAgents }?.agentOf(session)?.name,
+                agentName = host?.agentOf(session)?.name,
             )
         }.combine(names) { base, (name, projects) ->
             base.copy(hostName = name, projectName = projectName(base.session, projects))
@@ -623,6 +623,11 @@ class ChatViewModel(
 
     fun consumeReturnedText() {
         _returnedText.value = null
+    }
+
+    /** 看改动里长按引用了一行：放进输入框最前面（和放回的文字走同一条路），回到会话页接着写。 */
+    fun insertQuote(text: String) {
+        _returnedText.value = text
     }
 
     /** 读模型列表，判断能不能加图片。已经读到时不再读，除非 [force]。读不到时保持「还没确认」。 */

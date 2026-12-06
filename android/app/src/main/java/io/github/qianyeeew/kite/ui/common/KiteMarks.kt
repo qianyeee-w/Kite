@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,7 +40,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -305,23 +308,41 @@ fun CounterPill(
     }
 }
 
-/** 一轮的结尾：细线中间写一句话（「这一轮用了 3 分 12 秒」），线下面就是下一轮。 */
+/**
+ * 居中的线：细线中间写一句话。用在会话里一轮的结尾（「这一轮用了 3 分 12 秒」），线下面就是下一轮。
+ * 话太长时折行，两边的线至少留一小段。
+ */
 @Composable
-fun TurnEndLine(
-    text: String,
+fun CenteredLine(
+    text: AnnotatedString,
     modifier: Modifier = Modifier,
+    color: Color = DesignTheme.colors.textSecondary,
 ) {
     val colors = DesignTheme.colors
     Row(
-        modifier.fillMaxWidth().testTag(TURN_END_LINE_TAG),
+        modifier.fillMaxWidth().testTag(CENTERED_LINE_TAG),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Spacer(Modifier.weight(1f).height(1.dp).background(colors.spinnerTrack))
-        Text(text, style = MaterialTheme.typography.labelMedium, color = colors.textSecondary, maxLines = 1)
+        Text(
+            text,
+            Modifier.widthIn(max = 280.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = color,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+        )
         Spacer(Modifier.weight(1f).height(1.dp).background(colors.spinnerTrack))
     }
 }
+
+/** 只有一段文字时的 [CenteredLine]。 */
+@Composable
+fun CenteredLine(
+    text: String,
+    modifier: Modifier = Modifier,
+) = CenteredLine(AnnotatedString(text), modifier)
 
 /** 换底色：一块里的一部分（新任务卡片里「放进项目」那部分）。 */
 @Composable
@@ -329,4 +350,4 @@ fun Modifier.tinted(): Modifier = background(DesignTheme.colors.tint)
 
 const val TAIL_TAG = "tail"
 const val SECTION_BAND_TAG = "section-band"
-const val TURN_END_LINE_TAG = "turn-end-line"
+const val CENTERED_LINE_TAG = "centered-line"

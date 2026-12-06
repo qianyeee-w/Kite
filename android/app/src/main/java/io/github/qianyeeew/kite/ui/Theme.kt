@@ -76,6 +76,8 @@ data class DesignColors(
     val ringTrack: Color,
     /** 发送键外圈的进度。 */
     val ringProgress: Color,
+    /** 改动卡片、改动对比里「+12」和行首的 `+`。 */
+    val addedText: Color,
     /** 改动对比里新增行的整行底色。 */
     val diffAdded: Color,
     /** 改动对比里删除行的整行底色。 */
@@ -125,6 +127,7 @@ internal val LightDesignColors =
         spinnerTrack = Color(0xFFCDD2DC),
         ringTrack = Color(0xFFDDE1E8),
         ringProgress = Color(0xFF565D72),
+        addedText = Color(0xFF1F6B3B),
         diffAdded = Color(0xFFE3F3E7),
         diffRemoved = Color(0xFFFCE8E3),
         codeString = Color(0xFF46607A),
@@ -156,6 +159,7 @@ internal val DarkDesignColors =
         spinnerTrack = Color(0xFF343B4F),
         ringTrack = Color(0xFF262C3B),
         ringProgress = Color(0xFFA3AABB),
+        addedText = Color(0xFF7FD49A),
         diffAdded = Color(0xFF1B3224),
         diffRemoved = Color(0xFF3A2320),
         codeString = Color(0xFF9DB4CC),
