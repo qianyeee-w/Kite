@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Kite 看改动</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2448D8}a:hover{color:#16309E}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F2F4F7;color:#161B2E;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;position:relative;overflow:hidden;display:flex;flex-direction:column">
+  <div style="height:36px;flex-shrink:0"></div>
+  <header style="height:58px;flex-shrink:0;display:flex;align-items:center;gap:2px;padding:0 16px 0 4px">
+    <a href="Session.dc.html" aria-label="返回会话" style="width:44px;height:44px;display:grid;place-items:center;color:#161B2E">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <div style="flex:1;min-width:0">
+      <div style="font-size:16px;line-height:22px;font-weight:600">这一轮的改动</div>
+      <div style="font-size:12.5px;line-height:17px;color:#565D72">修复中继断线重连</div>
+    </div>
+  </header>
+
+  <nav aria-label="改动的文件" style="display:flex;gap:8px;padding:4px 16px 12px;overflow:hidden;flex-shrink:0">
+    <button type="button" aria-current="true" style="height:40px;padding:0 14px;border:0;border-radius:20px;background:#161B2E;color:#FFFFFF;font-size:13px;display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace">backoff.js</span><span style="color:#B9C9FF;font-variant-numeric:tabular-nums">+18 −4</span></button>
+    <button type="button" style="height:40px;padding:0 14px;border:0;border-radius:20px;background:#E1E5EB;color:#161B2E;font-size:13px;display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace">backoff.test.js</span><span style="color:#565D72">+36</span></button>
+  </nav>
+
+  <main style="flex:1;overflow:hidden;background:#FFFFFF;border-top:1px solid #DDE1E8">
+    <div style="padding:10px 16px 8px;font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12px;line-height:18px;color:#565D72;border-bottom:1px solid #EDEFF3">packages/core/src/relay/backoff.js</div>
+    <div role="table" aria-label="改动对比" style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12.5px;line-height:21px">
+      <div style="padding:6px 16px;background:#F4F6F9;color:#565D72;font-size:12px">第 18 行附近</div>
+      <sc-for list="{{ lines }}" as="l" hint-placeholder-count="20">
+        <div role="row" style="display:flex;background:{{ l.bg }};color:{{ l.fg }};box-shadow:{{ l.sel }}">
+          <span role="cell" style="width:34px;flex-shrink:0;text-align:right;padding-right:6px;color:#8B93A6;font-size:11.5px">{{ l.n }}</span>
+          <span role="cell" style="width:16px;flex-shrink:0;color:{{ l.sc }};font-weight:600">{{ l.sign }}</span>
+          <span role="cell" style="flex:1;min-width:0;padding-right:12px;white-space:pre-wrap;word-break:break-all">{{ l.code }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </main>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:10px 12px 18px;background:#F2F4F7;border-top:1px solid #E1E5EB">
+    <div style="background:#FFFFFF;border-radius:24px;box-shadow:0 0 0 1.5px #161B2E;padding:8px 6px 6px 8px">
+      <div style="display:flex;align-items:center;gap:8px;margin:0 0 2px 4px">
+        <span style="display:flex;align-items:center;gap:6px;height:30px;padding:0 6px 0 10px;border-radius:15px;background:#E1E6F3;font-size:12.5px;color:#1D2A5C">
+          <span>引用 backoff.js 第 27 行</span>
+          <button type="button" aria-label="去掉引用" style="width:24px;height:24px;border:0;padding:0;background:transparent;display:grid;place-items:center;color:#1D2A5C"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+        </span>
+      </div>
+      <div style="display:flex;align-items:flex-end;gap:8px">
+        <div style="flex:1;padding:8px 6px 10px;font-size:15px;line-height:22px">上限写死 60 秒太长了，改成可配置，默认 30 秒<span aria-hidden="true" style="display:inline-block;width:2px;height:18px;background:#2E5BFF;margin-left:2px;vertical-align:-3px"></span></div>
+        <button type="button" aria-label="发送" style="width:40px;height:40px;flex-shrink:0;border:0;border-radius:50%;background:#161B2E;display:grid;place-items:center;margin-bottom:2px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></button>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ctx = (n, code) => ({ n, code, sign: '', bg: '#FFFFFF', fg: '#3A4056', sc: '#565D72', sel: 'none' });
+    const add = (n, code, sel) => ({ n, code, sign: '+', bg: '#E3F3E7', fg: '#14361F', sc: '#1F6B3B', sel: sel ? 'inset 3px 0 0 #2E5BFF, inset 0 0 0 1px #2E5BFF' : 'none' });
+    const del = (n, code) => ({ n, code, sign: '−', bg: '#FCE8E3', fg: '#5B2418', sc: '#A33018', sel: 'none' });
+    return {
+      lines: [
+        ctx(18, 'export function createBackoff({'),
+        ctx(19, '  base = 1000,'),
+        del('', '  cap = 60000,'),
+        add(20, '  cap = config.relayRetryCap ?? 60000,'),
+        ctx(21, '} = {}) {'),
+        ctx(22, '  let failures = 0'),
+        ctx(23, ''),
+        ctx(24, '  return {'),
+        ctx(25, '    next() {'),
+        del('', '      return Math.min(cap, base * 2 ** failures++)'),
+        add(26, '      const wait = Math.min(cap, base * 2 ** failures)'),
+        add(27, '      failures += 1', true),
+        add(28, '      return wait'),
+        ctx(29, '    },'),
+        add(30, '    registered() {'),
+        add(31, '      failures = 0'),
+        add(32, '    },'),
+        ctx(33, '  }'),
+        ctx(34, '}')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

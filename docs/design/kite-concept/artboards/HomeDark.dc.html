@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Kite 此刻 深色</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8FA8FF}a:hover{color:#B7C6FF}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid #8FA8FF;outline-offset:2px}
+@keyframes kpulse{0%{box-shadow:0 0 0 0 rgba(125,155,255,.5)}70%{box-shadow:0 0 0 7px rgba(125,155,255,0)}100%{box-shadow:0 0 0 0 rgba(125,155,255,0)}}
+.kpulse{animation:kpulse 1.6s ease-out infinite}
+@media (prefers-reduced-motion: reduce){.kpulse{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#10131C;color:#E9ECF3;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;position:relative;overflow:hidden;display:flex;flex-direction:column">
+  <div style="height:36px;flex-shrink:0"></div>
+  <header style="height:52px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 10px">
+    <button type="button" style="display:flex;align-items:center;gap:8px;height:44px;padding:0 10px;border:0;background:transparent;font-size:15px;font-weight:600;color:#E9ECF3">
+      <svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1 L15 7 L8 19 L1 7 Z" fill="#FFC83D" stroke="#10131C" stroke-width="1.5" stroke-linejoin="round"></path></svg>
+      <span>全部电脑</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A3AABB" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+    </button>
+    <a href="Computers.dc.html" aria-label="电脑与设置" style="width:44px;height:44px;display:grid;place-items:center;color:#E9ECF3">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>
+    </a>
+  </header>
+
+  <main style="flex:1;overflow:hidden;padding:2px 20px 120px;display:flex;flex-direction:column">
+    <div style="padding:0 2px">
+      <h1 style="margin:0;font-size:32px;line-height:58px;font-weight:700">没有事等你</h1>
+      <p style="margin:0;font-size:14px;line-height:21px;color:#A3AABB">3 个任务在进行。需要你的时候，手机会响。</p>
+    </div>
+
+    <section style="margin-top:26px">
+      <h2 style="margin:0 2px 4px;font-size:13px;line-height:20px;font-weight:600;color:#A3AABB">正在做</h2>
+      <sc-for list="{{ running }}" as="r" hint-placeholder-count="3">
+        <a href="Session.dc.html" style="display:flex;flex-direction:column;gap:9px;padding:14px 2px;border-bottom:1px solid #262C3B;text-decoration:none;color:#E9ECF3">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="width:22px;height:22px;flex-shrink:0;border-radius:7px;background:#E9ECF3;color:#10131C;display:grid;place-items:center;font-weight:700;font-size:11.5px">{{ r.agent }}</span>
+            <span style="flex:1;min-width:0;font-size:15px;line-height:21px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.title }}</span>
+            <span style="font-size:12.5px;color:#A3AABB;font-variant-numeric:tabular-nums">{{ r.time }}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;padding-left:32px;min-width:0">
+            <span aria-hidden="true" style="display:flex;align-items:flex-end;gap:2px;height:17px;padding:0 2px;border-bottom:1px solid #3A4152;flex-shrink:0">
+              <sc-for list="{{ r.bars }}" as="b" hint-placeholder-count="12"><i style="display:block;width:3px;height:{{ b.h }}px;background:{{ b.c }};border-radius:1px 1px 0 0"></i></sc-for>
+              <i class="kpulse" style="display:block;width:7px;height:7px;border-radius:50%;background:#7D9BFF;margin:0 0 -4px 3px"></i>
+            </span>
+            <span style="min-width:0;font-size:12.5px;line-height:18px;color:#A3AABB;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.verb }} <span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;color:#D3D8E3">{{ r.obj }}</span></span>
+          </div>
+          <sc-if value="{{ r.hasPlan }}" hint-placeholder-val="{{ false }}">
+            <div style="padding-left:32px;font-size:12.5px;line-height:18px;color:#A3AABB">计划第 3 步，共 5 步：补 relay-e2e 用例</div>
+          </sc-if>
+        </a>
+      </sc-for>
+    </section>
+
+    <section style="margin-top:24px">
+      <h2 style="margin:0 2px 2px;font-size:13px;line-height:20px;font-weight:600;color:#A3AABB">最近结果</h2>
+      <a href="Diff.dc.html" style="display:flex;flex-direction:column;gap:3px;padding:12px 2px;border-bottom:1px solid #262C3B;text-decoration:none;color:#E9ECF3">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="flex:1;font-size:15px;line-height:21px;font-weight:700">发布 v0.2 安装包</span>
+          <span style="font-size:12.5px;color:#A3AABB">6 分钟前</span>
+        </div>
+        <div style="font-size:13px;line-height:19px;color:#E9ECF3">已推送到 release，CI 在跑</div>
+      </a>
+      <a href="Diff.dc.html" style="display:flex;flex-direction:column;gap:3px;padding:12px 2px;text-decoration:none;color:#E9ECF3">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="flex:1;font-size:15px;line-height:21px;font-weight:500">整理配对页文案</span>
+          <span style="font-size:12.5px;color:#A3AABB">28 分钟前</span>
+        </div>
+        <div style="font-size:13px;line-height:19px;color:#A3AABB">改了 3 个文件，多 42 行，少 7 行</div>
+      </a>
+    </section>
+  </main>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px 22px;background:#10131C;border-top:1px solid #1F2431">
+    <a href="NewTask.dc.html" style="display:flex;align-items:center;gap:10px;height:54px;border-radius:27px;background:#191D29;box-shadow:0 0 0 1px #2C3344;padding:0 7px 0 20px;text-decoration:none">
+      <span style="flex:1;font-size:15px;color:#A3AABB">交给 agent 一件新事</span>
+      <span style="width:40px;height:40px;border-radius:50%;background:#E9ECF3;display:grid;place-items:center">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10131C" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+      </span>
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  tail(spec) {
+    const m = { r: [5, '#5D6579'], s: [5, '#5D6579'], t: [3, '#5D6579'], x: [10, '#A3AABB'], e: [16, '#E9ECF3'], f: [10, '#FF876B'] };
+    return spec.split('').map((ch) => ({ h: m[ch][0], c: m[ch][1] }));
+  }
+  renderVals() {
+    return {
+      running: [
+        { agent: 'D', title: '修复中继断线重连', time: '14 分钟', verb: '运行', obj: 'npm run relay-e2e', hasPlan: true, bars: this.tail('rrsrexrrexfeexxrx') },
+        { agent: 'A', title: '首页最近列表加未读标记', time: '6 分钟', verb: '修改', obj: 'HomeScreen.kt', hasPlan: false, bars: this.tail('rsrrtreers') },
+        { agent: 'C', title: '给 host 写 Windows 安装说明', time: '1 分钟', verb: '读取', obj: 'host/AGENTS.md', hasPlan: false, bars: this.tail('rrt') }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

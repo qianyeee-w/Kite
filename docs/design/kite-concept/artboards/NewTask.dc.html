@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Kite 新任务</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2448D8}a:hover{color:#16309E}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F2F4F7;color:#161B2E;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;position:relative;overflow:hidden;display:flex;flex-direction:column">
+  <div style="height:36px;flex-shrink:0"></div>
+  <header style="height:52px;flex-shrink:0;display:flex;align-items:center;gap:4px;padding:0 16px 0 4px">
+    <a href="Main.dc.html" aria-label="关闭，保留草稿" style="width:44px;height:44px;display:grid;place-items:center;color:#161B2E">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </a>
+    <h1 style="margin:0;font-size:16px;line-height:22px;font-weight:600">新任务</h1>
+  </header>
+
+  <main style="flex:1;display:flex;flex-direction:column;gap:18px;padding:6px 0 0">
+    <section aria-labelledby="who" style="display:flex;flex-direction:column;gap:8px">
+      <h2 id="who" style="margin:0 20px;font-size:13px;line-height:20px;font-weight:600;color:#565D72">交给谁</h2>
+      <div style="display:flex;gap:8px;padding:0 16px;overflow:hidden">
+        <sc-for list="{{ targets }}" as="t" hint-placeholder-count="3">
+          <button type="button" aria-pressed="{{ t.on }}" style="flex-shrink:0;width:{{ t.w }}px;min-height:64px;padding:10px 12px;border:0;border-radius:16px;background:{{ t.bg }};box-shadow:{{ t.ring }};color:{{ t.fg }};text-align:left;display:flex;align-items:center;gap:10px">
+            <span style="width:28px;height:28px;flex-shrink:0;border-radius:9px;background:{{ t.gbg }};color:{{ t.gfg }};display:grid;place-items:center;font-weight:700;font-size:13px">{{ t.letter }}</span>
+            <span style="display:flex;flex-direction:column;min-width:0">
+              <span style="font-size:14px;line-height:20px;font-weight:600;white-space:nowrap">{{ t.agent }}</span>
+              <span style="font-size:12px;line-height:17px;color:{{ t.sub }};white-space:nowrap">{{ t.where }}</span>
+            </span>
+          </button>
+        </sc-for>
+      </div>
+    </section>
+
+    <button type="button" style="margin:0 16px;height:52px;border:0;border-radius:16px;background:#E6E9EF;color:#161B2E;display:flex;align-items:center;gap:10px;padding:0 14px;font-size:15px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#565D72" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+      <span style="color:#565D72">在</span><span style="flex:1;text-align:left;font-weight:600">kite</span>
+      <span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12px;color:#565D72">~/code/kite</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#565D72" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+    </button>
+
+    <div style="margin:0 16px;flex:1;max-height:330px;background:#FFFFFF;border-radius:22px;box-shadow:0 0 0 1.5px #161B2E;padding:16px 16px 12px;display:flex;flex-direction:column;gap:12px">
+      <label for="task" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">任务内容</label>
+      <div id="task" style="flex:1;font-size:16px;line-height:26px">给首页的最近列表加上未读标记：没看过的结果标题加粗，点进去以后取消。顺手补一个界面测试，跑通再告诉我<span aria-hidden="true" style="display:inline-block;width:2px;height:19px;background:#2E5BFF;margin-left:2px;vertical-align:-3px"></span></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="position:relative;width:60px;height:60px;border-radius:12px;background:#E6E9EF;display:grid;place-items:center;font-size:11px;color:#565D72">截图</div>
+        <button type="button" aria-label="添加图片" style="width:60px;height:60px;border-radius:12px;border:1.5px dashed #B9BFCC;background:transparent;display:grid;place-items:center;color:#565D72"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+      </div>
+    </div>
+  </main>
+
+  <div style="padding:14px 12px 22px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;gap:6px;padding:0 4px;flex-wrap:wrap">
+      <button type="button" style="height:40px;padding:0 12px;border:0;border-radius:20px;background:#E6E9EF;color:#161B2E;font-size:13px;display:flex;align-items:center;gap:4px">默认模型<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+      <button type="button" style="height:40px;padding:0 12px;border:0;border-radius:20px;background:#E6E9EF;color:#161B2E;font-size:13px;display:flex;align-items:center;gap:4px">改文件不问<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+      <button type="button" style="height:40px;padding:0 12px;border:0;border-radius:20px;background:#E6E9EF;color:#161B2E;font-size:13px;display:flex;align-items:center;gap:4px">多想一会<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+    </div>
+    <a href="Session.dc.html" style="height:56px;border-radius:28px;background:#161B2E;color:#FFFFFF;display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:600;text-decoration:none">
+      <svg width="15" height="19" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1 L15 7 L8 19 L1 7 Z" fill="#FFC83D"></path></svg>
+      交给 Claude Code
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const on = { on: 'true', bg: '#FFFFFF', ring: '0 0 0 2px #161B2E', fg: '#161B2E', sub: '#565D72', gbg: '#161B2E', gfg: '#FFC83D' };
+    const off = { on: 'false', bg: '#E6E9EF', ring: 'none', fg: '#161B2E', sub: '#565D72', gbg: '#C9CED8', gfg: '#161B2E' };
+    const away = { on: 'false', bg: 'transparent', ring: 'inset 0 0 0 1px #CDD2DC', fg: '#6B7286', sub: '#6B7286', gbg: '#E1E5EB', gfg: '#6B7286' };
+    return {
+      targets: [
+        Object.assign({ letter: 'C', agent: 'Claude Code', where: '书房台式机', w: 150 }, on),
+        Object.assign({ letter: 'D', agent: 'DSH', where: '书房台式机', w: 128 }, off),
+        Object.assign({ letter: 'A', agent: 'Antigravity', where: '笔记本，离线', w: 150 }, away)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

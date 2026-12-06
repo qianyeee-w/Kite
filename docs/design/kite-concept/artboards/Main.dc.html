@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Kite 此刻</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2448D8}a:hover{color:#16309E}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2px}
+@keyframes kpulse{0%{box-shadow:0 0 0 0 rgba(46,91,255,.45)}70%{box-shadow:0 0 0 7px rgba(46,91,255,0)}100%{box-shadow:0 0 0 0 rgba(46,91,255,0)}}
+.kpulse{animation:kpulse 1.6s ease-out infinite}
+@media (prefers-reduced-motion: reduce){.kpulse{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F2F4F7;color:#161B2E;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;position:relative;overflow:hidden;display:flex;flex-direction:column">
+  <div style="height:36px;flex-shrink:0"></div>
+  <header style="height:52px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 10px">
+    <button type="button" style="display:flex;align-items:center;gap:8px;height:44px;padding:0 10px;border:0;background:transparent;font-size:15px;font-weight:600;color:#161B2E">
+      <svg width="16" height="20" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1 L15 7 L8 19 L1 7 Z" fill="#FFC83D" stroke="#161B2E" stroke-width="1.5" stroke-linejoin="round"></path></svg>
+      <span>全部电脑</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#565D72" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+    </button>
+    <a href="Computers.dc.html" aria-label="电脑与设置" style="width:44px;height:44px;display:grid;place-items:center;color:#161B2E">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>
+    </a>
+  </header>
+
+  <main style="flex:1;overflow:hidden;padding:2px 20px 120px;display:flex;flex-direction:column">
+    <div style="padding:0 2px">
+      <sc-if value="{{ hasCount }}" hint-placeholder-val="{{ true }}">
+        <h1 style="margin:0;display:flex;align-items:baseline;gap:6px;font-weight:700;letter-spacing:-0.01em">
+          <span style="font-size:58px;line-height:58px;font-variant-numeric:tabular-nums">{{ count }}</span>
+          <span style="font-size:24px;line-height:30px;font-weight:600">件事等你</span>
+        </h1>
+      </sc-if>
+      <sc-if value="{{ allClear }}" hint-placeholder-val="{{ false }}">
+        <h1 style="margin:0;font-size:32px;line-height:58px;font-weight:700">没有事等你</h1>
+      </sc-if>
+      <p style="margin:4px 0 0;font-size:14px;line-height:20px;color:#565D72">另有 2 个任务在进行，两台电脑都在线</p>
+    </div>
+
+    <sc-if value="{{ showApproval }}" hint-placeholder-val="{{ true }}">
+      <div style="position:relative;margin-top:14px;padding-bottom:10px">
+        <div aria-hidden="true" style="position:absolute;left:18px;right:18px;bottom:0;height:30px;border-radius:0 0 18px 18px;background:#FFE9AE"></div>
+        <article style="position:relative;background:#FFC83D;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 1px 0 rgba(22,27,46,.08)">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span aria-label="Claude Code" style="width:30px;height:30px;flex-shrink:0;border-radius:9px;background:#161B2E;color:#FFC83D;display:grid;place-items:center;font-weight:700;font-size:14px">C</span>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:15px;line-height:20px;font-weight:600">发布 v0.2 安装包</div>
+              <div style="font-size:12.5px;line-height:17px;color:#4D4111">书房台式机上的 Claude Code，2 分钟前</div>
+            </div>
+          </div>
+          <div style="background:rgba(22,27,46,.08);border-radius:14px;padding:11px 14px 12px">
+            <div style="font-size:12.5px;line-height:18px;font-weight:600;color:#3D3410;margin-bottom:4px">想运行命令</div>
+            <code style="display:block;font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:15px;line-height:23px;word-break:break-all">git push <span style="text-decoration:underline wavy #B42A12;text-decoration-thickness:2px;text-underline-offset:5px;font-weight:600">--force</span> origin release</code>
+            <div style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12px;line-height:18px;color:#4D4111;margin-top:4px">在 ~/code/kite</div>
+          </div>
+          <p style="margin:0;display:flex;gap:8px;font-size:13px;line-height:19px;color:#2A2410">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B42A12" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:2px"><path d="M12 3L2 20h20L12 3z"></path><path d="M12 10v4M12 17.5v.01"></path></svg>
+            <span><b style="font-weight:600">--force</b> 会覆盖远端已有的提交</span>
+          </p>
+          <div style="display:flex;gap:10px">
+            <button type="button" onClick="{{ deny }}" style="flex:1;height:50px;border-radius:25px;border:1.5px solid #161B2E;background:transparent;color:#161B2E;font-size:15px;font-weight:600">拒绝</button>
+            <button type="button" onPointerDown="{{ hold }}" onPointerUp="{{ release }}" onPointerLeave="{{ release }}" aria-label="按住一秒允许这条命令" style="flex:1.35;height:50px;border-radius:25px;border:0;background:#161B2E;color:#FFFFFF;font-size:15px;font-weight:600;position:relative;overflow:hidden;touch-action:none">
+              <span aria-hidden="true" style="position:absolute;left:0;top:0;bottom:0;width:{{ pct }};background:#2E5BFF"></span>
+              <span style="position:relative">按住允许</span>
+            </button>
+          </div>
+        </article>
+      </div>
+      <p style="margin:4px 2px 0;font-size:13px;line-height:19px;color:#565D72">下一件：迁移旧配对数据前要不要先备份</p>
+    </sc-if>
+
+    <sc-if value="{{ showQuestion }}" hint-placeholder-val="{{ false }}">
+      <article style="margin-top:16px;background:#FFC83D;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span aria-label="DSH" style="width:30px;height:30px;flex-shrink:0;border-radius:9px;background:#161B2E;color:#FFC83D;display:grid;place-items:center;font-weight:700;font-size:14px">D</span>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:15px;line-height:20px;font-weight:600">迁移旧配对数据</div>
+            <div style="font-size:12.5px;line-height:17px;color:#4D4111">书房台式机上的 DSH，刚刚</div>
+          </div>
+        </div>
+        <div style="font-size:17px;line-height:25px;font-weight:600">迁移前要先备份 devices.json 吗？</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button type="button" onClick="{{ answer }}" style="height:44px;padding:0 18px;border-radius:22px;border:0;background:#161B2E;color:#FFFFFF;font-size:14px;font-weight:600">先备份再迁移</button>
+          <button type="button" onClick="{{ answer }}" style="height:44px;padding:0 18px;border-radius:22px;border:1.5px solid #161B2E;background:transparent;color:#161B2E;font-size:14px;font-weight:600">直接迁移</button>
+          <a href="Question.dc.html" style="height:44px;padding:0 14px;display:flex;align-items:center;border-radius:22px;color:#161B2E;font-size:14px;font-weight:600;text-decoration:none">其他回答</a>
+        </div>
+      </article>
+    </sc-if>
+
+    <section style="margin-top:20px">
+      <h2 style="margin:0 2px 2px;font-size:13px;line-height:20px;font-weight:600;color:#565D72">正在做</h2>
+      <sc-for list="{{ running }}" as="r" hint-placeholder-count="2">
+        <a href="Session.dc.html" style="display:flex;flex-direction:column;gap:7px;padding:12px 2px;border-bottom:1px solid #DDE1E8;text-decoration:none;color:#161B2E">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="width:22px;height:22px;flex-shrink:0;border-radius:7px;background:#161B2E;color:#F2F4F7;display:grid;place-items:center;font-weight:700;font-size:11.5px">{{ r.agent }}</span>
+            <span style="flex:1;min-width:0;font-size:15px;line-height:21px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.title }}</span>
+            <span style="font-size:12.5px;color:#565D72;font-variant-numeric:tabular-nums">{{ r.time }}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;padding-left:32px;min-width:0">
+            <span aria-hidden="true" style="display:flex;align-items:flex-end;gap:2px;height:17px;padding:0 2px;border-bottom:1px solid #B9BFCC;flex-shrink:0">
+              <sc-for list="{{ r.bars }}" as="b" hint-placeholder-count="12"><i style="display:block;width:3px;height:{{ b.h }}px;background:{{ b.c }};border-radius:1px 1px 0 0"></i></sc-for>
+              <i class="kpulse" style="display:block;width:7px;height:7px;border-radius:50%;background:#2E5BFF;margin:0 0 -4px 3px"></i>
+            </span>
+            <span style="min-width:0;font-size:12.5px;line-height:18px;color:#565D72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.verb }} <span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;color:#2C3247">{{ r.obj }}</span></span>
+          </div>
+        </a>
+      </sc-for>
+    </section>
+
+    <section style="margin-top:22px">
+      <h2 style="margin:0 2px 2px;font-size:13px;line-height:20px;font-weight:600;color:#565D72">最近结果</h2>
+      <a href="Diff.dc.html" style="display:flex;flex-direction:column;gap:3px;padding:12px 2px;border-bottom:1px solid #DDE1E8;text-decoration:none;color:#161B2E">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="flex:1;font-size:15px;line-height:21px;font-weight:700">整理配对页文案</span>
+          <span style="font-size:12.5px;color:#565D72">28 分钟前</span>
+        </div>
+        <div style="font-size:13px;line-height:19px;color:#161B2E">改了 3 个文件，多 42 行，少 7 行</div>
+      </a>
+      <a href="Session.dc.html" style="display:flex;flex-direction:column;gap:3px;padding:12px 2px;text-decoration:none;color:#161B2E">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="flex:1;font-size:15px;line-height:21px;font-weight:500">升级到 Gradle 9</span>
+          <span style="font-size:12.5px;color:#565D72">1 小时前</span>
+        </div>
+        <div style="font-size:13px;line-height:19px;color:#B42A12">失败：下载依赖超时，重试了 3 次</div>
+      </a>
+    </section>
+  </main>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px 22px;background:#F2F4F7;border-top:1px solid #E4E7ED">
+    <a href="NewTask.dc.html" style="display:flex;align-items:center;gap:10px;height:54px;border-radius:27px;background:#FFFFFF;box-shadow:0 0 0 1px #D5DAE2;padding:0 7px 0 20px;text-decoration:none">
+      <span style="flex:1;font-size:15px;color:#565D72">交给 agent 一件新事</span>
+      <span style="width:40px;height:40px;border-radius:50%;background:#161B2E;display:grid;place-items:center">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+      </span>
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stage: 0, p: 0 };
+    this.timer = null;
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  tail(spec) {
+    const m = { r: [5, '#8B93A6'], s: [5, '#8B93A6'], t: [3, '#8B93A6'], x: [10, '#565D72'], e: [16, '#161B2E'], f: [10, '#C8371D'] };
+    return spec.split('').map((ch) => ({ h: m[ch][0], c: m[ch][1] }));
+  }
+  renderVals() {
+    const st = this.state || { stage: 0, p: 0 };
+    const stage = st.stage || 0;
+    const hold = () => {
+      if (stage !== 0) return;
+      clearInterval(this.timer);
+      const t0 = Date.now();
+      this.timer = setInterval(() => {
+        const v = Math.min(100, (Date.now() - t0) / 9);
+        if (v >= 100) { clearInterval(this.timer); this.setState({ stage: 1, p: 0 }); }
+        else this.setState({ p: v });
+      }, 30);
+    };
+    const release = () => { clearInterval(this.timer); if ((this.state || {}).stage === 0) this.setState({ p: 0 }); };
+    return {
+      count: stage === 0 ? 2 : 1,
+      hasCount: stage < 2,
+      allClear: stage === 2,
+      showApproval: stage === 0,
+      showQuestion: stage === 1,
+      pct: (st.p || 0) + '%',
+      hold,
+      release,
+      deny: () => { clearInterval(this.timer); this.setState({ stage: 1, p: 0 }); },
+      answer: () => this.setState({ stage: 2 }),
+      running: [
+        { agent: 'D', title: '修复中继断线重连', time: '12 分钟', verb: '运行', obj: 'go test ./relay/...', bars: this.tail('rrsrexrrexfeexx') },
+        { agent: 'A', title: '首页最近列表加未读标记', time: '4 分钟', verb: '修改', obj: 'HomeScreen.kt', bars: this.tail('rsrrtree') }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

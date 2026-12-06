@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Kite 锁屏通知</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2448D8}a:hover{color:#16309E}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid #FFC83D;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#1B2033;color:#161B2E;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px;padding:150px 10px 0">
+
+  <article style="background:#F4F5F8;border-radius:26px;padding:14px 16px 8px;display:flex;flex-direction:column;gap:6px">
+    <div style="display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;color:#565D72">
+      <span style="width:20px;height:20px;border-radius:50%;background:#FFC83D;display:grid;place-items:center"><svg width="9" height="12" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1 L15 7 L8 19 L1 7 Z" fill="#161B2E"></path></svg></span>
+      <span>Kite</span><span>书房台式机</span><span>刚刚</span>
+    </div>
+    <div style="font-size:15px;line-height:21px;font-weight:600;margin-top:2px">Claude Code 想运行命令</div>
+    <code style="display:block;font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:14px;line-height:21px;color:#161B2E">git push --force origin release</code>
+    <div style="font-size:13px;line-height:19px;color:#565D72">发布 v0.2 安装包</div>
+    <div style="display:flex;gap:4px;margin:2px -8px 0">
+      <button type="button" style="height:44px;padding:0 12px;border:0;border-radius:22px;background:transparent;color:#161B2E;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>拒绝</button>
+      <button type="button" style="height:44px;padding:0 12px;border:0;border-radius:22px;background:transparent;color:#161B2E;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>允许</button>
+    </div>
+  </article>
+
+  <article style="background:#F4F5F8;border-radius:26px;padding:14px 16px 8px;display:flex;flex-direction:column;gap:6px">
+    <div style="display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;color:#565D72">
+      <span style="width:20px;height:20px;border-radius:50%;background:#FFC83D;display:grid;place-items:center"><svg width="9" height="12" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1 L15 7 L8 19 L1 7 Z" fill="#161B2E"></path></svg></span>
+      <span>Kite</span><span>书房台式机</span><span>3 分钟前</span>
+    </div>
+    <div style="font-size:15px;line-height:21px;font-weight:600;margin-top:2px">DSH 需要你决定</div>
+    <div style="font-size:14px;line-height:21px">迁移前要先备份 devices.json 吗？</div>
+    <div style="display:flex;gap:4px;margin:2px -8px 0">
+      <button type="button" style="height:44px;padding:0 12px;border:0;border-radius:22px;background:transparent;color:#161B2E;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>解锁后回答</button>
+    </div>
+  </article>
+
+  <article style="background:rgba(244,245,248,.88);border-radius:26px;padding:14px 16px 14px;display:flex;flex-direction:column;gap:4px">
+    <div style="display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;color:#565D72">
+      <span style="width:20px;height:20px;border-radius:50%;background:#161B2E;display:grid;place-items:center"><svg width="9" height="12" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1 L15 7 L8 19 L1 7 Z" fill="#F4F5F8"></path></svg></span>
+      <span>Kite</span><span>笔记本</span><span>12 分钟前</span>
+    </div>
+    <div style="font-size:15px;line-height:21px;font-weight:600;margin-top:2px">修复中继断线重连：这一轮结束了</div>
+    <div style="font-size:13px;line-height:19px;color:#3A4056">改了 2 个文件，测试都通过了</div>
+  </article>
+
+  <p style="margin:14px 8px 0;font-size:12.5px;line-height:19px;color:#AEB5C7">审批和提问用会响铃的高优先级通知，一轮结束只静默提醒。带锁的按钮要先解锁；解锁后再核对一次这件事还在不在，才提交。</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

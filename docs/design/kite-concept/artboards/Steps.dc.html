@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Kite 会话 展开过程</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2448D8}a:hover{color:#16309E}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F2F4F7;color:#161B2E;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;position:relative;overflow:hidden;display:flex;flex-direction:column">
+  <div style="height:36px;flex-shrink:0"></div>
+  <header style="height:58px;flex-shrink:0;display:flex;align-items:center;gap:2px;padding:0 16px 0 4px;border-bottom:1px solid #E1E5EB">
+    <a href="Main.dc.html" aria-label="返回" style="width:44px;height:44px;display:grid;place-items:center;color:#161B2E">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <div style="flex:1;min-width:0">
+      <div style="font-size:16px;line-height:22px;font-weight:600">修复中继断线重连</div>
+      <div style="font-size:12.5px;line-height:17px;color:#565D72">书房台式机上的 DSH，在 kite 项目里</div>
+    </div>
+  </header>
+
+  <main style="flex:1;overflow:hidden;padding:12px 20px 0">
+    <a href="Session.dc.html" style="display:flex;align-items:center;gap:12px;min-height:44px;text-decoration:none;color:#161B2E">
+      <span style="flex:1;font-size:13px;line-height:19px;font-weight:600">14 步，改了 2 个文件</span>
+      <span style="font-size:13px;color:#565D72">收起</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#565D72" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg>
+    </a>
+
+    <ol style="list-style:none;margin:4px 0 0;padding:0;position:relative">
+      <li aria-hidden="true" style="position:absolute;left:9px;top:14px;bottom:0;width:2px;background:#CDD2DC;border-radius:1px"></li>
+      <sc-for list="{{ steps }}" as="s" hint-placeholder-count="10">
+        <li style="position:relative;display:flex;flex-direction:column">
+          <div style="display:flex;align-items:center;gap:10px;min-height:42px">
+            <span aria-hidden="true" style="width:20px;display:grid;place-items:center;flex-shrink:0">
+              <span style="display:block;width:{{ s.nw }}px;height:{{ s.nw }}px;border-radius:{{ s.nr }};background:{{ s.nfill }};box-shadow:0 0 0 {{ s.ring }}px {{ s.nstroke }}, 0 0 0 4px #F2F4F7"></span>
+            </span>
+            <span style="width:30px;flex-shrink:0;font-size:13px;color:#565D72">{{ s.verb }}</span>
+            <span style="flex:1;min-width:0;font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:13px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ s.obj }}</span>
+            <span style="font-size:12.5px;color:{{ s.rc }};font-weight:{{ s.rw }};white-space:nowrap">{{ s.result }}</span>
+          </div>
+          <sc-if value="{{ s.diff }}" hint-placeholder-val="{{ false }}">
+            <div style="margin:0 0 10px 30px;border-radius:12px;background:#E9ECF1;overflow:hidden;font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12px;line-height:20px;padding:6px 0">
+              <div style="display:flex;padding:0 10px;color:#565D72"><span style="width:16px"></span>const next = Math.min(cap, base * 2 ** n)</div>
+              <div style="display:flex;padding:0 10px;background:#FBE3DD;color:#5B2418"><span style="width:16px;color:#A33018;font-weight:600">−</span>if (registered) return next</div>
+              <div style="display:flex;padding:0 10px;background:#DDF0E2;color:#163D24"><span style="width:16px;color:#1F6B3B;font-weight:600">+</span>if (registered) {</div>
+              <div style="display:flex;padding:0 10px;background:#DDF0E2;color:#163D24"><span style="width:16px;color:#1F6B3B;font-weight:600">+</span>  failures = 0</div>
+              <div style="display:flex;padding:0 10px;background:#DDF0E2;color:#163D24"><span style="width:16px;color:#1F6B3B;font-weight:600">+</span>  return base</div>
+              <div style="display:flex;padding:0 10px;background:#DDF0E2;color:#163D24"><span style="width:16px;color:#1F6B3B;font-weight:600">+</span>}</div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ s.out }}" hint-placeholder-val="{{ false }}">
+            <div style="margin:0 0 10px 30px;border-radius:12px;background:#E9ECF1;overflow:hidden">
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px 2px;font-size:12px;color:#565D72"><span>最后 4 行，共 212 行</span><a href="#" style="font-weight:600">全部</a></div>
+              <pre style="margin:0;padding:4px 12px 10px;font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12px;line-height:20px;white-space:pre-wrap;color:#2C3247">FAIL reconnects after second drop
+  expected wait 1000 ms, got 60000 ms
+Tests: 1 failed, 23 passed
+npm ERR! Test failed.</pre>
+            </div>
+          </sc-if>
+        </li>
+      </sc-for>
+    </ol>
+  </main>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:10px 12px 18px;background:#F2F4F7;border-top:1px solid #E4E7ED">
+    <div style="display:flex;align-items:center;gap:10px;height:54px;border-radius:27px;background:#FFFFFF;box-shadow:0 0 0 1px #D5DAE2;padding:0 7px 0 20px">
+      <span style="flex:1;font-size:15px;color:#565D72">补充一句，它会在下一步读到</span>
+      <span style="width:40px;height:40px;border-radius:50%;background:#161B2E;display:grid;place-items:center"><span style="width:12px;height:12px;border-radius:2px;background:#FFFFFF"></span></span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const glyph = {
+      think: { nw: 6, nr: '50%', nfill: '#F2F4F7', ring: 1.5, nstroke: '#8B93A6' },
+      look: { nw: 6, nr: '50%', nfill: '#8B93A6', ring: 0, nstroke: '#8B93A6' },
+      edit: { nw: 10, nr: '2px', nfill: '#161B2E', ring: 0, nstroke: '#161B2E' },
+      run: { nw: 8, nr: '50%', nfill: '#F2F4F7', ring: 2, nstroke: '#565D72' },
+      fail: { nw: 8, nr: '50%', nfill: '#F2F4F7', ring: 2, nstroke: '#C8371D' }
+    };
+    const s = (kind, verb, obj, result, extra) => Object.assign({ verb, obj, result: result || '', rc: '#565D72', rw: 400, diff: false, out: false }, glyph[kind], extra || {});
+    return {
+      steps: [
+        s('think', '思考', '', '12 秒'),
+        s('look', '搜索', 'failures', '4 处'),
+        s('look', '读取', 'relay/backoff.js'),
+        s('look', '读取', 'relay/tunnel.js'),
+        s('edit', '修改', 'relay/backoff.js', '+4 −1', { diff: true }),
+        s('fail', '运行', 'npm test -- relay', '失败', { rc: '#B42A12', rw: 600, out: true }),
+        s('edit', '修改', 'relay/backoff.js', '+14 −3'),
+        s('run', '运行', 'npm test -- relay', '通过，38 秒'),
+        s('edit', '写入', 'test/relay/backoff.test.js', '+36')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

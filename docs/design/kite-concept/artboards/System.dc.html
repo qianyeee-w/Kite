@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Kite 设计规范</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2448D8}a:hover{color:#16309E}
+</style>
+</helmet>
+<div style="width:1280px;height:1680px;box-sizing:border-box;background:#F2F4F7;color:#161B2E;font-family:'Atkinson Hyperlegible Next','Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif;padding:64px;display:flex;flex-direction:column;gap:56px">
+
+  <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:64px">
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <svg width="40" height="50" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1 L15 7 L8 19 L1 7 Z" fill="#FFC83D" stroke="#161B2E" stroke-width="1.2" stroke-linejoin="round"></path></svg>
+      <h1 style="margin:0;font-size:48px;line-height:56px;font-weight:700">放线</h1>
+      <p style="margin:0;font-size:20px;line-height:32px;max-width:30em">agent 在电脑上自己干活，你手里只握着一根线。界面平时安静，只在轮到你的时候亮起来。</p>
+      <p style="margin:0;font-size:15px;line-height:25px;color:#3A4056;max-width:34em">给谁用：把写代码的活交给 DSH、Claude Code、Antigravity 然后离开座位的开发者。他们零碎地看手机，常常单手、光线暗，偶尔要做后果真实的决定。</p>
+    </div>
+    <ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:18px">
+      <sc-for list="{{ rules }}" as="r" hint-placeholder-count="5">
+        <li style="display:grid;grid-template-columns:28px 1fr;gap:4px 12px">
+          <span style="font-size:15px;line-height:24px;font-weight:700;color:#565D72;font-variant-numeric:tabular-nums">{{ r.n }}</span>
+          <span style="font-size:17px;line-height:24px;font-weight:700">{{ r.t }}</span>
+          <span></span>
+          <span style="font-size:14px;line-height:22px;color:#3A4056">{{ r.d }}</span>
+        </li>
+      </sc-for>
+    </ol>
+  </div>
+
+  <section style="display:flex;flex-direction:column;gap:18px">
+    <h2 style="margin:0;font-size:22px;line-height:30px;font-weight:700">颜色：黄色只属于你</h2>
+    <div style="display:grid;grid-template-columns:repeat(6, minmax(0, 1fr));gap:14px">
+      <sc-for list="{{ light }}" as="c" hint-placeholder-count="12">
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <span style="display:block;height:64px;border-radius:14px;background:{{ c.hex }};box-shadow:inset 0 0 0 1px rgba(22,27,46,.12)"></span>
+          <span style="font-size:14px;line-height:20px;font-weight:700">{{ c.name }} <span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-weight:400;font-size:12.5px;color:#565D72">{{ c.hex }}</span></span>
+          <span style="font-size:12.5px;line-height:18px;color:#3A4056">{{ c.use }}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px;background:#10131C;border-radius:20px;padding:14px 18px;color:#E9ECF3">
+      <span style="font-size:14px;font-weight:700;width:68px">深色</span>
+      <sc-for list="{{ dark }}" as="c" hint-placeholder-count="8">
+        <span style="display:flex;align-items:center;gap:8px;flex:1">
+          <span style="width:28px;height:28px;border-radius:8px;background:{{ c.hex }};box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);flex-shrink:0"></span>
+          <span style="display:flex;flex-direction:column"><span style="font-size:12.5px;line-height:17px">{{ c.name }}</span><span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:11.5px;line-height:16px;color:#A3AABB">{{ c.hex }}</span></span>
+        </span>
+      </sc-for>
+    </div>
+  </section>
+
+  <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:64px">
+    <section style="display:flex;flex-direction:column;gap:16px">
+      <h2 style="margin:0;font-size:22px;line-height:30px;font-weight:700">字：每个字符都要看清</h2>
+      <p style="margin:0;font-size:14px;line-height:22px;color:#3A4056">界面用 Atkinson Hyperlegible Next，中文跟系统黑体（思源黑体、MiSans 等）；命令、路径、代码用 Atkinson Hyperlegible Mono。这一家字体是为低视力读者设计的，容易混的字形都拉开了，正适合在小屏上核对要放行的命令。</p>
+      <div style="display:flex;gap:28px;align-items:baseline;background:#FFFFFF;border-radius:18px;padding:16px 20px;box-shadow:0 0 0 1px #DDE1E8">
+        <span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:34px;line-height:44px">Il1| O0 rn m</span>
+        <span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:22px;line-height:30px">--force —</span>
+      </div>
+      <div style="display:flex;flex-direction:column">
+        <sc-for list="{{ type }}" as="t" hint-placeholder-count="8">
+          <div style="display:grid;grid-template-columns:120px 1fr 110px;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid #DDE1E8">
+            <span style="font-size:12.5px;color:#565D72">{{ t.role }}</span>
+            <span style="font-size:{{ t.size }}px;line-height:{{ t.lh }}px;font-weight:{{ t.w }};font-family:{{ t.ff }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.sample }}</span>
+            <span style="font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;font-size:12px;color:#565D72;text-align:right">{{ t.spec }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:16px">
+      <h2 style="margin:0;font-size:22px;line-height:30px;font-weight:700">记号：风筝、尾巴、什么都没有</h2>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;gap:16px;background:#FFFFFF;border-radius:18px;padding:14px 18px;box-shadow:0 0 0 1px #DDE1E8">
+          <svg width="22" height="28" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 1 L15 7 L8 19 L1 7 Z" fill="#FFC83D" stroke="#161B2E" stroke-width="1.5" stroke-linejoin="round"></path></svg>
+          <span style="flex:1;font-size:14px;line-height:22px"><b>风筝：轮到你。</b>审批、提问、还差一步的设置。纸上用黄底墨边，在黄色票据上换成实心墨色。</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;background:#FFFFFF;border-radius:18px;padding:14px 18px;box-shadow:0 0 0 1px #DDE1E8">
+          <span aria-hidden="true" style="display:flex;align-items:flex-end;gap:2px;height:17px;padding:0 2px;border-bottom:1px solid #B9BFCC;flex-shrink:0">
+            <sc-for list="{{ bars }}" as="b" hint-placeholder-count="10"><i style="display:block;width:3px;height:{{ b.h }}px;background:{{ b.c }}"></i></sc-for>
+            <i style="display:block;width:7px;height:7px;border-radius:50%;background:#2E5BFF;margin:0 0 -4px 3px;box-shadow:0 0 0 4px rgba(46,91,255,.18)"></i>
+          </span>
+          <span style="flex:1;font-size:14px;line-height:22px"><b>尾巴：正在跑。</b>一步一根：读和搜短而灰，运行中等，改文件高而黑，失败是朱红。蓝点在呼吸就是还在动。</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:16px;background:#FFFFFF;border-radius:18px;padding:14px 18px;box-shadow:0 0 0 1px #DDE1E8">
+          <span style="width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #B9BFCC;flex-shrink:0"></span>
+          <span style="flex:1;font-size:14px;line-height:22px"><b>没有记号：结束了。</b>结果自己说话：改了几个文件、最后一句话。失败才用朱红字写原因。</span>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(5, minmax(0, 1fr));gap:10px;margin-top:4px">
+        <sc-for list="{{ nodes }}" as="n" hint-placeholder-count="5">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px;border-radius:14px;background:#E9ECF1">
+            <span style="width:20px;height:20px;display:grid;place-items:center"><span style="display:block;width:{{ n.w }}px;height:{{ n.w }}px;border-radius:{{ n.r }};background:{{ n.fill }};box-shadow:0 0 0 {{ n.ring }}px {{ n.stroke }}"></span></span>
+            <span style="font-size:12.5px;line-height:18px;text-align:center">{{ n.label }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <p style="margin:0;font-size:13px;line-height:20px;color:#565D72">展开过程时，尾巴竖过来变成一条线，每一步是线上的一个节点（上面五种）。</p>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1680}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const m = { r: [5, '#8B93A6'], t: [3, '#8B93A6'], x: [10, '#565D72'], e: [16, '#161B2E'], f: [10, '#C8371D'] };
+    const ui = "'Atkinson Hyperlegible Next','Noto Sans SC',sans-serif";
+    const mono = "'Atkinson Hyperlegible Mono',ui-monospace,monospace";
+    return {
+      rules: [
+        { n: '1', t: '一眼回答：有没有事等我', d: '首页第一行就是答案。有事时是一个大数字，没事时就写「没有事等你」。' },
+        { n: '2', t: '黄色只属于你', d: '整个 App 只有「轮到你」是黄的。看到黄色，就是要你动手；别处一律不用黄。' },
+        { n: '3', t: '后果看得见', d: '审批把命令放大，用易读等宽字；已知的危险写法划线并说明后果。危险命令要按住一秒才允许。' },
+        { n: '4', t: '结果先于过程', d: '一轮结束先给改了哪些文件和最后一句话。过程折成一条尾巴，想看再展开成一条线。' },
+        { n: '5', t: '拇指够得到', d: '要你处理的东西都贴在屏幕下半部分，按钮高不小于 48。顶部只放名字和返回。' }
+      ],
+      light: [
+        { name: '纸', hex: '#F2F4F7', use: '页面底色' },
+        { name: '白', hex: '#FFFFFF', use: '输入框、改动卡片、配对图案' },
+        { name: '墨', hex: '#161B2E', use: '正文、主按钮、改文件的尾巴' },
+        { name: '墨二', hex: '#565D72', use: '说明、时间、次要图标' },
+        { name: '线', hex: '#DDE1E8', use: '列表分隔线、描边' },
+        { name: '浅蓝灰', hex: '#E1E6F3', use: '你发的消息、引用' },
+        { name: '鸢黄', hex: '#FFC83D', use: '只用于轮到你：票据、风筝' },
+        { name: '黄字', hex: '#8C5B00', use: '纸上「等你」「还差一步」' },
+        { name: '风蓝', hex: '#2E5BFF', use: '正在跑的蓝点、光标、按住进度' },
+        { name: '链接蓝', hex: '#2448D8', use: '文字链接、焦点框' },
+        { name: '朱', hex: '#B42A12', use: '失败、危险写法、移除' },
+        { name: '增 / 删', hex: '#E3F3E7', use: '新增行；删除行 #FCE8E3' }
+      ],
+      dark: [
+        { name: '夜', hex: '#10131C' },
+        { name: '面', hex: '#191D29' },
+        { name: '字', hex: '#E9ECF3' },
+        { name: '字二', hex: '#A3AABB' },
+        { name: '线', hex: '#262C3B' },
+        { name: '鸢黄', hex: '#FFC83D' },
+        { name: '风蓝', hex: '#7D9BFF' },
+        { name: '朱', hex: '#FF876B' }
+      ],
+      type: [
+        { role: '首页数字', sample: '2 件事等你', size: 34, lh: 40, w: 700, ff: ui, spec: '58/58 700' },
+        { role: '页面标题', sample: '已拒绝连接', size: 26, lh: 34, w: 700, ff: ui, spec: '26/34 700' },
+        { role: '问题', sample: '迁移前要先备份吗？', size: 18, lh: 26, w: 700, ff: ui, spec: '18/26 700' },
+        { role: '顶栏、电脑名', sample: '修复中继断线重连', size: 16, lh: 22, w: 600, ff: ui, spec: '16/22 600' },
+        { role: '回复正文', sample: '登记成功后没有把失败次数清零', size: 15, lh: 26, w: 400, ff: ui, spec: '15/26 400' },
+        { role: '说明', sample: '书房台式机上的 DSH', size: 13, lh: 19, w: 400, ff: ui, spec: '13/19 400' },
+        { role: '审批里的命令', sample: 'git push --force origin', size: 15, lh: 23, w: 400, ff: mono, spec: '15/23 mono' },
+        { role: '代码、改动', sample: 'failures = 0', size: 12.5, lh: 21, w: 400, ff: mono, spec: '12.5/21 mono' }
+      ],
+      bars: 'rrtrexxefe'.split('').map((ch) => ({ h: m[ch][0], c: m[ch][1] })),
+      nodes: [
+        { label: '读取、搜索', w: 6, r: '50%', fill: '#8B93A6', ring: 0, stroke: '#8B93A6' },
+        { label: '思考', w: 6, r: '50%', fill: '#E9ECF1', ring: 1.5, stroke: '#8B93A6' },
+        { label: '运行', w: 8, r: '50%', fill: '#E9ECF1', ring: 2, stroke: '#565D72' },
+        { label: '修改、写入', w: 10, r: '2px', fill: '#161B2E', ring: 0, stroke: '#161B2E' },
+        { label: '失败', w: 8, r: '50%', fill: '#E9ECF1', ring: 2, stroke: '#C8371D' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
