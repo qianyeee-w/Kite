@@ -8,6 +8,7 @@ import io.github.qianyeeew.kite.data.api.OutgoingImage
 import io.github.qianyeeew.kite.data.api.OutgoingMessage
 import io.github.qianyeeew.kite.data.api.PermissionPresetList
 import io.github.qianyeeew.kite.data.api.PromptMode
+import io.github.qianyeeew.kite.data.api.ThinkingLevelList
 import io.github.qianyeeew.kite.data.api.Workspace
 import io.github.qianyeeew.kite.data.api.isTokenInvalid
 import io.github.qianyeeew.kite.data.api.isUnavailable
@@ -69,6 +70,12 @@ data class NewTaskState(
     val model: ModelRef? = null,
     /** 选的审批方式；null 是默认。 */
     val preset: String? = null,
+    /** 思考强度的列表（agent 有这项能力时才读）。 */
+    val thinkingLevels: ThinkingLevelList? = null,
+    /** 选的思考强度；null 是默认。 */
+    val thinkingLevel: String? = null,
+    /** 这个 agent 有没有思考强度（没有时输入框里不放这一项）。 */
+    val agentThinking: Boolean = false,
     val starting: Boolean = false,
     /** 会话没能创建（之后的步骤失败不在这里，见 [StartedTask.handoff]）。 */
     val error: CreateError? = null,
@@ -108,7 +115,7 @@ const val NO_PROJECT = ""
 /**
  * 首页开始新任务（设计规格 7.6、落地方案 A5）。开始一个任务是三步，用的都是已有接口：
  * 1. 创建会话。失败时留在首页，文字保留，提示原因，可以再点发送。
- * 2. 模型或审批方式和默认不同时分别设置。失败时会话已经有了，不再重复创建：进入会话，文字放回输入框并提示。
+ * 2. 模型、审批方式或思考强度和默认不同时分别设置。失败时会话已经有了，不再重复创建：进入会话，文字放回输入框并提示。
  * 3. 发出第一条消息。失败时进入会话，显示成发送失败的气泡，重试沿用同一个 requestId。
  *
  * 所有状态只在 [scope]（主线程）上修改。
@@ -152,11 +159,13 @@ class NewTaskFlow(
                     presets = null,
                     model = null,
                     preset = null,
+                    thinkingLevels = null,
+                    thinkingLevel = null,
                     imageNotice = null,
                 )
             }
         }
-        mutable.update { it.copy(agentImages = caps?.images) }
+        mutable.update { it.copy(agentImages = caps?.images, agentThinking = caps?.thinkingLevels == true) }
         val current = mutable.value
         val id = agent?.id
         if (current.models == null && caps?.models != false) {
@@ -186,6 +195,14 @@ class NewTaskFlow(
                             it
                         }
                     }
+                }
+            }
+        }
+        // 只有明确有这项能力的 agent 才读（旧电脑端没有这个接口）
+        if (current.thinkingLevels == null && caps?.thinkingLevels == true) {
+            scope.launch {
+                runCatchingApi { backend.thinkingLevels(id) }?.let { list ->
+                    mutable.update { if (it.optionsAgent == id) it.copy(thinkingLevels = list) else it }
                 }
             }
         }
@@ -248,6 +265,8 @@ class NewTaskFlow(
 
     fun choosePreset(preset: String) = mutable.update { it.copy(preset = preset) }
 
+    fun chooseThinkingLevel(level: String) = mutable.update { it.copy(thinkingLevel = level) }
+
     /** 开始任务。[project] 是界面上显示的项目（用户选的或默认的）。返回 false 表示没有开始（没写内容、太长或正在开始）。 */
     fun start(
         text: String,
@@ -280,10 +299,12 @@ class NewTaskFlow(
             val state = mutable.value
             val model = state.model?.takeIf { it != state.models?.default }
             val preset = state.preset?.takeIf { it != state.presets?.default }
+            val thinking = state.thinkingLevel?.takeIf { it != state.thinkingLevels?.default }
             val configured =
                 runCatchingApi {
                     model?.let { backend.setModel(sessionId, it) }
                     preset?.let { backend.setPreset(sessionId, it) }
+                    thinking?.let { backend.setThinkingLevel(sessionId, it) }
                     true
                 } ?: false
             if (!configured) {
@@ -322,6 +343,8 @@ class NewTaskFlow(
                 agentImages = it.agentImages,
                 models = it.models,
                 presets = it.presets,
+                thinkingLevels = it.thinkingLevels,
+                agentThinking = it.agentThinking,
             )
         }
     }

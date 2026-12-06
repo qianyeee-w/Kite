@@ -30,7 +30,7 @@
     <string name="permission_auto_hint">agent 自己判断，只在不可撤销的操作前问你</string>
     <string name="permission_plan">先做计划</string>
     <string name="permission_plan_hint">只读和规划，不改文件</string>
-    <string name="new_task_in_project">在 %1$s 工作区新建任务</string>
+    <string name="new_task_in_project">在 %1$s 里交给 agent 一件新事</string>
     <string name="new_task_in_project_action">在 %1$s 里开新任务</string>
     <string name="home_more">更多</string>
     <string name="home_section_waiting">等你</string>
@@ -54,4 +54,19 @@
     <string name="home_all_computers">全部电脑</string>
     <string name="all_sessions_count">%1$d 个会话</string>
     <string name="all_sessions_earlier">显示更早的 %1$d 个会话</string>
+    <string name="new_task_project_label">放进项目</string>
+    <string name="new_task_give_to">交给</string>
+    <string name="new_task_any_agent">agent</string>
+    <string name="new_task_start_with">交给 %1$s</string>
+    <string name="new_task_choose_agent">选择交给哪个 agent</string>
+    <string name="new_task_agent_unreachable">没连上</string>
+    <string name="new_task_no_project">不放进项目</string>
+    <string name="new_task_more_title">放进哪个项目</string>
+    <string name="new_task_more_close">收起</string>
+    <string name="new_task_search">找项目名或路径</string>
+    <string name="new_task_search_empty">没有找到这样的项目</string>
+    <string name="new_task_create_project">新建项目</string>
+    <string name="new_task_create_project_hint">在电脑上建个文件夹</string>
+    <string name="new_task_use_folder">用已有的文件夹</string>
+    <string name="new_task_use_folder_hint">电脑上现成的代码</string>
 </resources>

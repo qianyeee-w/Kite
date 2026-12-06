@@ -12,6 +12,8 @@ import io.github.qianyeeew.kite.data.api.OutgoingMessage
 import io.github.qianyeeew.kite.data.api.PermissionPreset
 import io.github.qianyeeew.kite.data.api.PermissionPresetList
 import io.github.qianyeeew.kite.data.api.PromptMode
+import io.github.qianyeeew.kite.data.api.ThinkingLevel
+import io.github.qianyeeew.kite.data.api.ThinkingLevelList
 import io.github.qianyeeew.kite.data.api.Workspace
 import io.github.qianyeeew.kite.data.chat.OutgoingStatus
 import io.github.qianyeeew.kite.data.image.ImageSupport
@@ -323,12 +325,51 @@ class NewTaskFlowTest {
         assertEquals(listOf<String?>(null), backend.modelAgents)
     }
 
+    /** 有思考强度这项能力的 agent 才读列表；选了和默认不同的强度，建好会话后设置。 */
+    @Test
+    fun thinkingLevelIsLoadedOnlyForAgentsThatHaveItAndSetWhenChanged() {
+        val plain = NewTaskFlow(CoroutineScope(UnconfinedTestDispatcher()), backend, agents = { listOf(agent("claude")) })
+        plain.loadOptions()
+        assertFalse(plain.state.value.agentThinking)
+        assertNull(plain.state.value.thinkingLevels)
+        assertTrue(backend.thinkingAgents.isEmpty())
+
+        val thinker =
+            AgentInfo("claude", "Claude", capabilities = AgentCapabilities(models = true, permissionPresets = true, thinkingLevels = true))
+        val multi = NewTaskFlow(CoroutineScope(UnconfinedTestDispatcher()), backend, agents = { listOf(thinker, agent("agy")) })
+        multi.loadOptions()
+        assertTrue(multi.state.value.agentThinking)
+        assertEquals(
+            "medium",
+            multi.state.value.thinkingLevels
+                ?.default,
+        )
+        assertEquals(listOf<String?>("claude"), backend.thinkingAgents)
+        // 和默认相同：不设置
+        multi.chooseThinkingLevel("medium")
+        multi.start("任务", project)
+        assertTrue(backend.thinkingChanges.isEmpty())
+        multi.consumeStarted()
+        assertTrue("开始后列表留着", multi.state.value.agentThinking)
+        multi.chooseThinkingLevel("high")
+        multi.start("任务", project)
+        assertEquals(listOf("s_new" to "high"), backend.thinkingChanges)
+        // 换成没有这项能力的 agent：列表和选择都丢掉
+        multi.consumeStarted()
+        multi.chooseAgent("agy")
+        assertFalse(multi.state.value.agentThinking)
+        assertNull(multi.state.value.thinkingLevels)
+        assertNull(multi.state.value.thinkingLevel)
+    }
+
     private inner class FakeBackend : SessionCreator {
         val created = mutableListOf<String?>()
         val createdAgents = mutableListOf<String?>()
         val modelAgents = mutableListOf<String?>()
         val modelChanges = mutableListOf<Pair<String, ModelRef>>()
         val presetChanges = mutableListOf<Pair<String, String>>()
+        val thinkingAgents = mutableListOf<String?>()
+        val thinkingChanges = mutableListOf<Pair<String, String>>()
         val prompts = mutableListOf<Pair<String, OutgoingMessage>>()
         var createError: Exception? = null
         var setupError: Exception? = null
@@ -387,6 +428,18 @@ class NewTaskFlowTest {
         ) {
             setupError?.let { throw it }
             presetChanges += sessionId to preset
+        }
+
+        override suspend fun thinkingLevels(agent: String?) =
+            also { thinkingAgents += agent }.let {
+                ThinkingLevelList("medium", listOf(ThinkingLevel("medium", "Medium"), ThinkingLevel("high", "High")))
+            }
+
+        override suspend fun setThinkingLevel(
+            sessionId: String,
+            level: String,
+        ) {
+            thinkingChanges += sessionId to level
         }
 
         override suspend fun prompt(

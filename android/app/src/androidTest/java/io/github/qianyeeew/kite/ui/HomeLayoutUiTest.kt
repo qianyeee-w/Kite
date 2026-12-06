@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
@@ -34,6 +35,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.qianyeeew.kite.R
+import io.github.qianyeeew.kite.data.api.AgentCapabilities
 import io.github.qianyeeew.kite.data.api.AgentInfo
 import io.github.qianyeeew.kite.data.api.Approval
 import io.github.qianyeeew.kite.data.api.ApprovalDecision
@@ -50,6 +52,8 @@ import io.github.qianyeeew.kite.data.api.QuestionOption
 import io.github.qianyeeew.kite.data.api.QuestionSet
 import io.github.qianyeeew.kite.data.api.SessionStatus
 import io.github.qianyeeew.kite.data.api.SessionSummary
+import io.github.qianyeeew.kite.data.api.ThinkingLevel
+import io.github.qianyeeew.kite.data.api.ThinkingLevelList
 import io.github.qianyeeew.kite.data.api.TurnResult
 import io.github.qianyeeew.kite.data.api.Workspace
 import io.github.qianyeeew.kite.data.host.HostAddress
@@ -82,7 +86,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.io.File
 
-/** 首页（设计规格「首页的排列」）：等你、正在做、最近结果三段，所有电脑合在一起，所有会话，「⋯」菜单、电脑筛选、新任务。 */
+/** 首页（设计规格「首页的排列」）：等你、正在做、最近结果三段，所有电脑合在一起，所有会话，电脑筛选、新任务。 */
 class HomeLayoutUiTest {
     @get:Rule val compose = createComposeRule()
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -460,8 +464,9 @@ class HomeLayoutUiTest {
         compose.runOnIdle { assertEquals(listOf("m2"), chosen) }
     }
 
-    /** 收起的输入框下面也有模型和审批方式：点了直接打开面板，不先进入输入。 */
-    @Test fun optionsUnderTheCollapsedBarOpenThePanel() {
+    /** 收起的输入框下面不再有模型和审批方式（都在展开后的输入框里）；顶栏右边的显示器图标进「电脑与设置」。 */
+    @Test fun collapsedBarIsJustTheInputAndTheTopBarOpensSettings() {
+        var settings = 0
         render(
             newTask = {
                 NewTaskState(
@@ -469,13 +474,12 @@ class HomeLayoutUiTest {
                     models = ModelList(ModelRef("p", "m1"), listOf(ModelOption("p", "来源", "m1", "模型一"))),
                 )
             },
+            onSettings = { settings++ },
         )
-        compose.onNodeWithTag("new-task").assertDoesNotExist()
-        compose.onNodeWithTag("new-task-preset").performClick()
-        compose.onNodeWithTag("new-task").assertIsDisplayed()
-        compose.onNodeWithTag(KEYBOARD_PANEL_TAG).assertIsDisplayed()
-        // 没点输入框：占位文字还在
-        compose.onNodeWithTag("new-task-hint", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("new-task-preset").assertDoesNotExist()
+        compose.onNodeWithTag("new-task-model").assertDoesNotExist()
+        compose.onNodeWithTag("home-settings").performClick()
+        compose.runOnIdle { assertEquals(1, settings) }
     }
 
     /** 落地方案 B2：没看过的结果标题加粗、标为「未读」，但不挪到前面。 */
@@ -564,7 +568,7 @@ class HomeLayoutUiTest {
             onTargetProject = { _, workspace -> task = task.copy(project = ProjectPick.Existing(workspace)) },
             newTaskActions =
                 NewTaskActions(
-                    onChooseProject = { task = task.copy(project = it) },
+                    onChooseProject = { _, pick -> task = task.copy(project = pick) },
                     onClearProject = { task = task.copy(project = null) },
                     onStart = { text, pick ->
                         started += text to pick
@@ -608,15 +612,120 @@ class HomeLayoutUiTest {
         compose.runOnIdle { assertEquals(listOf<ProjectPick>(ProjectPick.Existing(workspaces[0])), started) }
     }
 
-    /** 「⋯」里的新建项目和导入已有项目进入现有的创建／导入流程。 */
-    @Test fun moreMenuOffersCreateAndImport() {
+    /**
+     * 输入框最上面是最近用过的项目（画板 `NewTask`），按项目里最近有动静的会话排，默认选中的那个在里面；
+     * 右边写电脑名和路径。点另一个项目就放进它。
+     */
+    @Test fun recentProjectsSitOnTopOfTheComposer() {
+        val picks = mutableListOf<Pair<String, ProjectPick>>()
+        render(newTaskActions = NewTaskActions(onChooseProject = { hostId, pick -> picks += hostId to pick }))
+        compose.onNodeWithTag("home-new-session").performClick()
+        compose.onNodeWithTag("new-task-project:first/p1").assertIsSelected()
+        compose.onNodeWithTag("new-task-project:first/p2").assertIsNotSelected()
+        compose.onNodeWithTag("new-task-where", useUnmergedTree = true).assertTextEquals("开发电脑 E:/Project/Kite")
+        save("new-task-projects")
+        compose.onNodeWithTag("new-task-project:first/p2").performClick()
+        compose.runOnIdle { assertEquals(listOf("first" to ProjectPick.Existing(workspaces[1])), picks) }
+    }
+
+    /**
+     * 「交给 …」原地展开 agent 列表，按电脑分组；没连上的电脑整组变灰、不能选。选了另一台电脑上的 agent，
+     * 新任务就开在那台电脑上（由视图模型换）。
+     */
+    @Test fun agentListGroupsAgentsByComputer() {
+        val chosen = mutableListOf<Pair<String, String>>()
+        val codex = AgentInfo("codex", "Codex")
+        render(
+            agents = listOf(claude),
+            others = listOf(laptop(), HostSlice("third", "实验室服务器", LinkStatus.Stopped, agents = listOf(codex))),
+            newTaskActions = NewTaskActions(onChooseAgent = { hostId, agent -> chosen += hostId to agent }),
+        )
+        compose.onNodeWithTag("home-new-session").performClick()
+        compose.onNodeWithTag("new-task-agent").assertTextContains("Claude Code", substring = true)
+        compose.onNodeWithTag("new-task-agents").assertDoesNotExist()
+        compose.onNodeWithTag("new-task-agent").performClick()
+        compose.onNodeWithTag("new-task-agents").assertIsDisplayed()
+        compose.onNodeWithTag("new-task-agent:first/claude-code").assertIsSelected()
+        compose.onNodeWithTag("new-task-agent:third/codex").assertIsNotEnabled()
+        save("new-task-agents")
+        // 返回键先收起列表，输入框还在
+        compose.runOnIdle { back!!.onBackPressed() }
+        compose.onNodeWithTag("new-task-agents").assertDoesNotExist()
+        compose.onNodeWithTag("new-task").assertIsDisplayed()
+        compose.onNodeWithTag("new-task-agent").performClick()
+        compose.onNodeWithTag("new-task-agent:second/claude-code").performClick()
+        compose.onNodeWithTag("new-task-agents").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf("second" to "claude-code"), chosen) }
+    }
+
+    /**
+     * 「更多」升起「放进哪个项目」（画板 `NewTaskMore`）：连上的电脑按组列出项目，可以搜；选了另一台电脑上的项目就放进它。
+     * 下面是新建项目和用已有的文件夹，进现有的创建／导入流程。
+     */
+    @Test fun moreSheetListsProjectsOfEveryComputer() {
+        val picks = mutableListOf<Pair<String, ProjectPick>>()
         val modes = mutableListOf<ProjectMode>()
-        render(onProject = { modes += it })
-        compose.onNodeWithTag("home-more").performClick()
-        compose.onNodeWithTag("home-project-import").performClick()
-        compose.onNodeWithTag("home-more").performClick()
-        compose.onNodeWithTag("home-project-create").performClick()
-        compose.runOnIdle { assertEquals(listOf(ProjectMode.IMPORT, ProjectMode.CREATE), modes) }
+        val notes = Workspace("w9", "周报", "/home/me/notes")
+        render(
+            agents = listOf(claude.copy(capabilities = AgentCapabilities(workspaces = true, directories = true))),
+            others = listOf(laptop().copy(workspaces = listOf(notes))),
+            newTaskActions = NewTaskActions(onChooseProject = { hostId, pick -> picks += hostId to pick }),
+            onProject = { modes += it },
+        )
+        compose.onNodeWithTag("home-new-session").performClick()
+        compose.onNodeWithTag("new-task-more").performClick()
+        compose.onNodeWithTag("new-task-more-sheet").assertIsDisplayed()
+        compose.onNodeWithTag("new-task-more:first/p1").assertIsSelected()
+        compose.onNodeWithTag("new-task-more:second/w9").assertIsDisplayed()
+        save("new-task-more")
+        // 搜路径
+        compose.onNodeWithTag("new-task-search").performTextInput("notes")
+        compose.onNodeWithTag("new-task-more:first/p1").assertDoesNotExist()
+        compose.onNodeWithTag("new-task-more:second/w9").performClick()
+        compose.onNodeWithTag("new-task-more-sheet").assertDoesNotExist()
+        compose.onNodeWithTag("new-task").assertIsDisplayed()
+        compose.onNodeWithTag("new-task-more").performClick()
+        compose.onNodeWithTag("new-task-use-folder").performClick()
+        compose.onNodeWithTag("new-task-more").performClick()
+        compose.onNodeWithTag("new-task-create-project").performClick()
+        // 返回键只收起单子
+        compose.onNodeWithTag("new-task-more").performClick()
+        compose.runOnIdle { back!!.onBackPressed() }
+        compose.onNodeWithTag("new-task-more-sheet").assertDoesNotExist()
+        compose.onNodeWithTag("new-task").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(listOf("second" to ProjectPick.Existing(notes)), picks)
+            assertEquals(listOf(ProjectMode.IMPORT, ProjectMode.CREATE), modes)
+        }
+    }
+
+    /** agent 不能浏览电脑上的目录时，单子里没有新建项目和用已有的文件夹。 */
+    @Test fun moreSheetHidesFoldersWithoutDirectoryAccess() {
+        render(agents = listOf(claude))
+        compose.onNodeWithTag("home-new-session").performClick()
+        compose.onNodeWithTag("new-task-more").performClick()
+        compose.onNodeWithTag("new-task-more:none").assertIsDisplayed()
+        compose.onNodeWithTag("new-task-create-project").assertDoesNotExist()
+        compose.onNodeWithTag("new-task-use-folder").assertDoesNotExist()
+    }
+
+    /** agent 支持思考强度时，模型和审批方式旁边多一个思考强度。 */
+    @Test fun thinkingLevelIsOfferedWhenTheAgentSupportsIt() {
+        val levels = mutableListOf<String>()
+        render(
+            newTask = {
+                NewTaskState(
+                    agentThinking = true,
+                    thinkingLevels = ThinkingLevelList("medium", listOf(ThinkingLevel("medium", "Medium"), ThinkingLevel("high", "High"))),
+                )
+            },
+            newTaskActions = NewTaskActions(onChooseThinking = { levels += it }),
+        )
+        compose.onNodeWithTag("home-new-session").performClick()
+        compose.hideKeyboard(view!!)
+        compose.onNodeWithTag("new-task-thinking").performClick()
+        compose.onNodeWithTag("new-task-thinking:high").performClick()
+        compose.runOnIdle { assertEquals(listOf("high"), levels) }
     }
 
     /** 会话没能创建：留在首页，提示原因，写的字还在。 */

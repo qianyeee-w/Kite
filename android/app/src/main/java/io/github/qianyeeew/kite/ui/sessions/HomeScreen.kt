@@ -1,7 +1,6 @@
 package io.github.qianyeeew.kite.ui.sessions
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,14 +17,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -51,7 +48,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,6 +60,7 @@ import io.github.qianyeeew.kite.ui.attention.AttentionCardActions
 import io.github.qianyeeew.kite.ui.attention.AttentionUi
 import io.github.qianyeeew.kite.ui.attention.HomeTicket
 import io.github.qianyeeew.kite.ui.attention.Resolution
+import io.github.qianyeeew.kite.ui.attention.displayDirectory
 import io.github.qianyeeew.kite.ui.chat.LocalImagePreparer
 import io.github.qianyeeew.kite.ui.common.ChoiceChevron
 import io.github.qianyeeew.kite.ui.common.ChoiceRow
@@ -139,11 +136,12 @@ fun HomeScreen(
         newTaskActions =
             NewTaskActions(
                 onExpand = { viewModel.refresh(online) },
-                onChooseProject = { viewModel.task()?.chooseProject(it) },
+                onChooseProject = viewModel::chooseProject,
                 onClearProject = viewModel::clearTarget,
                 onChooseModel = { viewModel.task()?.chooseModel(it) },
                 onChoosePreset = { viewModel.task()?.choosePreset(it) },
-                onChooseAgent = { viewModel.task()?.chooseAgent(it) },
+                onChooseThinking = { viewModel.task()?.chooseThinkingLevel(it) },
+                onChooseAgent = viewModel::chooseAgent,
                 onStart = { text, pick -> viewModel.task()?.start(text, pick) == true },
                 onStarted = { started ->
                     current.taskHost?.let { hostId ->
@@ -180,12 +178,12 @@ fun HomeScreen(
 
 /**
  * 首页（设计规格 docs/design/kite-concept/README.md「首页的排列」、画板 `Main`）：所有电脑的会话和事项合在一起排。
- * 顶栏是风筝记号、「全部电脑」（点了可以筛选到一台）和「⋯」菜单；没连上的电脑在最上面各写一段状态。下面三段，顺序固定：
+ * 顶栏是风筝记号、「全部电脑」（点了可以筛选到一台）和进「电脑与设置」的显示器图标；没连上的电脑在最上面各写一段状态。下面三段，顺序固定：
  * - 等你：一叠黄色票据，等得最久的在最上面，可以直接处理；没有事等你时整段不显示。
  * - 正在做：按开始时间，新开始的在上。
  * - 一条色带，然后是最近结果：默认按项目分组（每组最多 2 条，「还有 N 个结果」进所有会话），可以切换成按时间；
  *   项目组标题右边的「＋」在这个项目里开新任务。最底下是「所有会话」。
- * 底部是收起的输入框「新任务」和下面的「模型 · 审批方式」。
+ * 底部是收起的输入框，点了原地向上展开（画板 `NewTask`）：放进哪个项目、交给哪个 agent、模型和审批方式都在里面选。
  */
 @Composable
 fun HomeContent(
@@ -210,8 +208,8 @@ fun HomeContent(
     var repairing by remember { mutableStateOf<String?>(null) }
     // 电脑列表（设计规格 6.10）
     var panel by remember { mutableStateOf<HomePanel?>(null) }
-    // 从收起的输入框下面直接点了模型或审批方式：展开时先打开面板，不弹键盘
-    var startMenu by remember { mutableStateOf<NewTaskMenu?>(null) }
+    // 「放进哪个项目」的单子（画板 `NewTaskMore`）
+    var moreOpen by remember { mutableStateOf(false) }
     // 新任务：写过的字在收起后保留（设计规格 7.6）
     var taskText by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -222,7 +220,7 @@ fun HomeContent(
             newTaskActions.onStarted(it)
         }
     }
-    BackHandler(enabled = expanded) { expanded = false }
+    BackHandler(enabled = expanded && !moreOpen) { expanded = false }
     // 点过某个项目的加号、还没开始写：返回键先取消这次的项目
     val target = newTask.project
     BackHandler(enabled = !expanded && target != null) { newTaskActions.onClearProject() }
@@ -241,7 +239,8 @@ fun HomeContent(
     }
     val uncover = { panel = null }
     // 新任务那台电脑在不在线
-    val online = state.host(state.taskHost)?.online == true
+    val taskSlice = state.host(state.taskHost)
+    val online = taskSlice?.online == true
     val colors = DesignTheme.colors
     val snackbar = remember { SnackbarHostState() }
     val elsewhere = stringResource(R.string.attention_elsewhere)
@@ -258,24 +257,16 @@ fun HomeContent(
                 navigation,
                 open = panel == HomePanel.HOSTS,
                 onToggle = { panel = if (panel == HomePanel.HOSTS) null else HomePanel.HOSTS },
-            ) {
-                HomeMoreMenu(onProject, navigation.onOpenSettings, projectsEnabled = online)
-            }
+            )
         },
         bottomBar = {
             if (!expanded) {
                 Covered(panel != null, uncover) {
                     Column(Modifier.fillMaxWidth().background(colors.page).navigationBarsPadding()) {
                         NewTaskBar(taskText, hint, targeted = target is ProjectPick.Existing, enabled = online) {
-                            startMenu = null
                             expanded = true
                             newTaskActions.onExpand()
                         }
-                        NewTaskOptions(newTask, open = null, enabled = online, onOpen = { menu ->
-                            startMenu = menu
-                            expanded = true
-                            newTaskActions.onExpand()
-                        })
                     }
                 }
             }
@@ -425,6 +416,17 @@ fun HomeContent(
         }
     }
     if (expanded) {
+        val selected = taskProject(state.taskHost, target ?: defaultProject)
+        val agent = taskSlice?.agents?.let { agents -> agents.firstOrNull { it.id == newTask.agent } ?: agents.firstOrNull() }
+        val choices =
+            NewTaskChoices(
+                chips = projectChips(recentProjects(state.hosts, state.taskHost), selected),
+                selected = selected,
+                where = listOfNotNull(taskSlice?.name, selected?.workspace?.path?.let(::displayDirectory)).joinToString(" "),
+                agentGroups = agentGroups(state.hosts),
+                agentHost = state.taskHost,
+                agent = agent,
+            )
         // 展开时后面的首页盖一层页面底色，点外面收起，已输入的内容保留。选项面板开着时，点外面先只收起面板
         val panelDismiss = rememberPanelDismiss()
         CompositionLocalProvider(LocalPanelDismiss provides panelDismiss) {
@@ -442,19 +444,36 @@ fun HomeContent(
                     text = taskText,
                     onText = { taskText = it },
                     state = newTask,
-                    project = target ?: defaultProject,
+                    choices = choices,
                     hint = hint,
                     online = online,
                     actions = newTaskActions,
-                    startMenu = startMenu,
-                    agents = state.host(state.taskHost)?.agents.orEmpty(),
                     modifier =
                         Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding()
                             .imePadding(),
+                    onMore = { moreOpen = true },
                 )
             }
+        }
+        if (moreOpen) {
+            MoreProjectsSheet(
+                hosts = state.hosts,
+                selected = selected,
+                taskHost = state.taskHost,
+                // 新建项目、用已有的文件夹要那台电脑上的 agent 能浏览目录
+                directories = agent?.capabilities?.directories == true,
+                onChoose = { choice ->
+                    moreOpen = false
+                    newTaskActions.onChooseProject(choice.hostId, choice.pick())
+                },
+                onProject = { mode ->
+                    moreOpen = false
+                    onProject(mode)
+                },
+                onDismiss = { moreOpen = false },
+            )
         }
     }
     repairing?.let { hostId ->
@@ -482,7 +501,6 @@ private fun HomeTopBar(
     navigation: HomeNavigation,
     open: Boolean,
     onToggle: () -> Unit,
-    more: @Composable () -> Unit,
 ) {
     val colors = DesignTheme.colors
     val single = state.hosts.size <= 1
@@ -504,7 +522,7 @@ private fun HomeTopBar(
             .heightIn(min = 52.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // 标题占满左边剩下的宽度（太长时截断），「⋯」贴在最右边
+        // 标题占满左边剩下的宽度（太长时截断），「电脑与设置」的图标贴在最右边
         Box(Modifier.weight(1f)) {
             Row(
                 Modifier
@@ -540,99 +558,17 @@ private fun HomeTopBar(
                 }
             }
         }
-        more()
-    }
-}
-
-/**
- * 顶栏右边的「⋯」：新建项目、导入已有项目，电脑与设置。最近结果的排法在「最近结果」右边切换。
- */
-@Composable
-private fun HomeMoreMenu(
-    onProject: (ProjectMode) -> Unit,
-    onSettings: () -> Unit,
-    projectsEnabled: Boolean,
-) {
-    val colors = DesignTheme.colors
-    var open by remember { mutableStateOf(false) }
-    val close = { action: () -> Unit ->
-        open = false
-        action()
-    }
-    Box {
+        val settings = stringResource(R.string.computers_and_settings)
         Box(
             Modifier
-                .size(40.dp)
+                .size(44.dp)
                 .clip(CircleShape)
-                .background(colors.fill)
-                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.home_more)) { open = true }
-                .testTag("home-more"),
+                .clickable(role = Role.Button, onClickLabel = settings, onClick = navigation.onOpenSettings)
+                .testTag("home-settings"),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.ic_dsh_more), stringResource(R.string.home_more), Modifier.size(20.dp), tint = colors.text)
+            Icon(painterResource(R.drawable.ic_dsh_computer), settings, Modifier.size(22.dp), tint = colors.text)
         }
-        DropdownMenu(
-            expanded = open,
-            onDismissRequest = { open = false },
-            shape = RoundedCornerShape(20.dp),
-            containerColor = colors.panel,
-            tonalElevation = 0.dp,
-            shadowElevation = 6.dp,
-            border = BorderStroke(1.dp, colors.panelBorder),
-            modifier = Modifier.widthIn(min = 220.dp).testTag("home-more-menu"),
-        ) {
-            // 新建、导入项目都在新任务那台电脑上做：它没连上时不给
-            if (projectsEnabled) {
-                MenuRow(stringResource(R.string.project_create), R.drawable.ic_dsh_folder, tag = "home-project-create") {
-                    close { onProject(ProjectMode.CREATE) }
-                }
-                MenuRow(stringResource(R.string.project_import), R.drawable.ic_dsh_folder, tag = "home-project-import") {
-                    close { onProject(ProjectMode.IMPORT) }
-                }
-            }
-            MenuRow(
-                stringResource(R.string.computers_and_settings),
-                R.drawable.ic_dsh_chevron_right,
-                tag = "home-computers-settings-menu",
-            ) {
-                close(onSettings)
-            }
-        }
-    }
-}
-
-/** 「⋯」菜单里的一行：左边一个图标的位置（没有图标时空着，文字对齐），圆角按下底块。 */
-@Composable
-private fun MenuRow(
-    label: String,
-    icon: Int?,
-    selected: Boolean = false,
-    tag: String,
-    onClick: () -> Unit,
-) {
-    val colors = DesignTheme.colors
-    Row(
-        Modifier
-            .padding(horizontal = 6.dp)
-            .fillMaxWidth()
-            .heightIn(min = 44.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) colors.fill else Color.Transparent)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { this.selected = selected }
-            .padding(horizontal = 12.dp)
-            .testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
-            if (icon != null) Icon(painterResource(icon), null, Modifier.size(16.dp), tint = colors.text)
-        }
-        Text(
-            label,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal),
-            color = colors.text,
-        )
     }
 }
 

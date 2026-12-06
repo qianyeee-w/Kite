@@ -1,5 +1,6 @@
 package io.github.qianyeeew.kite.ui.sessions
 
+import io.github.qianyeeew.kite.data.api.AgentInfo
 import io.github.qianyeeew.kite.data.api.Approval
 import io.github.qianyeeew.kite.data.api.ApprovalDecision
 import io.github.qianyeeew.kite.data.api.Attention
@@ -159,6 +160,33 @@ class HomeViewModelTest {
             // 任务开始了：记住这台电脑
             vm.consumeStarted("h1")
             assertEquals(listOf("h1"), savedHosts)
+        }
+
+    /** 选了另一台电脑上的 agent 或项目：新任务换到那台电脑上，原来那台上这次选的项目丢掉。 */
+    @Test
+    fun choosingAnAgentOrProjectOnAnotherComputerMovesTheNewTask() =
+        runBlocking<Unit> {
+            val vm = viewModel(lastHost = "h1")
+            val agents = listOf(AgentInfo("claude", "Claude Code"), AgentInfo("agy", "Antigravity"))
+            states.value = mapOf("h1" to online(), "h2" to online().copy(agents = agents))
+            withTimeout(5_000) { vm.state.first { it?.taskHost == "h1" && it.hosts.size == 2 } }
+            val kite = Workspace("w1", "Kite", "/code/kite")
+            vm.chooseProject("h1", ProjectPick.Existing(kite))
+            assertEquals(ProjectPick.Existing(kite), withTimeout(5_000) { vm.newTask.first { it.project != null } }.project)
+
+            vm.chooseAgent("h2", "agy")
+            withTimeout(5_000) { vm.state.first { it?.taskHost == "h2" } }
+            val task = withTimeout(5_000) { vm.newTask.first { it.agent == "agy" } }
+            assertNull("换到那台电脑上次用的项目", task.project)
+
+            // 回到第一台电脑上选「不放进项目」：之前选的 Kite 已经丢掉
+            vm.chooseProject("h1", ProjectPick.None)
+            withTimeout(5_000) { vm.state.first { it?.taskHost == "h1" } }
+            assertEquals(ProjectPick.None, withTimeout(5_000) { vm.newTask.first { it.project != null } }.project)
+            // 没有这台电脑：什么也不变
+            vm.chooseAgent("gone", "agy")
+            vm.chooseProject("gone", ProjectPick.None)
+            assertEquals("h1", vm.state.value?.taskHost)
         }
 
     /** 票据上的事项用它自己那台电脑处理；处理完马上从票据上去掉，不等插件推送，另一台的不受影响。 */
