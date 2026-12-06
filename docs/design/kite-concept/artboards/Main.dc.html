@@ -35,15 +35,12 @@ button:focus-visible,a:focus-visible{outline:2px solid #2448D8;outline-offset:2p
   <main style="flex:1;overflow:hidden;padding:2px 20px 120px;display:flex;flex-direction:column">
     <div style="padding:0 2px">
       <sc-if value="{{ hasCount }}" hint-placeholder-val="{{ true }}">
-        <h1 style="margin:0;display:flex;align-items:baseline;gap:6px;font-weight:700;letter-spacing:-0.01em">
-          <span style="font-size:58px;line-height:58px;font-variant-numeric:tabular-nums">{{ count }}</span>
-          <span style="font-size:24px;line-height:30px;font-weight:600">件事等你</span>
-        </h1>
+        <h1 style="margin:6px 0 0;font-size:30px;line-height:42px;font-weight:700;letter-spacing:-0.01em"><span style="position:relative;display:inline-block;white-space:nowrap;margin:0 5px 0 3px"><span aria-hidden="true" style="position:absolute;left:-4px;right:-4px;bottom:3px;height:15px;background:#FFC83D;border-radius:5px 8px 6px 9px;transform:rotate(-1.5deg)"></span><span style="position:relative">{{ count }} 件事</span></span>等你</h1>
       </sc-if>
       <sc-if value="{{ allClear }}" hint-placeholder-val="{{ false }}">
-        <h1 style="margin:0;font-size:32px;line-height:58px;font-weight:700">没有事等你</h1>
+        <h1 style="margin:6px 0 0;font-size:30px;line-height:42px;font-weight:700;letter-spacing:-0.01em">没有事等你</h1>
       </sc-if>
-      <p style="margin:4px 0 0;font-size:14px;line-height:20px;color:#565D72">另有 2 个任务在进行，两台电脑都在线</p>
+      <p style="margin:6px 0 0;font-size:14px;line-height:20px;color:#565D72">另有 2 个任务在进行，两台电脑都在线</p>
     </div>
 
     <sc-if value="{{ showApproval }}" hint-placeholder-val="{{ true }}">
