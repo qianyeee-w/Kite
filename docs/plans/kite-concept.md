@@ -397,3 +397,19 @@
     - App：`FingerprintPatternTest`（同一组测试向量、对称、只用前 8 个字节、颜色固定；`docs/vectors` 是单元测试的资源目录）；`PinnedTlsTest` 检查拒绝时带上的是这次收到的指纹、第二道检查拦下时不知道；`HostConnectionTest` 检查局域网冒充者和中继冒充者两种情况下状态里记下的都是冒充者的指纹，并且冒充者仍然收不到任何请求；`PairingSecurityUiTest` 检查核对页有图案、已拒绝连接页有两个图案（只知道记下的时只有一个）。
 
     core 158 个、plugin 202 个、host 36 个测试通过；App `test`（488 个）、`lint ktlintCheck`、`assembleDebug` 通过，设备测试编译通过。图案在手机上的大小、深色时的白底要真机看。
+- **P2（2026-12-06，完成）**
+  - 和方案的出入：机器标识放在需要认证的 `hello` 里，**不放进无需认证的 `/v1/info`**。`/v1/info` 局域网里谁都能读，经中继时知道 `relayId` 的人也能读；放在那里就等于告诉他们「这个 DSH 插件和那个 host 是同一台电脑」。只有配对过的手机需要它，`hello` 每次连上都会收到。
+  - 协议（`protocol.md` 6.1「机器标识」）：22 个字符的 base64url（16 个随机字节），第一次运行时生成，存在当前用户的数据目录（Windows `%LOCALAPPDATA%\kite\machine-id`，其他 `$XDG_DATA_HOME/kite/machine-id`）。DSH 插件和 host 读写同一个文件。读不到、内容不对时不带这个字段，电脑端照常运行。
+  - core（`src/machine.js`）：读出或生成；两个进程同时第一次启动时先写临时文件、再用硬链接放到位（不支持硬链接时用 `wx` 创建），已经有了就用已有的，所以两边一定是同一个值。`attachStream` 的 `machineId` 放进 `hello`。插件和 host 启动时读一次；测试一律放进临时目录（`KITE_MACHINE_HOME`、`startHost` 的 `machineHome`），不写到用户自己的数据目录。
+  - App：
+    - `hello` 的 `machineId` 格式对才收下；和记下的不一样时存进这台电脑的记录（`Host.machineId`，旧文件没有这个字段，为 null）。
+    - 合并只是显示：`machineKeys` 把标识相同的几次配对合成一台，key 是最先配对的那次的 hostId；没有标识的各自一台。连接、认证、指纹仍然各自独立。
+    - 名字：后配对的那次记下标识时改用先配对的那次的名字，以后改名一起改，所以会话、提示、新任务里写的电脑名不用另外处理。
+    - 首页：「全部电脑」展开后一台电脑一行，筛选到这台电脑时两次配对的会话都显示，哪次有问题右边就写哪个。新任务筛选到这台电脑时在它的几次配对里选（上次用的在线就用它，否则第一个在线的）。「同一种 agent 在两台以上电脑上」按电脑算。没连上的那次配对在提示里写成「书房台式机上的 Claude Code、Antigravity」（还不知道接了哪些 agent 时只写电脑名）；「放进哪个项目」的组标题同样写。
+    - 选 agent：同一台电脑的几次配对排在一起，后面的不再写电脑名（连不上时仍写一句）。
+    - 电脑与设置：名字写一次，下面每次配对一行（状态和 agent 胶囊），各自点进自己的详情页（改地址、重新配对、移除都是这一次配对的）。
+  - 测试：
+    - core：`machine.test.js`（生成后读出同一个值、权限 0600、临时文件不留下；8 个同时第一次读到同一个值；不同目录不同；【反向】内容不对时不带、不改文件、日志里说明；【反向】目录建不了时不抛出；目录的选择）；`stream.test.js` 检查 hello 带上标识、没有时不带这个字段。host：`host-fake.test.js` 检查 hello 里的标识和共用文件里的一样。plugin：`skeleton.test.js` 检查标识写进了临时目录。
+    - App：`StreamEventTest`（格式对才收下，没有或不对时 hello 照样有效）；`HostConnectionTest`（标识变了才交给 HostRepository，一样或没有时不写）；`HostRepositoryTest`（第二次配对改用第一次的名字、改名一起改、格式不对不收、重新打开还在；没有标识的各改各的）；`MachinesTest`（同一个标识合并、没有标识不合并、标识相同但一台离线时仍然合并，筛选和新任务开在哪次配对上，agent 分组）；`ComputersSettingsUiTest` 加了合成一台的样子（设备测试，只编译）。
+
+    core 166 个、plugin 202 个、host 37 个测试通过；App `test`（498 个）、`lint ktlintCheck`、`assembleDebug` 通过，设备测试编译通过。要真机看：同一台电脑上先后配对 DSH 插件和 host 后，首页和电脑与设置合成一台。

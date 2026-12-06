@@ -149,10 +149,11 @@ internal class FakePlugin(
             sessions: List<String> = emptyList(),
             attention: List<String> = emptyList(),
             protocol: Int = 1,
+            machineId: String? = null,
         ) = send(
             event(
                 "hello",
-                """"protocol":$protocol,"sessions":${sessions.joinToString(
+                """"protocol":$protocol,${machineId?.let { "\"machineId\":\"$it\"," } ?: ""}"sessions":${sessions.joinToString(
                     ",",
                     "[",
                     "]",

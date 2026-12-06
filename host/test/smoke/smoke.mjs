@@ -31,7 +31,7 @@ const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms)
 const home = await mkdtemp(join(tmpdir(), 'kite-host-smoke-'))
 const work = await mkdtemp(join(tmpdir(), 'kite-host-smoke-work-'))
 await writeFile(join(home, 'config.json'), JSON.stringify({ lanPort: 0, lanBind: HOST, adminPort: 0, openAdminOnFirstRun: false, agents: [agentConfig] }))
-const host = await startHost({ home, log: (level, message) => console.log(`  [host ${level}] ${message}`), openBrowser: false })
+const host = await startHost({ home, machineHome: join(home, 'machine'), log: (level, message) => console.log(`  [host ${level}] ${message}`), openBrowser: false })
 let token = ''
 /** @type {string[]} */
 const failures = []

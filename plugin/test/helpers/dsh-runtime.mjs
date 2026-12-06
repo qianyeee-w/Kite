@@ -144,7 +144,8 @@ export async function startDshWeb(options) {
   } else if (!options.reuse) { mkdirSync(dshHome); mkdirSync(workspace) }
   const installPlugin = options.withPlugin && (persistent ? !existsSync(join(work, PLUGIN_INSTALLED_MARKER)) : !options.reuse)
   const writeConfig = options.withPlugin && options.pluginConfig !== undefined && (persistent || !options.reuse)
-  const env = { ...process.env, ...options.env, DSH_HOME: dshHome }
+  // 机器标识也放进临时目录，不写到用户自己的数据目录里
+  const env = { ...process.env, KITE_MACHINE_HOME: join(work, 'machine'), ...options.env, DSH_HOME: dshHome }
   const dsh = installDsh(join(work, 'dsh'))
   /** @type {import('node:child_process').ChildProcess | undefined} */
   let child

@@ -69,6 +69,7 @@ import io.github.qianyeeew.kite.ui.hosts.HostRow
 import io.github.qianyeeew.kite.ui.hosts.PairMethodDialog
 import io.github.qianyeeew.kite.ui.hosts.StatusTone
 import io.github.qianyeeew.kite.ui.hosts.color
+import io.github.qianyeeew.kite.ui.hosts.groupByMachine
 import io.github.qianyeeew.kite.ui.hosts.lineStatus
 import kotlinx.coroutines.launch
 
@@ -150,8 +151,14 @@ fun ComputersSettingsContent(
                 .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 28.dp),
         ) {
             Caption(stringResource(R.string.computers_section))
-            hosts.forEach { host ->
-                ComputerRow(host) { onOpenHost(host.hostId) }
+            // 同一台电脑上的 DSH 插件和 host 合成一台（protocol.md 6.1「机器标识」）：名字写一次，下面每次配对一行，各自点进去
+            groupByMachine(hosts) { it.machine }.forEach { machine ->
+                if (machine.members.size == 1) {
+                    ComputerRow(machine.members.single()) { onOpenHost(machine.key) }
+                } else {
+                    MachineName(machine.members.first().name, Modifier.padding(top = 14.dp).testTag("machine:${machine.key}"))
+                    machine.members.forEach { host -> ComputerRow(host, showName = false) { onOpenHost(host.hostId) } }
+                }
                 DesignDivider()
             }
             Row(
@@ -316,6 +323,7 @@ private fun Caption(
 @Composable
 private fun ComputerRow(
     host: HostRow,
+    showName: Boolean = true,
     onClick: () -> Unit,
 ) {
     val colors = DesignTheme.colors
@@ -324,19 +332,12 @@ private fun ComputerRow(
         Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 14.dp)
+            .padding(vertical = if (showName) 14.dp else 10.dp)
             .testTag("computer:${host.hostId}"),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(
-                host.name,
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, lineHeight = 24.sp),
-                fontWeight = FontWeight.SemiBold,
-                color = colors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (showName) MachineName(host.name)
             Text(
                 stringResource(line.text),
                 style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, lineHeight = 19.sp),
@@ -361,6 +362,23 @@ private fun ComputerRow(
             tint = colors.stepMuted,
         )
     }
+}
+
+/** 电脑名：17/24 600。 */
+@Composable
+private fun MachineName(
+    name: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        name,
+        style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, lineHeight = 24.sp),
+        fontWeight = FontWeight.SemiBold,
+        color = DesignTheme.colors.text,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
 }
 
 /** agent 的胶囊：高 28，浅填充底，名字 600 加版本。 */

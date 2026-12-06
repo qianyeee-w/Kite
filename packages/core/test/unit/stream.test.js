@@ -95,6 +95,19 @@ test('连接后先收到 hello（完整状态），hello 之前发生的广播�
   assert.equal(inbox.messages[0].protocol, 1)
   assert.deepEqual(inbox.messages[0].sessions, [{ sessionId: 's1' }])
   assert.equal(typeof inbox.messages[0].eventId, 'string')
+  // 没有机器标识时不带这个字段
+  assert.equal('machineId' in inbox.messages[0], false)
+  ws.close()
+})
+
+test('hello 带上机器标识（protocol.md 6.1「机器标识」）', async () => {
+  env.stream.close()
+  const machineId = 'Ab3_-xYz0123456789AbCd'
+  env.stream = attachStream({ server: env.server.server, devices: env.devices, hub: env.hub.hub, unavailable: TEST_BACKEND.unavailable, machineId })
+  const ws = await connect()
+  const inbox = collectMessages(ws)
+  const hello = await inbox.waitFor((m) => m.type === 'hello')
+  assert.equal(hello.machineId, machineId)
   ws.close()
 })
 

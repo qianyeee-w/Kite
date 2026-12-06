@@ -2,6 +2,7 @@ package io.github.qianyeeew.kite.ui.sessions
 
 import io.github.qianyeeew.kite.data.api.AgentInfo
 import io.github.qianyeeew.kite.data.api.Workspace
+import io.github.qianyeeew.kite.ui.hosts.groupByMachine
 
 /*
  * 新任务输入框里的选择（设计规格 docs/design/kite-concept/README.md 第 9、10 条，画板 `NewTask`、`NewTaskMore`）：
@@ -71,11 +72,18 @@ data class AgentGroup(
     val name: String,
     val online: Boolean,
     val agents: List<AgentInfo>,
+    /** 和上一组是同一台电脑（DSH 插件和 host，protocol.md 6.1「机器标识」）：不再写一遍电脑名。 */
+    val sameMachine: Boolean = false,
 )
 
-/** 按电脑分组的 agent，按配对的顺序。还没连上过（不知道接了哪些 agent）的电脑不出现。 */
+/**
+ * 按电脑分组的 agent，按配对的顺序；同一台电脑上的几次配对排在一起。
+ * 还没连上过（不知道接了哪些 agent）的不出现。
+ */
 fun agentGroups(hosts: List<HostSlice>): List<AgentGroup> =
-    hosts.filter { it.agents.isNotEmpty() }.map { AgentGroup(it.hostId, it.name, it.online, it.agents) }
+    groupByMachine(hosts.filter { it.agents.isNotEmpty() }) { it.machine }.flatMap { machine ->
+        machine.members.mapIndexed { index, host -> AgentGroup(host.hostId, host.name, host.online, host.agents, sameMachine = index > 0) }
+    }
 
 /** 「放进哪个项目」里的一组：一台连上的电脑和它登记的项目。 */
 data class ProjectGroupChoice(

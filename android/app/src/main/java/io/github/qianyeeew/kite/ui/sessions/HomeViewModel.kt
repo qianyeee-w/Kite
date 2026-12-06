@@ -28,6 +28,9 @@ import io.github.qianyeeew.kite.ui.attention.AttentionUi
 import io.github.qianyeeew.kite.ui.attention.Resolution
 import io.github.qianyeeew.kite.ui.chat.pendingAttention
 import io.github.qianyeeew.kite.ui.common.toPhoneTime
+import io.github.qianyeeew.kite.ui.hosts.MachineGroup
+import io.github.qianyeeew.kite.ui.hosts.groupByMachine
+import io.github.qianyeeew.kite.ui.hosts.machineKeys
 import io.github.qianyeeew.kite.ui.hosts.statusOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -68,6 +71,8 @@ data class HostSlice(
     val drafts: Map<String, String> = emptyMap(),
     /** 断线一段时间后重新连上，离线期间有新结果时的提示（设计规格 7.1）。 */
     val reconnect: ReconnectLine? = null,
+    /** 属于哪台电脑（[io.github.qianyeeew.kite.ui.hosts.machineKeys]）：同一台电脑上的 DSH 插件和 host 相同。 */
+    val machine: String = hostId,
 ) {
     val online: Boolean get() = status is LinkStatus.Online
 }
@@ -79,7 +84,7 @@ data class HostSlice(
 data class HomeState(
     /** 已配对的电脑，按配对的顺序。 */
     val hosts: List<HostSlice>,
-    /** 只看这台电脑；null 是全部电脑。 */
+    /** 只看这台电脑（电脑的 key，见 [HostSlice.machine]）；null 是全部电脑。 */
     val filter: String? = null,
     val grouping: HomeGrouping = HomeGrouping.PROJECT,
     /** 新任务开在哪台电脑上（见 [taskHost]）。 */
@@ -88,10 +93,16 @@ data class HomeState(
     val runningSince: Map<String, Long> = emptyMap(),
 ) {
     /** 筛选到的电脑；那台已经移除时为 null（回到全部电脑）。 */
-    val activeFilter: String? = filter?.takeIf { id -> hosts.any { it.hostId == id } }
+    val activeFilter: String? = filter?.takeIf { key -> hosts.any { it.machine == key } }
 
-    /** 显示的电脑。 */
-    val shown: List<HostSlice> = activeFilter?.let { id -> hosts.filter { it.hostId == id } } ?: hosts
+    /** 按电脑分组：同一台电脑上的 DSH 插件和 host 合成一台（protocol.md 6.1「机器标识」）。 */
+    val machines: List<MachineGroup<HostSlice>> = groupByMachine(hosts) { it.machine }
+
+    /** 不止一台电脑：会话、提示前面要写电脑名。 */
+    val manyMachines: Boolean = machines.size > 1
+
+    /** 显示的几次配对（筛选到一台电脑时是它的几次配对）。 */
+    val shown: List<HostSlice> = activeFilter?.let { key -> hosts.filter { it.machine == key } } ?: hosts
 
     /** 显示的电脑上的所有会话。 */
     val sessions: List<HostSession> = shown.flatMap { host -> host.sessions.map { HostSession(host.hostId, it) } }
@@ -100,7 +111,7 @@ data class HomeState(
     val workspaces: Map<String, List<Workspace>> = hosts.associate { it.hostId to it.workspaces }
 
     /** 同一种 agent 在两台以上电脑上都有：名字后面写电脑名（筛选到一台时不写）。 */
-    val sharedAgents: Set<String> = sharedAgents(hosts.associate { it.hostId to it.agents })
+    val sharedAgents: Set<String> = sharedAgents(machines.associate { group -> group.key to group.members.flatMap { it.agents } })
 
     val sections: HomeSections =
         homeSections(
@@ -112,6 +123,9 @@ data class HomeState(
         ) { entry -> host(entry.hostId)?.pending?.get(entry.session.sessionId) }
 
     fun host(hostId: String?): HostSlice? = hosts.firstOrNull { it.hostId == hostId }
+
+    /** 和 [hostId] 在同一台电脑上的几次配对（包括它自己）有几次。 */
+    fun pairingsOnMachine(hostId: String): Int = host(hostId)?.let { slice -> hosts.count { it.machine == slice.machine } } ?: 0
 }
 
 /** 首页上一台电脑要用的接口和本地记录（ViewModel 测试中替换成假的），都按这台电脑区分。 */
@@ -174,13 +188,13 @@ class HostHome(
     /** 这台电脑在首页上的内容；电脑已经不在列表里时为 null。 */
     val slice: Flow<HostSlice?> =
         combine(
-            hosts.map { list -> list.firstOrNull { it.hostId == hostId } },
+            hosts.map { list -> list.firstOrNull { it.hostId == hostId }?.let { it to (machineKeys(list)[hostId] ?: hostId) } },
             states.map { it[hostId] },
             combine(catalog.state, attention.ui, ::Pair),
             combine(deps.seen, deps.reconnect, ::Pair),
             deps.drafts,
-        ) { host, live, (catalogState, ui), (record, offline), drafts ->
-            host ?: return@combine null
+        ) { found, live, (catalogState, ui), (record, offline), drafts ->
+            val (host, machine) = found ?: return@combine null
             val sessions = live?.sessions?.values.orEmpty()
             val offset = live?.clockOffsetMillis ?: 0
             // 在这台手机上已经处理完的事项马上从票据上去掉，不等插件推送
@@ -205,6 +219,7 @@ class HostHome(
                     offline?.let { r ->
                         offlineResults(sessions, record, r, offset).takeIf { it > 0 }?.let { ReconnectLine(r.offlineMillis, it) }
                     },
+                machine = machine,
             )
         }
 
@@ -275,7 +290,14 @@ class HomeViewModel(
     private val taskHostId: StateFlow<String?> =
         combine(slices, chosenHost, filter, lastHostValue) { list, chosen, only, last ->
             list?.let { all ->
-                taskHost(all.map { it.hostId }, all.filter { it.online }.mapTo(HashSet()) { it.hostId }, chosen, only, last)
+                taskHost(
+                    all.map { it.hostId },
+                    all.filter { it.online }.mapTo(HashSet()) { it.hostId },
+                    chosen,
+                    only,
+                    last,
+                    all.associate { it.hostId to it.machine },
+                )
             }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -356,9 +378,9 @@ class HomeViewModel(
         viewModelScope.launch { saveGrouping(grouping) }
     }
 
-    /** 顶栏选了只看一台电脑（null 是全部电脑）。之前点过的「＋」作废。 */
-    fun chooseFilter(hostId: String?) {
-        filter.value = hostId
+    /** 顶栏选了只看一台电脑（电脑的 key，null 是全部电脑）。之前点过的「＋」作废。 */
+    fun chooseFilter(machine: String?) {
+        filter.value = machine
         clearTarget()
     }
 

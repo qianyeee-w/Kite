@@ -5,7 +5,7 @@
  */
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -33,7 +33,7 @@ async function writeConfig(home) {
 async function start() {
   /** @type {string[]} */
   const logs = env?.logs ?? []
-  return startHost({ home: env.home, log: (level, message) => logs.push(`${level} ${message}`), openBrowser: false })
+  return startHost({ home: env.home, machineHome: join(env.home, 'machine'), log: (level, message) => logs.push(`${level} ${message}`), openBrowser: false })
 }
 
 before(async () => {
@@ -98,6 +98,15 @@ async function waitTurn(sessionId, turn, timeoutMs = 10_000) {
 
 /** @param {any[]} messages */
 const lastText = (messages) => messages.filter((m) => m.role === 'assistant').flatMap((m) => m.parts).filter((p) => p.type === 'text').map((p) => p.text).at(-1)
+
+test('hello 带上和 DSH 插件共用的机器标识（protocol.md 6.1「机器标识」）', async () => {
+  const { ws, messages } = await stream()
+  const hello = messages.find((m) => m.type === 'hello')
+  const saved = (await readFile(join(env.home, 'machine', 'machine-id'), 'utf8')).trim()
+  assert.match(saved, /^[A-Za-z0-9_-]{22}$/)
+  assert.equal(hello.machineId, saved)
+  ws.close()
+})
 
 test('/v1/info 列出 agent 和能力；没有 dsh 字段', async () => {
   const info = await call('/v1/info', { token: null })

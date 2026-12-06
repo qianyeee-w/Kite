@@ -296,7 +296,7 @@ fun HomeContent(
         val now = System.currentTimeMillis()
         val projects = remember(state.workspaces) { state.workspaces.mapValues { (_, list) -> list.associateBy { it.workspaceId } } }
         val stale = { hostId: String -> Modifier.alpha(if (state.host(hostId)?.online == true) 1f else STALE_ALPHA) }
-        val many = state.hosts.size > 1
+        val many = state.manyMachines
         // 面板展开时，除了面板和触发它的那一行，其余内容都盖一层页面底色，点了收起
         val covered = panel != null
         LazyColumn(
@@ -316,7 +316,7 @@ fun HomeContent(
                     Covered(covered, uncover, Modifier.padding(top = 10.dp)) {
                         StatusBanner(
                             host,
-                            named = many,
+                            label = pairingName(host, state.hosts).takeIf { many || state.pairingsOnMachine(host.hostId) > 1 },
                             onRetry = { navigation.onRetry(host.hostId) },
                             onRepair = { repairing = host.hostId },
                         )
@@ -521,7 +521,7 @@ private fun HomeTopBar(
     onToggle: () -> Unit,
 ) {
     val colors = DesignTheme.colors
-    val single = state.hosts.size <= 1
+    val single = state.machines.size <= 1
     val title =
         when {
             single ->
@@ -612,16 +612,18 @@ private fun HostPanel(
             Modifier.testTag("home-host:all"),
             selected = state.activeFilter == null,
         )
-        state.hosts.forEach { host ->
-            val problem = menuStatus(host.status)
+        // 一台电脑一行：同一台电脑上的 DSH 插件和 host 合成一行（protocol.md 6.1「机器标识」），哪次配对有问题就写哪个
+        state.machines.forEach { machine ->
+            val host = machine.members.first()
+            val problem = machine.members.firstNotNullOfOrNull { menuStatus(it.status) }
             ChoiceRow(
                 host.name,
                 {
                     onDone()
-                    onFilter(host.hostId)
+                    onFilter(machine.key)
                 },
-                Modifier.testTag("home-host:${host.hostId}"),
-                selected = host.hostId == state.activeFilter,
+                Modifier.testTag("home-host:${machine.key}"),
+                selected = machine.key == state.activeFilter,
                 trailing = problem?.let { stringResource(it.text) },
                 trailingColor = problem?.tone?.color() ?: Color.Unspecified,
             )
@@ -647,7 +649,8 @@ private fun HostPanel(
 @Composable
 private fun StatusBanner(
     host: HostSlice,
-    named: Boolean,
+    /** 前面写的名字（几台电脑、或者同一台电脑上有几次配对时才写）。 */
+    label: String?,
     onRetry: () -> Unit,
     onRepair: () -> Unit,
 ) {
@@ -657,9 +660,9 @@ private fun StatusBanner(
         Modifier.fillMaxWidth().padding(bottom = 6.dp).testTag("home-status:${host.hostId}"),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (named) {
+        if (label != null) {
             Text(
-                host.name,
+                label,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.text,

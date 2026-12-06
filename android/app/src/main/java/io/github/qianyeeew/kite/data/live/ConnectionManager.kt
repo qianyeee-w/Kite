@@ -41,6 +41,8 @@ class ConnectionManager(
     private val newBackoff: () -> Backoff = { Backoff() },
     /** 保存电脑提供的中继地址（HostRepository.setRelayAddresses）。 */
     private val setRelayAddresses: suspend (hostId: String, addresses: List<HostAddress>) -> Unit = { _, _ -> },
+    /** 保存电脑端的机器标识（HostRepository.setMachineId）。 */
+    private val setMachineId: suspend (hostId: String, machineId: String) -> Unit = { _, _ -> },
 ) {
     private val lock = Any()
     private val connections = LinkedHashMap<String, Entry>()
@@ -133,6 +135,7 @@ class ConnectionManager(
                         clientFor = clientFor,
                         markGoodAddress = { address -> markGoodAddress(host.hostId, address) },
                         updateRelayAddresses = { addresses -> setRelayAddresses(host.hostId, addresses) },
+                        updateMachineId = { machineId -> setMachineId(host.hostId, machineId) },
                         liveEvents = _events,
                         log = log,
                         timing = timing,

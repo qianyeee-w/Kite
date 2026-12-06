@@ -86,6 +86,8 @@ class HostConnection internal constructor(
     private val markGoodAddress: suspend (HostAddress) -> Unit,
     /** 电脑提供的中继地址（`GET /v1/addresses`）有变化时调用，由 HostRepository 保存。 */
     private val updateRelayAddresses: suspend (List<HostAddress>) -> Unit,
+    /** `hello` 带来的机器标识和记下的不一样时调用，由 HostRepository 保存（protocol.md 6.1「机器标识」）。 */
+    private val updateMachineId: suspend (String) -> Unit = {},
     /** 通知类事件发到这里，[ConnectionManager.events] 汇总所有主机的事件。 */
     private val liveEvents: MutableSharedFlow<LiveEvent>,
     private val log: (String) -> Unit,
@@ -489,6 +491,17 @@ class HostConnection internal constructor(
                 subscriptions.keys.toList().onEach { socket.send(StreamCommands.subscribe(it)) }
             }
         resubscribed.forEach { sessionEvents.emit(SessionEvent.Resync(it)) }
+        val machineId = hello.machineId
+        if (machineId != null && machineId != host.machineId) {
+            try {
+                updateMachineId(machineId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // 只影响合并显示，下次连上时再记
+                log("主机 $hostId：记录机器标识失败（${e.javaClass.simpleName}）")
+            }
+        }
         if (host.lastGoodAddress != address) {
             try {
                 markGoodAddress(address)

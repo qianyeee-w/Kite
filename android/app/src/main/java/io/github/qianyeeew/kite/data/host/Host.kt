@@ -23,6 +23,11 @@ data class Host(
     /** 插件分配的设备 id（`d_...`），不是秘密。 */
     val deviceId: String,
     val credentials: Credentials?,
+    /**
+     * 电脑端的机器标识（`hello` 的 `machineId`，protocol.md 6.1「机器标识」），最近一次收到的。
+     * 标识相同的几台（同一台电脑上的 DSH 插件和 host）合成一台显示；旧版本电脑端没有，为 null。
+     */
+    val machineId: String? = null,
 ) {
     /** 用户可以编辑的地址（直接连到电脑）。 */
     val lanAddresses: List<HostAddress> get() = addresses.filter { it.kind == AddressKind.LAN }
@@ -87,3 +92,6 @@ object HostNames {
             else -> false
         }
 }
+
+/** 机器标识的格式（protocol.md 6.1「机器标识」）：22 个字符的 base64url。 */
+internal val MACHINE_ID = Regex("^[A-Za-z0-9_-]{22}$")

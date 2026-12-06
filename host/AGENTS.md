@@ -27,6 +27,7 @@ core 改动后同样要跑 `packages/core` 和 `plugin/` 的检查。
 ## 数据目录和配置
 
 - 数据目录：`KITE_HOST_HOME` 优先；Windows `%LOCALAPPDATA%\kite-host`；其他 `$XDG_DATA_HOME/kite-host`（默认 `~/.local/share/kite-host`）。
+- 机器标识（protocol.md 6.1）和 DSH 插件共用：`KITE_MACHINE_HOME` 优先；Windows `%LOCALAPPDATA%\kite\machine-id`；其他 `$XDG_DATA_HOME/kite/machine-id`。测试里一律放进临时目录（`startHost` 的 `machineHome`），不写到用户自己的数据目录。
 - `config.json`：第一次启动时生成，用户手动改，非法值和未知的键直接报错。端口默认 3192（局域网）、3193（配对页），和 DSH 插件错开。
 - `agents`：`{ id, name, command, args, env, planTool? }`。`command` 为 `builtin:claude-agent-acp` 时用运行 host 的 node 启动自带的 Claude Code 适配器（`@agentclientprotocol/claude-agent-acp`，版本锁定在 package.json）。
 - 其他文件：TLS 身份、`devices.json`、`relay.json`（和插件相同，core 管理）；`sessions.json`、`workspaces.json`、`agents.json`；`sessions/<id>.jsonl`（消息和轮次）；`images/`（手机发的图片）。

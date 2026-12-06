@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { openStorage } from '@kite/core/storage.js'
 import { loadOrCreateIdentity } from '@kite/core/tls/identity.js'
+import { loadMachineId, machineHome } from '@kite/core/machine.js'
 import { startLanServer, createRelayServer } from '@kite/core/server/https.js'
 import { RelayStore } from '@kite/core/relay/settings.js'
 import { RelayTunnel } from '@kite/core/relay/tunnel.js'
@@ -42,7 +43,8 @@ const VIEW_STATE = { stopped: 'closed', starting: 'connecting', ready: 'ready', 
  *   log: (level: 'info' | 'warn' | 'error', message: string) => void,
  *   spawn?: typeof import('node:child_process').spawn,
  *   openBrowser?: boolean,
- * }} options
+ *   machineHome?: string,
+ * }} options machineHome：放机器标识的目录，默认和 DSH 插件共用的那个（core 的 machine.js）
  */
 export async function startHost(options) {
   const { home, log } = options
@@ -106,7 +108,9 @@ export async function startHost(options) {
     log,
   })
   cleanups.push(async () => { tunnel.close(); relayServer.close() })
-  const stream = attachStream({ server: [lan.server, relayServer.server], devices, hub: facade, unavailable: HOST_UNAVAILABLE, audit })
+  // 和同一台电脑上的 DSH 插件共用的机器标识，App 用它合并显示（protocol.md 6.1「机器标识」）
+  const machineId = await loadMachineId({ dir: options.machineHome ?? machineHome(), warn: (message) => log('warn', message) })
+  const stream = attachStream({ server: [lan.server, relayServer.server], devices, hub: facade, unavailable: HOST_UNAVAILABLE, audit, machineId })
   cleanups.push(async () => stream.close())
 
   let admin

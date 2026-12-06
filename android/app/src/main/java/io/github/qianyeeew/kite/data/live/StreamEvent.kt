@@ -8,6 +8,7 @@ import io.github.qianyeeew.kite.data.api.SessionPlan
 import io.github.qianyeeew.kite.data.api.SessionSummary
 import io.github.qianyeeew.kite.data.api.Turn
 import io.github.qianyeeew.kite.data.api.TurnResult
+import io.github.qianyeeew.kite.data.host.MACHINE_ID
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
@@ -35,6 +36,8 @@ sealed interface StreamEvent {
         val protocol: Int,
         val sessions: List<SessionSummary>,
         val attention: List<Attention>,
+        /** 电脑端的机器标识（protocol.md 6.1「机器标识」）；旧版本没有、格式不对时为 null。 */
+        val machineId: String? = null,
     ) : StreamEvent
 
     data class SessionUpdated(
@@ -128,6 +131,7 @@ sealed interface StreamEvent {
                             protocol = json.number("protocol")?.intOrNull ?: return null,
                             sessions = json.decode("sessions", ListSerializers.sessions) ?: return null,
                             attention = json.decode("attention", ListSerializers.attention) ?: return null,
+                            machineId = json.string("machineId")?.takeIf { MACHINE_ID.matches(it) },
                         )
                     "session.updated" -> SessionUpdated(eventId, json.decode("session", SessionSummary.serializer()) ?: return null)
                     "session.removed" -> SessionRemoved(eventId, json.string("sessionId") ?: return null)

@@ -28,6 +28,7 @@ packages/core/
 │   │                     #   BackendDescriptor（/v1/info 的后端字段、不可用时的文字）、BackendView（配对页的后端那一行）
 │   ├── config.js         # 配置校验：非法值、未知键直接报错，不静默回退
 │   ├── storage.js        # 调用方指定目录下的状态文件：原子写入、POSIX 0700/0600、损坏时报错
+│   ├── machine.js        # 机器标识（protocol.md 6.1）：DSH 插件和 host 共用的 machine-id，只放进 hello
 │   ├── directories.js    # 创建／导入项目的有限目录操作（ADR 0013）
 │   ├── listen-error.js   # 端口监听失败时给用户看的错误
 │   ├── content/          # 消息内容的公共规则（DSH 插件和 host 共用）：plain-text.js（Markdown → 一行纯文字）、
@@ -74,6 +75,7 @@ packages/core/
 - 中继的登记 token 只在 `relay.json` 和连接中继时的请求头里出现，不进日志和错误信息，配对页上只显示「已设置」。
 - 错误响应统一用 `sendError()`，`message` 中不得出现 token、配对码、文件路径或原始异常信息。
 - 状态文件一律通过 `src/storage.js` 读写，不要直接用 `fs` 写状态目录。设备 token 只存哈希。
+  例外是机器标识（`src/machine.js`）：它在 DSH 插件和 host 共用的目录里，两个进程可能同时第一次生成，所以先写临时文件再用硬链接放到位，已经有了就用已有的。测试里用 `KITE_MACHINE_HOME` 或 `dir` 放进临时目录。
 - 目录异常必须转换成不含路径的错误（ADR 0013）。
 - 代码要能同时在 Windows 和 Linux 上运行：路径一律用 `path.join` 拼接；启动子进程时不依赖 shell 或 `.cmd` 包装。
 - 打进插件安装包的只有 `package.json` 的 `files`（`src`、`LICENSE`），测试和配置不会进去（`plugin/scripts/pack.mjs` 会检查）。

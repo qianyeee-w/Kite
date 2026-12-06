@@ -593,23 +593,30 @@ private fun AgentList(
             .testTag("new-task-agents"),
     ) {
         choices.agentGroups.forEach { group ->
-            Row(Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    group.name,
-                    style = MaterialTheme.typography.labelMedium.copy(lineHeight = 18.sp),
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (!group.online) {
-                    Text(
-                        stringResource(R.string.new_task_agent_unreachable),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.textSecondary,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
+            // 同一台电脑的下一组不再写电脑名；连不上时仍然写一句
+            if (!group.sameMachine || !group.online) {
+                Row(
+                    Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (!group.sameMachine) {
+                        Text(
+                            group.name,
+                            style = MaterialTheme.typography.labelMedium.copy(lineHeight = 18.sp),
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
+                        )
+                    }
+                    if (!group.online) {
+                        Text(
+                            stringResource(R.string.new_task_agent_unreachable),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.textSecondary,
+                        )
+                    }
                 }
             }
             group.agents.forEach { agent ->
