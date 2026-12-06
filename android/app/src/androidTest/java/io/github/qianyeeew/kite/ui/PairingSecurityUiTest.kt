@@ -11,7 +11,9 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -51,16 +53,25 @@ class PairingSecurityUiTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val fingerprint = Fingerprint.parse("Oaj69GfnJH_P-CmHX0B6Vxe-YBlVHoveBj7rSEae14M")!!
     private val address = HostAddress("192.168.1.5", 3190)
+    private val received = Fingerprint.parse("yZ-GwTDlrm7Jzce_f7LoWNslYqgUhAuhzIqX9BSgHhk")!!
 
-    /** 证书指纹不对时整页换成「已拒绝连接」（画板 `Refused`）：说明原因，给出配对时记下的指纹，没有「继续」之类的字样。 */
+    /**
+     * 证书指纹不对时整页换成「已拒绝连接」（画板 `Refused`）：说明原因，并排画出配对时记下的和这次收到的指纹图案，
+     * 没有「继续」之类的字样。
+     */
     @Test
     fun hostWithMismatchedFingerprintShowsTheRefusedPage() {
-        showHost(LinkStatus.FingerprintMismatch)
+        showHost(LinkStatus.FingerprintMismatch(received))
         assertNoBypassWording()
         compose.onNodeWithTag("refused").assertExists()
         compose.onNodeWithText(text(R.string.refused_title)).assertExists()
         compose.onNodeWithText(context.getString(R.string.refused_body, "MY-PC")).assertExists()
-        compose.onNodeWithTag("refused-fingerprint").assertExists()
+        compose.onNodeWithTag("refused-fingerprint", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("refused-received", useUnmergedTree = true).assertExists()
+        compose.onAllNodesWithContentDescription(text(R.string.fingerprint_pattern)).assertCountEquals(2)
+        compose.onNodeWithText("Oaj69Gfn").assertExists()
+        compose.onNodeWithText(received.value.take(8)).assertExists()
+        compose.onNodeWithText(text(R.string.refused_reinstalled_compare)).assertExists()
         // 正常的电脑详情（状态卡片、改名、改地址）不出现
         compose.onNodeWithTag("status-card").assertDoesNotExist()
         compose.onNodeWithTag("host-rename").assertDoesNotExist()
@@ -73,7 +84,7 @@ class PairingSecurityUiTest {
     @Test
     fun refusedPageHasNoWayToConnect() {
         var repaired = 0
-        showHost(LinkStatus.FingerprintMismatch, onRepair = { repaired++ })
+        showHost(LinkStatus.FingerprintMismatch(), onRepair = { repaired++ })
         compose.onAllNodesWithText(text(R.string.host_retry)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.host_repair)).assertCountEquals(1)
         assertEquals(
@@ -91,6 +102,15 @@ class PairingSecurityUiTest {
         compose.onNodeWithTag("refused-remove").performClick()
         compose.onNodeWithText(context.getString(R.string.host_remove_title, "MY-PC")).assertExists()
         compose.runOnIdle { assertEquals(0, repaired) }
+    }
+
+    /** 第二道检查拦下时不知道这次收到的是什么：只画配对时记下的。 */
+    @Test
+    fun refusedPageWithoutTheReceivedFingerprintShowsOnlyTheRecordedOne() {
+        showHost(LinkStatus.FingerprintMismatch())
+        compose.onAllNodesWithContentDescription(text(R.string.fingerprint_pattern)).assertCountEquals(1)
+        compose.onNodeWithTag("refused-received", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.refused_reinstalled)).assertExists()
     }
 
     @Test
@@ -130,6 +150,8 @@ class PairingSecurityUiTest {
             PairingStep.ConfirmFingerprint(address, fingerprint),
             PairingActions(onConfirmFingerprint = { confirmed++ }, onRejectFingerprint = { rejected++ }),
         )
+        compose.onNodeWithTag("fingerprint-pattern").assertExists()
+        compose.onNodeWithContentDescription(text(R.string.fingerprint_pattern)).assertExists()
         compose.onNodeWithTag("fingerprint-prefix").assertExists()
         val prefix =
             compose

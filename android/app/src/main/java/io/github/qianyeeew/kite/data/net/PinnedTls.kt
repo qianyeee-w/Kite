@@ -21,8 +21,13 @@ import javax.net.ssl.X509TrustManager
  * 这两个类只由 ClientFactory 使用；PairingProbe 有自己专用的 TrustManager。
  */
 
-/** 服务器证书的指纹和配对时保存的不一致。界面据此提示「需要重新配对」，不提供「仍然继续」（红线第 2 条）。 */
-class FingerprintMismatchException : CertificateException("服务器证书的指纹和配对时保存的不一致")
+/**
+ * 服务器证书的指纹和配对时保存的不一致。界面据此提示「需要重新配对」，不提供「仍然继续」（红线第 2 条）。
+ * [received] 是这次收到的证书的指纹，只用来在「已拒绝连接」页画出图案给人看（protocol.md 2.3），不参与任何判断。
+ */
+class FingerprintMismatchException(
+    val received: Fingerprint,
+) : CertificateException("服务器证书的指纹和配对时保存的不一致")
 
 /**
  * 只信任公钥指纹等于 [pin] 的服务器证书。
@@ -41,7 +46,8 @@ class PinnedTrustManager(
         authType: String?,
     ) {
         val leaf = chain?.firstOrNull() ?: throw CertificateException("服务器没有提供证书")
-        if (Fingerprint.of(leaf) != pin) throw FingerprintMismatchException()
+        val received = Fingerprint.of(leaf)
+        if (received != pin) throw FingerprintMismatchException(received)
     }
 
     /** App 只作为客户端，不接受任何客户端证书。 */
@@ -84,5 +90,16 @@ fun Throwable.isFingerprintMismatch(): Boolean =
     generateSequence(this) { it.cause }
         .take(MAX_CAUSE_DEPTH)
         .any { it is FingerprintMismatchException || it is SSLPeerUnverifiedException }
+
+/**
+ * 指纹校验没通过时，这次收到的证书的指纹（只用来给人看）。
+ * 第二道检查（[PinnedHostnameVerifier]）拦下的、或者不是指纹问题的失败，返回 null。
+ */
+fun Throwable.receivedFingerprint(): Fingerprint? =
+    generateSequence(this) { it.cause }
+        .take(MAX_CAUSE_DEPTH)
+        .filterIsInstance<FingerprintMismatchException>()
+        .firstOrNull()
+        ?.received
 
 private const val MAX_CAUSE_DEPTH = 16

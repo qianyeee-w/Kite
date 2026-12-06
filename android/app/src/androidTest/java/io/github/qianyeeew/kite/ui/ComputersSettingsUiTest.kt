@@ -55,7 +55,7 @@ class ComputersSettingsUiTest {
                 listOf(AgentInfo("dsh", "DeepSeek Harness", "0.2.2"), AgentInfo("claude-code", "Claude Code")),
             ),
             HostRow("second", "开发服务器", null, LinkStatus.Offline(OfflineReason.UNREACHABLE, 1_000)),
-            HostRow("third", "实验室服务器", null, LinkStatus.FingerprintMismatch),
+            HostRow("third", "实验室服务器", null, LinkStatus.FingerprintMismatch()),
             HostRow("fourth", "家里的电脑", relay, LinkStatus.Online(relay)),
         )
 

@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,10 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.qianyeeew.kite.R
@@ -42,18 +40,20 @@ import io.github.qianyeeew.kite.ui.CodeFontFamily
 import io.github.qianyeeew.kite.ui.DesignTheme
 import io.github.qianyeeew.kite.ui.common.BlockButton
 import io.github.qianyeeew.kite.ui.common.DesignBackBar
-import io.github.qianyeeew.kite.ui.common.FINGERPRINT_PREFIX
-import io.github.qianyeeew.kite.ui.common.groupFingerprint
+import io.github.qianyeeew.kite.ui.common.FingerprintPattern
+import io.github.qianyeeew.kite.ui.common.fingerprintPrefix
 
 /**
  * 已拒绝连接（设计规格第 15 条、画板 `Refused`）：这台电脑出示的证书和配对时记下的不一样。说明发生了什么、可能的原因，
- * 下面是配对时记下的指纹（图案等 P1；这次收到的指纹现在没有记下来，也等 P1）。
+ * 并排画出「配对时记下的」[recorded] 和「这次收到的」[received] 两个指纹图案（protocol.md 2.3）。
+ * 这次收到的只用来给人看；第二道检查拦下时不知道它，只画配对时记下的。
  * 只有「重新配对」和「移除这台电脑」，**没有任何继续连接的选项**（安全红线第 2 条）。
  */
 @Composable
 internal fun RefusedContent(
     name: String,
-    fingerprint: Fingerprint?,
+    recorded: Fingerprint?,
+    received: Fingerprint?,
     removing: Boolean,
     onBack: () -> Unit,
     onRepair: () -> Unit,
@@ -115,9 +115,15 @@ internal fun RefusedContent(
                 color = colors.textSecondary,
                 modifier = Modifier.padding(top = 10.dp),
             )
-            fingerprint?.let { RecordedFingerprint(it) }
+            if (recorded != null || received != null) {
+                Row(Modifier.padding(top = 24.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    // 不知道的那一个留空，另一个仍占一半宽
+                    PatternFigure(recorded, R.string.refused_recorded, "refused-fingerprint", Modifier.weight(1f))
+                    PatternFigure(received, R.string.refused_received, "refused-received", Modifier.weight(1f))
+                }
+            }
             Text(
-                stringResource(R.string.refused_reinstalled),
+                stringResource(if (received != null) R.string.refused_reinstalled_compare else R.string.refused_reinstalled),
                 style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 25.sp),
                 color = colors.text,
                 modifier = Modifier.padding(top = 24.dp),
@@ -126,39 +132,44 @@ internal fun RefusedContent(
     }
 }
 
-/** 配对时记下的指纹：白色卡片，等宽字，前 8 位加粗（和电脑配对页一致）。 */
+/**
+ * 一个指纹图案（画板 `Refused` 的 figure）：面板卡片里是白底的图案，下面是指纹的前 8 位（等宽、加粗，和电脑配对页一样）和说明。
+ * [fingerprint] 为 null 时什么都不画，只占位。
+ */
 @Composable
-private fun RecordedFingerprint(fingerprint: Fingerprint) {
+private fun PatternFigure(
+    fingerprint: Fingerprint?,
+    label: Int,
+    tag: String,
+    modifier: Modifier,
+) {
+    if (fingerprint == null) {
+        Box(modifier)
+        return
+    }
     val colors = DesignTheme.colors
     val shape = RoundedCornerShape(20.dp)
     Column(
-        Modifier
-            .padding(top = 24.dp)
-            .fillMaxWidth()
+        modifier
             .clip(shape)
             .background(colors.panel)
             .border(1.dp, colors.panelBorder, shape)
-            .padding(14.dp)
-            .testTag("refused-fingerprint"),
+            .padding(10.dp)
+            .testTag(tag),
     ) {
-        val grouped = groupFingerprint(fingerprint)
-        // 分组后前 8 位是前 9 个字符（中间有一个空格）
-        val bold = FINGERPRINT_PREFIX + FINGERPRINT_PREFIX / GROUP - 1
+        FingerprintPattern(fingerprint, Modifier.fillMaxWidth(), gap = 4.dp, padding = 4.dp, radius = 12.dp)
         Text(
-            buildAnnotatedString {
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(grouped.take(bold)) }
-                append(grouped.drop(bold))
-            },
-            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = CodeFontFamily, fontSize = 14.sp, lineHeight = 22.sp),
+            fingerprintPrefix(fingerprint),
+            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = CodeFontFamily, fontSize = 14.sp, lineHeight = 20.sp),
+            fontWeight = FontWeight.Bold,
             color = colors.text,
+            modifier = Modifier.padding(start = 4.dp, top = 8.dp),
         )
         Text(
-            stringResource(R.string.refused_recorded),
+            stringResource(label),
             style = MaterialTheme.typography.labelMedium.copy(lineHeight = 18.sp),
             color = colors.textSecondary,
-            modifier = Modifier.padding(top = 10.dp),
+            modifier = Modifier.padding(start = 4.dp),
         )
     }
 }
-
-private const val GROUP = 4

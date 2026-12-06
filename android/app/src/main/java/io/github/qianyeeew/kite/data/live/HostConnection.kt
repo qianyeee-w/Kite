@@ -11,6 +11,7 @@ import io.github.qianyeeew.kite.data.host.Host
 import io.github.qianyeeew.kite.data.host.HostAddress
 import io.github.qianyeeew.kite.data.net.Fingerprint
 import io.github.qianyeeew.kite.data.net.isFingerprintMismatch
+import io.github.qianyeeew.kite.data.net.receivedFingerprint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -175,7 +176,7 @@ class HostConnection internal constructor(
             val status = _state.value.status
             if (job?.isActive == true) {
                 if (afterNetworkChange && status is LinkStatus.Online) recheck.trySend(Unit) else wake.trySend(Unit)
-            } else if (!afterNetworkChange || status == LinkStatus.FingerprintMismatch) {
+            } else if (!afterNetworkChange || status is LinkStatus.FingerprintMismatch) {
                 launchLoop()
             }
         }
@@ -281,7 +282,7 @@ class HostConnection internal constructor(
         val (address, info) =
             when (val picked = pickAddress(client, current, preferred)) {
                 is Probe.Ok -> picked.address to picked.info
-                Probe.Mismatch -> return Outcome.Stop(LinkStatus.FingerprintMismatch)
+                is Probe.Mismatch -> return Outcome.Stop(LinkStatus.FingerprintMismatch(picked.received))
                 is Probe.Failed -> return Outcome.Retry(picked.reason)
             }
         if (info.protocol != PluginApi.PROTOCOL) return Outcome.Stop(LinkStatus.AppTooOld(info.protocol))
@@ -379,8 +380,8 @@ class HostConnection internal constructor(
     ): Probe =
         try {
             Probe.Ok(address, PluginApi(client, address, token = null).info())
-        } catch (_: ApiException.FingerprintMismatch) {
-            Probe.Mismatch
+        } catch (e: ApiException.FingerprintMismatch) {
+            Probe.Mismatch(e.received)
         } catch (_: ApiException.Network) {
             Probe.Failed(OfflineReason.UNREACHABLE)
         } catch (e: ApiException.Http) {
@@ -391,7 +392,7 @@ class HostConnection internal constructor(
 
     /** 所有地址都失败时的结论：只要有一个地址指纹不匹配，就报告指纹不匹配；其次是能连上但内容不对的地址。 */
     private fun combine(failures: List<Probe>): Probe =
-        failures.firstOrNull { it == Probe.Mismatch }
+        failures.firstOrNull { it is Probe.Mismatch }
             ?: failures.firstOrNull { it is Probe.Failed && it.reason != OfflineReason.UNREACHABLE }
             ?: Probe.Failed(OfflineReason.UNREACHABLE)
 
@@ -616,7 +617,7 @@ class HostConnection internal constructor(
         greeted: Boolean,
     ): Outcome =
         when {
-            failure.fingerprintMismatch -> Outcome.Stop(LinkStatus.FingerprintMismatch)
+            failure.fingerprintMismatch -> Outcome.Stop(LinkStatus.FingerprintMismatch(failure.received))
             failure.status == HTTP_UNAUTHORIZED -> Outcome.Stop(LinkStatus.NeedsPairing(PairingReason.TOKEN_REVOKED))
             failure.status == HTTP_TOO_MANY_REQUESTS -> Outcome.Retry(OfflineReason.TOO_MANY_CONNECTIONS)
             failure.status == HTTP_UNAVAILABLE -> Outcome.Retry(OfflineReason.DSH_UNAVAILABLE)
@@ -666,7 +667,10 @@ class HostConnection internal constructor(
             val info: PluginInfo,
         ) : Probe
 
-        data object Mismatch : Probe
+        /** [received]：这次收到的证书的指纹，只用来给人看。 */
+        data class Mismatch(
+            val received: Fingerprint?,
+        ) : Probe
 
         data class Failed(
             val reason: OfflineReason,
@@ -690,6 +694,8 @@ class HostConnection internal constructor(
             /** 握手时插件返回的 HTTP 状态码（没有收到响应时为 null）。 */
             val status: Int?,
             val fingerprintMismatch: Boolean,
+            /** 指纹不对时这次收到的证书的指纹，只用来给人看。 */
+            val received: Fingerprint?,
         ) : Signal
 
         /** [watchRoute] 发现应该换一条线路。 */
@@ -730,7 +736,7 @@ class HostConnection internal constructor(
             t: Throwable,
             response: Response?,
         ) {
-            signals.trySend(Signal.Failure(response?.code, t.isFingerprintMismatch()))
+            signals.trySend(Signal.Failure(response?.code, t.isFingerprintMismatch(), t.receivedFingerprint()))
         }
     }
 
