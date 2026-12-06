@@ -10,6 +10,7 @@ import io.github.qianyeeew.kite.data.api.OutgoingMessage
 import io.github.qianyeeew.kite.data.api.PermissionPresetList
 import io.github.qianyeeew.kite.data.api.PluginApi
 import io.github.qianyeeew.kite.data.api.SessionSummary
+import io.github.qianyeeew.kite.data.api.ThinkingLevelList
 import io.github.qianyeeew.kite.data.api.Workspace
 import io.github.qianyeeew.kite.data.host.Host
 import io.github.qianyeeew.kite.data.live.HostLiveState
@@ -361,15 +362,38 @@ class HomeViewModel(
     fun targetProject(
         hostId: String,
         workspace: Workspace,
+    ) = chooseProject(hostId, ProjectPick.Existing(workspace))
+
+    /**
+     * 输入框里选了项目（最上面那一排、「放进哪个项目」、项目组的「＋」）：新任务开在这个项目的电脑上。
+     * 换到另一台电脑时，agent 是那台电脑上上次用的（[NewTaskFlow] 里还没选过时）。
+     */
+    fun chooseProject(
+        hostId: String,
+        pick: ProjectPick,
     ) {
         val target = home(hostId) ?: return
         homes.value.values
             .filter { it !== target }
             .forEach { it.newTask.clearProject() }
         chosenHost.value = hostId
-        target.newTask.chooseProject(ProjectPick.Existing(workspace))
+        target.newTask.chooseProject(pick)
         target.newTask.loadOptions()
         target.catalog.refresh()
+    }
+
+    /** 选了 agent。它在另一台电脑上时，新任务换到那台电脑，项目换成那台电脑上上次用的。 */
+    fun chooseAgent(
+        hostId: String,
+        agent: String,
+    ) {
+        val target = home(hostId) ?: return
+        if (hostId != taskHostId.value) {
+            homes.value.values.forEach { it.newTask.clearProject() }
+            chosenHost.value = hostId
+            target.catalog.refresh()
+        }
+        target.newTask.chooseAgent(agent)
     }
 
     /** 不再指定这次的项目（返回键）：回到默认的电脑和项目。 */
@@ -448,6 +472,14 @@ interface SessionCreator {
         preset: String,
     )
 
+    /** 思考强度的列表（protocol.md 第 4 节「思考强度」）。只对有 `thinkingLevels` 能力的 agent 调用。 */
+    suspend fun thinkingLevels(agent: String? = null): ThinkingLevelList = throw OfflineException()
+
+    suspend fun setThinkingLevel(
+        sessionId: String,
+        level: String,
+    ): Unit = throw OfflineException()
+
     /** 发消息。重试时传同一个 [OutgoingMessage]（requestId 不变，插件据此去重）。 */
     suspend fun prompt(
         sessionId: String,
@@ -482,6 +514,15 @@ class PluginSessionCreator(
         preset: String,
     ) {
         connected().setPermissionPreset(sessionId, preset)
+    }
+
+    override suspend fun thinkingLevels(agent: String?): ThinkingLevelList = connected().thinkingLevels(agent)
+
+    override suspend fun setThinkingLevel(
+        sessionId: String,
+        level: String,
+    ) {
+        connected().setThinkingLevel(sessionId, level)
     }
 
     override suspend fun prompt(
