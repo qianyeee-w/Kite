@@ -16,7 +16,7 @@
 | **M2 Android App** | **完成**（T1–T12，小米 Android 17 真机验证，电脑端用 Linux 的 `dsh web`） | `docs/plans/m2-android.md`（第 6 节验收清单）、`docs/plans/m2-device-verification.md`（真机验证结果） |
 | **M3 v1 发布** | **完成**（`v0.1.0` 已发布，清单还剩两项没勾） | `docs/plans/m3-release.md` |
 
-**当前进度（2026-12-07）**：`v0.1.0` 已发布（M3 还剩两项没勾，见下面「发布 v0.1.0」）。之后的几项都已完成：改名 Kite、中继（线 A，用户验收通过）、host（线 B，B1–B3 在 `main` 上，[`plans/host-device-verification.md`](plans/host-device-verification.md) 的结果还没填）、界面规格「放线」（K1–K9、P1–P3，在开发分支 `claude/peaceful-sagan-xvg40c` 上，还没合进 `main`，用户真机走查通过）。这些都还没有发新版本。**通知里直接审批（2026-12-07，ADR 0018）已实现，等用户真机验收**：审批通知带「拒绝」「允许」（agent 给了时还有「以后都允许」，先确认），提问通知带「解锁后回答」；锁屏时两道解锁检查，解锁后在线、事项还在才提交，不重试不排队。方案、做法和真机验收清单在 [`plans/notification-actions.md`](plans/notification-actions.md)。
+**当前进度（2026-12-07）**：`v0.1.0` 已发布（M3 还剩两项没勾，见下面「发布 v0.1.0」）。之后的几项都已完成：改名 Kite、中继（线 A，用户验收通过）、host（线 B，B1–B3 在 `main` 上，[`plans/host-device-verification.md`](plans/host-device-verification.md) 的结果还没填）、界面规格「放线」（K1–K9、P1–P3，在开发分支 `claude/peaceful-sagan-xvg40c` 上，还没合进 `main`，用户真机走查通过）。这些都还没有发新版本。**通知里直接审批（2026-12-07，ADR 0018）已完成，用户真机验收通过**：审批通知带「拒绝」「允许」（agent 给了时还有「以后都允许」，先确认），提问通知带「解锁后回答」；锁屏时两道解锁检查，解锁后在线、事项还在才提交，不重试不排队。方案、做法和真机验收清单在 [`plans/notification-actions.md`](plans/notification-actions.md)。
 
 创建／导入项目（[`plans/project-create-import.md`](plans/project-create-import.md)）和 Android 视觉改版（[`plans/android-visual-refresh.md`](plans/android-visual-refresh.md)）已实现，自动化检查都通过。还差的人工验证并入 M3：Windows Desktop 上创建／导入的手动流程并入 T7；视觉改版的人工走查和截图并入 T6。M3 的范围仍是自用、私有仓库、中文文档。
 
