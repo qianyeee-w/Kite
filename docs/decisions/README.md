@@ -25,3 +25,4 @@
 | [0016](0016-relay-transport.md) | 增加自建中继：只转发密文，证书固定不变 | 已接受 |
 | [0017](0017-standalone-host-multi-agent.md) | 独立常驻程序 host，通过适配器支持 Antigravity、Claude Code | 已接受 |
 | [0018](0018-notification-actions.md) | 通知里直接审批：两道解锁，令牌一次有效，不排队 | 已接受 |
+| [0019](0019-host-shares-release.md) | host 和 App、插件共用版本号，一起发布 | 已接受 |

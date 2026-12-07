@@ -1,6 +1,6 @@
 # 发版手册（维护者）
 
-App 和电脑端插件共用一个版本号，一起发布（[ADR 0012](decisions/0012-v1-release.md)）。发布由 GitHub Actions 完成：推送标签后，`.github/workflows/release.yml` 检查、构建、签名，并创建 GitHub Release。
+App、电脑端插件和 host 共用一个版本号，一起发布（[ADR 0012](decisions/0012-v1-release.md)、[0019](decisions/0019-host-shares-release.md)）。发布由 GitHub Actions 完成：推送标签后，`.github/workflows/release.yml` 检查、构建、签名，并创建 GitHub Release。
 
 ## 1. 发布密钥
 
@@ -21,7 +21,7 @@ App 和电脑端插件共用一个版本号，一起发布（[ADR 0012](decision
 
 1. 确认要发布的代码已经在 `main` 上，CI 全部通过。标签指向的提交不在 `main` 上时，发布直接失败。
 2. 在 `CHANGELOG.md` 写好这个版本的一节（`## X.Y.Z`）。rc 版没有单独一节时，用对应正式版的一节。
-3. 改版本号（一次改好 `android/gradle.properties`、`plugin/package.json`、仓库根目录 `package-lock.json` 中插件的版本）：
+3. 改版本号（一次改好 `android/gradle.properties`、`plugin/package.json`、`host/package.json`、仓库根目录 `package-lock.json` 中插件和 host 的版本）：
 
    ```
    node plugin/scripts/release.mjs bump X.Y.Z[-rc.N]
@@ -36,7 +36,7 @@ App 和电脑端插件共用一个版本号，一起发布（[ADR 0012](decision
    git push origin vX.Y.Z
    ```
 
-6. 在 Actions 页面看 `release` 工作流跑完。Release 上应有：`kite-X.Y.Z.apk`、`kite-plugin-X.Y.Z.tgz`（`v0.1.0` 及更早用旧名 `dshremote-*`） 和两个 `.sha256` 文件。rc 版自动标为预发布。
+6. 在 Actions 页面看 `release` 工作流跑完。Release 上应有：`kite-X.Y.Z.apk`、`kite-plugin-X.Y.Z.tgz`、`kite-host-X.Y.Z.tgz`（`v0.1.0` 及更早用旧名 `dshremote-*`，没有 host）和三个 `.sha256` 文件。rc 版自动标为预发布。
 
 **试运行**：在 Actions 页面手动触发 `release`（可以选任意分支），只构建和检查，不创建 Release；产物在这次运行的 artifacts 里保留 3 天。
 
@@ -44,6 +44,8 @@ App 和电脑端插件共用一个版本号，一起发布（[ADR 0012](decision
 
 - App：直接覆盖安装新的 APK，配对保留。
 - 插件：在 DSH 的「插件」里用新的安装包重新安装。安装包装好后不能删除或移动（`docs/research/dsh-plugin-install.md`）。
+- host：`npm install -g <新安装包的完整路径>` 覆盖安装，再重启 host（装了开机自启的，`kite-host service install` 再运行一次）。配对保留。
+- 从 `v0.1.0`（DSHRemote）升级到改名后的版本：applicationId 和插件名都变了（ADR 0015），手机卸载旧 App 装新 App，DSH 里卸载旧插件装新插件，重新配对一次。
 
 ## 4. DSH 兼容性检测的 issue
 
