@@ -54,13 +54,11 @@ class LinkService : Service() {
         val container = (application as KiteApp).container
         val connections = container.connections
         hold = connections.hold()
-        var names = emptyMap<String, String>()
         var taskDone = true
         val rules = NotificationRules()
-        val notifier = Notifier(this) { names[it] }
+        val notifier = container.notifier
 
         // 规则只在主线程上串行调用
-        scope.launch { container.hosts.hosts.collect { list -> names = list.associate { it.hostId to it.name } } }
         scope.launch { container.settings.settings.collect { taskDone = it.taskDoneNotifications } }
         scope.launch { connections.states.collect { notifier.apply(rules.onStates(it, container.visibleSession.value)) } }
         scope.launch { connections.events.collect { notifier.apply(rules.onEvent(it, container.visibleSession.value, taskDone)) } }

@@ -48,6 +48,18 @@
             </intent-filter>
         </activity>
 
+        <!-- 通知里审批按钮的入口（ADR 0018）：不对外开放，别的 App 启动不了它；透明，只有「以后都允许」的确认框会显示。
+             showWhenLocked 在代码里设（安卓 8–11 要在锁屏上请求解锁），解锁之前它什么也不显示。
+             configChanges：确认框停着时转屏不重建（重建会丢掉已经取出的那一次决定） -->
+        <activity
+            android:name=".NotificationActionActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Kite.Transparent" />
+
         <!--
           前台服务的类型只在这里定义（ADR 0009）。specialUse 没有时长限制；
           PROPERTY_SPECIAL_USE_FGS_SUBTYPE 说明用途。不对外开放。

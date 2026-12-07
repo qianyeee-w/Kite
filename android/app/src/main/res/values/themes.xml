@@ -3,6 +3,15 @@
     <!-- 只用于窗口背景和启动画面；界面颜色由 Compose 的 MaterialTheme 决定 -->
     <style name="Theme.Kite" parent="android:Theme.Material.Light.NoActionBar" />
 
+    <!-- 通知按钮的入口（ADR 0018）：整个窗口透明，只有确认框看得见 -->
+    <style name="Theme.Kite.Transparent" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
     <!-- 启动页（设计规格「启动页」）：底色、正中的动画图标，画完首页第一帧就换成 Theme.Kite。
          安卓 12 起由系统画；8–11 由 core-splashscreen 画成同样的样子（图标不动）。深浅色由 values-night 的颜色决定 -->
     <style name="Theme.Kite.Starting" parent="Theme.SplashScreen">
