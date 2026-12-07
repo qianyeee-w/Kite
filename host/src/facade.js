@@ -18,6 +18,7 @@ import { AgentUnavailableError } from './acp/agent.js'
 import { RpcError } from './acp/rpc.js'
 import { configLists, isObject, safeModes } from './acp/mapping.js'
 import { isCompatible } from './versions.js'
+import { ActivityThrottle } from '@kite/core/activity.js'
 
 const SESSIONS_FILE = 'sessions.json'
 const WORKSPACES_FILE = 'workspaces.json'
@@ -68,6 +69,10 @@ export class HostFacade {
   #listeners = new Set()
   /** @type {Map<string, Set<(event: any) => void>>} */
   #subscribers = new Map()
+  /** 只是 activity 变了时的推送限频（protocol.md 5.1） */
+  #activity = new ActivityThrottle((sessionId) => this.#checkActivity(sessionId))
+  /** @type {Map<string, string>} sessionId → 上次推送的 activity（JSON，没有时是 null） */
+  #sentActivity = new Map()
   /** @type {Map<string, number>} `${sessionId}\n${requestId}` → 过期时间 */
   #recentRequests = new Map()
   /** @type {Set<string>} */
@@ -165,6 +170,7 @@ export class HostFacade {
 
   async close() {
     if (this.#reaper) clearInterval(this.#reaper)
+    this.#activity.close()
     for (const { agent } of this.#agents.values()) agent.stop()
     for (const [file, timer] of this.#saveTimers) { clearTimeout(timer); await this.#save(file).catch(() => {}) }
   }
@@ -303,8 +309,9 @@ export class HostFacade {
       },
       sessionChanged: (sessionId) => {
         const s = this.#sessions.get(sessionId)
-        if (s) this.#broadcast({ type: 'session.updated', session: s.summary({ thinkingLevels: this.#capabilities(s.record.agent).thinkingLevels }) })
+        if (s) this.#pushSummary(s)
       },
+      activityChanged: (sessionId) => this.#activity.changed(sessionId),
       publish: (sessionId, event) => this.#publish(sessionId, event),
       changed: () => this.#saveSoon(SESSIONS_FILE),
       sawConfig: (options) => this.#sawConfig(record.agent, options),
@@ -316,9 +323,29 @@ export class HostFacade {
     return session
   }
 
+  /** @param {HostSession} session */
+  #summaryOf(session) {
+    return session.summary({ thinkingLevels: this.#capabilities(session.record.agent).thinkingLevels })
+  }
+
+  /** 推送会话摘要（session.updated），记下这次带的 activity。 @param {HostSession} session */
+  #pushSummary(session) {
+    const summary = this.#summaryOf(session)
+    this.#sentActivity.set(session.sessionId, JSON.stringify(summary.activity ?? null))
+    this.#broadcast({ type: 'session.updated', session: summary })
+  }
+
+  /** 限频后的检查：activity 和上次推送的不一样才推送。 @param {string} sessionId */
+  #checkActivity(sessionId) {
+    const session = this.#sessions.get(sessionId)
+    if (!session) { this.#sentActivity.delete(sessionId); return }
+    if (JSON.stringify(session.activity() ?? null) === this.#sentActivity.get(sessionId)) return
+    this.#pushSummary(session)
+  }
+
   #summaries() {
     return [...this.#sessions.values()]
-      .map((s) => s.summary({ thinkingLevels: this.#capabilities(s.record.agent).thinkingLevels }))
+      .map((s) => this.#summaryOf(s))
       .sort((a, b) => (STATUS_ORDER[String(a.status)] ?? 3) - (STATUS_ORDER[String(b.status)] ?? 3) || Number(b.updatedAt) - Number(a.updatedAt))
   }
 
@@ -414,7 +441,7 @@ export class HostFacade {
     }
     this.#saveSoon(SESSIONS_FILE)
     this.#saveSoon(AGENTS_FILE)
-    this.#broadcast({ type: 'session.updated', session: session.summary({ thinkingLevels: this.#capabilities(agentId).thinkingLevels }) })
+    this.#pushSummary(session)
     return { sessionId }
   }
 

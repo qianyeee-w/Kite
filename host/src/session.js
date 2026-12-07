@@ -10,6 +10,7 @@
 import { randomBytes } from 'node:crypto'
 import { markdownToPlainLine } from '@kite/core/content/plain-text.js'
 import { truncate } from '@kite/core/content/clip.js'
+import { turnActivity } from '@kite/core/activity.js'
 import { FacadeError } from '@kite/core/backend.js'
 import {
   approvalOf, answerContent, configLists, isObject, mergeTool, planSteps, promptBlocks, questionOf, safeModes, toolPart, turnResult, turnUsage,
@@ -103,6 +104,7 @@ const newId = (prefix) => `${prefix}${randomBytes(9).toString('base64url')}`
  * @property {import('./transcript.js').TranscriptStore} transcript
  * @property {(event: Record<string, unknown>) => void} broadcast 所有连接都收到的事件
  * @property {(sessionId: string) => void} sessionChanged 会话摘要变了：推送 session.updated
+ * @property {(sessionId: string) => void} activityChanged 这一轮正在做的事（protocol.md 5.1 activity）可能变了：限频后推送 session.updated
  * @property {(sessionId: string, event: Record<string, unknown>) => void} publish 只发给订阅了这个会话的连接
  * @property {() => void} changed 记录变了，需要保存 sessions.json
  * @property {(configOptions: unknown) => void} sawConfig 拿到了新的 configOptions（给模型列表等用）
@@ -134,6 +136,8 @@ export class HostSession {
   #rev = 0
   /** @type {string | undefined} 这一轮最后一段回复 */
   #lastText
+  /** @type {Map<string, any[]>} 这一轮模型回复里已经写定的消息（id → 部件），按出现的顺序，算 activity 用 */
+  #turnParts = new Map()
   lastActivity = Date.now()
 
   /** @param {SessionRecord} record @param {SessionDeps} deps */
@@ -170,7 +174,15 @@ export class HostSession {
       lastReply: r.lastReply,
     }
     if (capabilities.thinkingLevels) summary.thinkingLevel = r.thinkingLevel
+    const activity = this.activity()
+    if (activity) summary.activity = activity
     return summary
+  }
+
+  /** 这一轮正在做什么（protocol.md 5.1 activity），没有在进行的一轮时为 undefined。 */
+  activity() {
+    if (!this.#turn) return undefined
+    return turnActivity({ startedAt: this.#turn.startedAt, parts: [...this.#turnParts.values()].flat(), draftParts: this.#draft?.parts ?? [] })
   }
 
   /** @returns {Record<string, unknown>[]} 未处理的待处理事项 */
@@ -305,6 +317,7 @@ export class HostSession {
     this.#turn = current
     this.#stoppedByUser = false
     this.#lastText = undefined
+    this.#turnParts = new Map()
     this.#deps.runningChanged(this.sessionId, true)
     const parts = [...item.imageParts, ...(item.text === '' ? [] : [{ type: 'text', text: item.text }])]
     await this.#putMessage({ id: newId('u-'), role: 'user', parts, createdAt: startedAt, turn })
@@ -360,6 +373,7 @@ export class HostSession {
     }
     await this.#deps.transcript.putTurn(this.sessionId, current)
     this.#turn = undefined
+    this.#turnParts = new Map()
     this.#deps.runningChanged(this.sessionId, false)
     this.#deps.publish(this.sessionId, { type: 'turn.updated', sessionId: this.sessionId, turn: { ...current } })
     this.#summaryChanged()
@@ -498,6 +512,7 @@ export class HostSession {
     const last = draft.parts[draft.parts.length - 1]
     if (last && last.type === type) last.text += text
     else draft.parts.push({ type, text })
+    this.#deps.activityChanged(this.sessionId)
     // 第一段立即推送，之后最多每 DRAFT_INTERVAL_MS 推送一次
     if (fresh) this.#deps.publish(this.sessionId, { type: 'message.upsert', sessionId: this.sessionId, rev: ++this.#rev, message: this.#draftMessage(draft) })
     else if (!draft.timer) {
@@ -560,6 +575,10 @@ export class HostSession {
   async #putMessage(message, replaces) {
     await this.#deps.transcript.putMessage(this.sessionId, message)
     this.#deps.publish(this.sessionId, { type: 'message.upsert', sessionId: this.sessionId, rev: ++this.#rev, message, ...(replaces ? { replaces } : {}) })
+    if (message.role === 'assistant' && this.#turn && message.turn === this.#turn.turn) {
+      this.#turnParts.set(message.id, message.parts)
+      this.#deps.activityChanged(this.sessionId)
+    }
   }
 
   // ---------------------------------------------------------------- 审批和提问

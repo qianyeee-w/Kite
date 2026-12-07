@@ -329,7 +329,8 @@ host 通过各 agent 的适配器实现以上接口，只转换协议列出的�
   "permissionPreset": "workspace-write",
   "updatedAt": 1794107669094,
   "lastTurn": { "result": "completed | stopped | failed | interrupted | other", "endedAt": 1794107669094, "error": "…" },
-  "lastReply": "两处去重已经统一，并补了一个测试。"
+  "lastReply": "两处去重已经统一，并补了一个测试。",
+  "activity": { "startedAt": 1794107669094, "step": { "kind": "run", "target": "go test ./relay/..." }, "recent": ["think", "read", "run", "edit"] }
 }
 ```
 
@@ -342,6 +343,29 @@ host 通过各 agent 的适配器实现以上接口，只转换协议列出的�
 `agent`：会话属于哪个 agent，取值是 `/v1/info` 的 `agents` 中的 `id`（第 4 节「多个 agent」）。旧电脑端没有这个字段，App 当它属于唯一的 agent。
 
 `readOnly`：只在会话只能看、不能操作时才有（App 已支持；host 目前只列自己建的会话，还不会产生只读会话），`{ reason }`。`reason` 是给人看的一句中文说明，最多 200 个字符。例如 Claude Code 的会话正在电脑的终端里使用时，手机再写进去会悄悄丢掉一支历史（[调研](research/claude-code-acp.md) 4.2）。只读会话照常可以读历史、订阅实时消息；发消息、停止、另开对话、切换模型、权限模式和思考强度返回 `409 SESSION_READ_ONLY`。App 隐藏这些入口，显示 `reason`。不再只读时，电脑端推送一条没有 `readOnly` 的 `session.updated`。
+
+`activity`：这一轮正在做什么，给首页「正在做」的一行用（尾巴、正在做的这一步、已运行的时间）。只在这一轮还没结束时才有（`status` 为 `running` 或 `waiting`），电脑端可以只给一部分会话带（插件最多同时跟踪 10 个、只在有手机连着时跟踪）。旧电脑端没有这个字段，App 照旧只写「运行中」。
+
+- `startedAt`：这一轮开始的时间（同 5.4 的 `startedAt`）。拿不到时省略：插件中途才开始跟踪、日志里找不到这一轮的开始时，用它看到会话开始运行的时间，这个也没有就省略。省略时 App 不写已运行的时间。
+- `step`：agent 此刻在做的这一步：最后一个还在运行的工具调用；没有在运行的工具时，模型正在输出思考是 `think`，正在输出回复是 `reply`；都不是（例如在等模型的下一次回应）时省略。`kind` 见下表，`target` 是这一步的对象，写法和 App 会话页步骤行的对象相同，最多 200 个字符（超出的截短，以 `…` 结尾）；没有对象或者对象不是字符串时省略。
+- `recent`：这一轮最近的步骤，按发生的顺序，最多 20 个（只留最近的）。思考和工具调用各算一步，每项是一个 `kind`；失败的工具调用一律是 `failed`（被拒绝的不算失败，按它本来的种类）。App 用它画尾巴。
+- 变化时推送 `session.updated`（6.1），同一个会话最多每秒一次，没有变化不推送。
+
+| `kind` | 步骤 | 对应的部件（5.2） | `target` |
+|---|---|---|---|
+| `run` | 运行命令 | 工具 `bash`、`pwsh` | `command` 的第一行 |
+| `read` | 读取 | 工具 `read`、`read_image` | `file_path` 的最后一段（文件名） |
+| `write` | 写入 | 工具 `write` | 文件名 |
+| `edit` | 修改 | 工具 `edit` | 文件名 |
+| `search` | 搜索 | 工具 `grep`、`glob` | `pattern` |
+| `open` | 打开网页 | 工具 `web_fetch` | `url` |
+| `web-search` | 搜网 | 工具 `web_search` | `query` |
+| `call` | 调用其他工具 | 其他工具 | 工具名 |
+| `think` | 思考 | `thinking` | 无 |
+| `reply` | 写回复，只出现在 `step` | `text` | 无 |
+| `failed` | 失败的工具调用，只出现在 `recent` | 工具，`status` 为 `error` | 无 |
+
+App 遇到不认识的 `kind`：尾巴里画成「运行」那一种；`step` 只写「运行中」。
 
 `status` 为 `waiting` 表示有未处理的审批或提问（`attention` 不为空）。会话列表按「waiting → running → idle」排序，同一状态内按 `updatedAt` 倒序。
 
@@ -470,7 +494,7 @@ App 只维持**一条** WebSocket 连接，前台服务和界面共用。
 | 消息 | 内容 | 时机 |
 |---|---|---|
 | `hello` | `{ protocol, machineId?, sessions: [会话摘要], attention: [待处理事项] }` | 连接建立后第一条消息，即当前的完整状态。在它之前发生的变化会排在它后面发送。`machineId` 见下方「机器标识」 |
-| `session.updated` | `{ session: 会话摘要 }` | 会话摘要发生变化（状态、标题、模型、权限模式、待处理事项等），也用于新出现的会话。通过 `/v1/sessions/{id}/model`、`/permission-preset` 切换后会立即推送 |
+| `session.updated` | `{ session: 会话摘要 }` | 会话摘要发生变化（状态、标题、模型、权限模式、待处理事项等），也用于新出现的会话。通过 `/v1/sessions/{id}/model`、`/permission-preset` 切换后会立即推送。只是 `activity`（5.1）变了时，同一个会话最多每秒推送一次 |
 | `session.removed` | `{ sessionId }` | 会话从列表中消失（被删除或归档） |
 | `session.idle` | `{ sessionId, title, result? }` | 会话从运行变为空闲，并持续 8 秒（用于发出「任务结束」通知；8 秒内又开始运行就不发）。停下来是因为在等审批或提问时不发。`result` 是刚结束那一轮的结果（同 5.4），拿不到时没有这个字段 |
 | `attention.requested` | `{ attention: 待处理事项 }`（结构见 5.3） | 出现新的待处理事项 |

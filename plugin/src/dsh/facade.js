@@ -59,6 +59,7 @@ const stringOrNull = (value) => (typeof value === 'string' ? value : null)
  * @property {number} updatedAt
  * @property {TurnDigest['lastTurn']} lastTurn 最近一轮已经结束的结果（protocol.md 5.1）
  * @property {string | null} lastReply 那一轮模型最后一段回复的开头
+ * @property {import('@kite/core/activity.js').Activity} [activity] 这一轮正在做什么（protocol.md 5.1），只在进行中的会话上
  */
 
 /** @typedef {ReturnType<typeof turnDigest>} TurnDigest */
@@ -112,9 +113,10 @@ const STATUS_ORDER = { waiting: 0, running: 1, idle: 2 }
  * @param {WorkspaceState} workspaces
  * @param {(sessionId: string) => AttentionSummary[]} attentionOf 会话当前的待处理事项
  * @param {(sessionId: string) => TurnDigest | undefined} [digestOf] 会话最近一轮的结果（插件读过日志末尾时才有）
+ * @param {(sessionId: string) => import('@kite/core/activity.js').Activity | undefined} [activityOf] 进行中的会话这一轮正在做什么（插件跟踪着时才有）
  * @returns {SessionSummary[]}
  */
-export function convertSessionList(list, workspaces, attentionOf, digestOf = () => undefined) {
+export function convertSessionList(list, workspaces, attentionOf, digestOf = () => undefined, activityOf = () => undefined) {
   /** @type {Map<string, string>} */
   const workspaceOf = new Map()
   for (const workspace of workspaces.items) {
@@ -128,19 +130,23 @@ export function convertSessionList(list, workspaces, attentionOf, digestOf = () 
     if (workspaces.archived.has(item.sessionId)) continue
     const values = isObject(item.projections) && isObject(item.projections.values) ? item.projections.values : {}
     const attention = attentionOf(item.sessionId)
+    const status = attention.length > 0 ? 'waiting' : item.running === true ? 'running' : 'idle'
+    const activity = status === 'idle' ? undefined : activityOf(item.sessionId)
     sessions.push({
       sessionId: item.sessionId,
       agent: 'dsh',
       title: stringOrNull(values.title),
       workspaceId: workspaceOf.get(item.sessionId) ?? null,
       cwd: stringOrNull(item.cwd) ?? stringOrNull(values.workingDirectory),
-      status: attention.length > 0 ? 'waiting' : item.running === true ? 'running' : 'idle',
+      status,
       attention,
       model: modelOf(values.modelSelection),
       permissionPreset: isObject(values.permissions) ? stringOrNull(values.permissions.currentValue) : null,
       updatedAt: typeof item.updatedAt === 'number' ? item.updatedAt : 0,
       lastTurn: digestOf(item.sessionId)?.lastTurn ?? null,
       lastReply: digestOf(item.sessionId)?.lastReply ?? null,
+      // 键放在最后：LiveHub 按 JSON 比较摘要有没有变化，补上 activity 时顺序不变
+      ...(activity ? { activity } : {}),
     })
   }
   return sessions.sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.updatedAt - a.updatedAt)
@@ -296,6 +302,8 @@ export class Facade {
   #imageRefs = new ImageRefCache()
   /** @type {() => LlmService | undefined} DSH 的模型服务，可选（ADR 0014） */
   #llm
+  /** @type {(sessionId: string) => import('@kite/core/activity.js').Activity | undefined} 由 LiveHub 提供 */
+  #activityOf = () => undefined
 
   /**
    * @param {import('./connection.js').DshConnection} dsh
@@ -373,13 +381,21 @@ export class Facade {
     return { workspace: { workspaceId: workspace.workspaceId, title: workspace.title, path: workspace.path }, created: value.created }
   }
 
+  /**
+   * 会话摘要里的 activity 从哪里来（LiveHub 跟踪着进行中的会话）。
+   * @param {(sessionId: string) => import('@kite/core/activity.js').Activity | undefined} activityOf
+   */
+  useActivity(activityOf) {
+    this.#activityOf = activityOf
+  }
+
   /** @param {string} actor */
   async sessions(actor) {
     const [list, workspaces] = await Promise.all([
       this.#dsh.call('session/list', { _request: {} }, { actor }),
       this.#workspaceState(actor),
     ])
-    return { sessions: convertSessionList(unwrap(list), workspaces, this.#attentionOf, (id) => this.#digests.get(id)) }
+    return { sessions: convertSessionList(unwrap(list), workspaces, this.#attentionOf, (id) => this.#digests.get(id), this.#activityOf) }
   }
 
   /**

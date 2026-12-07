@@ -66,7 +66,8 @@ plugin/
 │       ├── home.js       # 插件的状态目录 <DSH_HOME>/kite/
 │       ├── connection.js # 登录（启动 token 换 cookie）、一元调用、mux 流、$events 订阅与回答、断线重连
 │       ├── facade.js     # 外观层：protocol.md 的操作 → DSH 接口调用 → protocol.md 的数据结构；DSH 错误 → FacadeError；发消息去重
-│       ├── live.js       # 实时状态：会话摘要的变化、任务完成（8 秒）、待处理事项广播；会话消息的增量推送和流式草稿
+│       ├── live.js       # 实时状态：会话摘要的变化、任务完成（8 秒）、待处理事项广播；会话消息的增量推送和流式草稿；
+│       │                 #   有手机连着时给最多 10 个进行中的会话开 session/follow，算出会话摘要的 activity（protocol.md 5.1）
 │       ├── attention.js  # 待处理事项（审批、提问）：跟踪 waterfall / cancel、重连后重新同步、回答与 409 判断
 │       ├── usage.js      # 用量与上下文（落地方案 B4）：只从 session/projections 提取 tokenUsage、contextPressure 的几项
 │       ├── plan.js       # 计划（落地方案 B5）：只从 session/projections 提取 goal、todos 的几项

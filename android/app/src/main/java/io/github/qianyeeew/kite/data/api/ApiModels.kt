@@ -256,7 +256,45 @@ data class SessionSummary(
     val lastTurn: LastTurn? = null,
     /** 那一轮模型最后一段回复的开头。 */
     val lastReply: String? = null,
+    /** 这一轮正在做什么（protocol.md 5.1），只在进行中的会话上。旧电脑端、电脑端没有跟踪这个会话时为 null。 */
+    val activity: Activity? = null,
 )
+
+/**
+ * 会话这一轮正在做什么（protocol.md 5.1 activity）：首页「正在做」的尾巴、正在做的这一步和已运行的时间。
+ * 种类用字符串保留原样：电脑端以后新增的种类不会让整个会话摘要解析失败，界面按 [ActivityKinds] 的规则处理。
+ */
+@Serializable
+data class Activity(
+    /** 这一轮开始的时间（电脑的时钟），拿不到时为 null。 */
+    val startedAt: Long? = null,
+    /** 此刻在做的这一步，没有时为 null。 */
+    val step: ActivityStep? = null,
+    /** 最近的步骤种类（最多 20 个），按发生的顺序。 */
+    val recent: List<String> = emptyList(),
+)
+
+/** 此刻在做的这一步：[kind] 见 [ActivityKinds]，[target] 是对象（命令的第一行、文件名……）。 */
+@Serializable
+data class ActivityStep(
+    val kind: String = "",
+    val target: String? = null,
+)
+
+/** activity 里的步骤种类（protocol.md 5.1 的表）。 */
+object ActivityKinds {
+    const val RUN = "run"
+    const val READ = "read"
+    const val WRITE = "write"
+    const val EDIT = "edit"
+    const val SEARCH = "search"
+    const val OPEN = "open"
+    const val WEB_SEARCH = "web-search"
+    const val CALL = "call"
+    const val THINK = "think"
+    const val REPLY = "reply"
+    const val FAILED = "failed"
+}
 
 /** 会话只读的原因（给人看的一句话）。 */
 @Serializable

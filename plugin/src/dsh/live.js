@@ -13,6 +13,7 @@ import { convertPlan } from './plan.js'
 import { randomUUID } from 'node:crypto'
 import { PLUGIN_ACTOR } from './connection.js'
 import { convertRecords, extractTurns, toolSummary, parseToolInput } from './transcript.js'
+import { ActivityThrottle, turnActivity } from '@kite/core/activity.js'
 
 /** 会话从运行变为空闲后，持续多久才算「任务完成」 */
 export const IDLE_DELAY_MS = 8_000
@@ -33,6 +34,8 @@ const FEED_RETRY_MAX_MS = 10_000
 const FEED_BUFFER_LIMIT = 3_000
 /** 目标、任务清单变了以后多久读一次计划（毫秒） */
 const PLAN_DEBOUNCE_MS = 150
+/** 最多同时跟踪几个进行中的会话，给会话摘要带上 activity（protocol.md 5.1） */
+export const ACTIVITY_WATCH_LIMIT = 10
 
 /** @param {unknown} value @returns {value is Record<string, any>} */
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -177,12 +180,21 @@ export class SessionFeed {
   /** @type {NodeJS.Timeout | undefined} */
   #planTimer
   #planDebounceMs
+  /** @type {import('./transcript.js').Message[]} 上次从 #buffer 转换出的消息（算 activity 用） */
+  #messages = []
+  /** @type {number | undefined} 这一轮开始的时间（日志里有 turn/start 时） */
+  #turnStartedAt
+  /** 日志里最后一轮已经结束 */
+  #turnEnded = false
+  /** @type {(() => void) | undefined} */
+  #onActivity
 
   /**
    * @param {import('./connection.js').DshConnection} dsh
    * @param {string} sessionId
    * @param {(event: MessageEvent) => void} emit
-   * @param {{ now?: () => number, draftThrottleMs?: number, planDebounceMs?: number }} [options]
+   * @param {{ now?: () => number, draftThrottleMs?: number, planDebounceMs?: number, onActivity?: () => void }} [options]
+   *   onActivity：收到任何帧之后调用（这一轮正在做的事可能变了），由调用方限频
    */
   constructor(dsh, sessionId, emit, options = {}) {
     this.#dsh = dsh
@@ -191,7 +203,38 @@ export class SessionFeed {
     this.#now = options.now ?? Date.now
     this.#throttleMs = options.draftThrottleMs ?? DRAFT_THROTTLE_MS
     this.#planDebounceMs = options.planDebounceMs ?? PLAN_DEBOUNCE_MS
+    this.#onActivity = options.onActivity
     void this.#open()
+  }
+
+  /**
+   * 这一轮正在做什么（protocol.md 5.1 activity）。还没收到 snapshot、或者日志里最后一轮已经结束时为 undefined。
+   * 日志里找不到这一轮的开始（snapshot 只带最近的消息，一轮很长时会这样）时没有 startedAt。
+   * @returns {import('@kite/core/activity.js').Activity | undefined}
+   */
+  activity() {
+    if (!this.#seeded || this.#turnEnded) return undefined
+    const parts = this.#messages.filter((m) => m.role === 'assistant').flatMap((m) => m.parts)
+    const draftParts = [...this.#drafts.values()].flatMap((d) => draftMessage(d).parts)
+    return turnActivity({ startedAt: this.#turnStartedAt, parts, draftParts })
+  }
+
+  /** 从 #buffer 重新找这一轮的开始和结束。 */
+  #scanTurn() {
+    this.#turnStartedAt = undefined
+    this.#turnEnded = false
+    for (const record of this.#buffer) this.#seeTurn(record)
+  }
+
+  /** @param {unknown} record */
+  #seeTurn(record) {
+    if (isEvent(record, 'turn/start')) {
+      const time = /** @type {any} */ (record).event.time
+      this.#turnStartedAt = typeof time === 'number' ? time : undefined
+      this.#turnEnded = false
+    } else if (isEvent(record, 'turn/end')) {
+      this.#turnEnded = true
+    }
   }
 
   async #open() {
@@ -229,6 +272,7 @@ export class SessionFeed {
     } else if (frame.type === 'assistant-stream' && isObject(frame.frame)) {
       this.#onStreamFrame(frame.frame)
     }
+    this.#onActivity?.()
   }
 
   /**
@@ -243,6 +287,7 @@ export class SessionFeed {
       if (isEvent(records[i], 'turn/start')) { start = i; break }
     }
     this.#buffer = records.slice(start)
+    this.#scanTurn()
     this.#convert({ silent: !this.#seeded })
     // 订阅时 App 自己读计划；断线重连后计划可能变了，重新读一次，变了才推送
     this.#schedulePlan({ silent: !this.#seeded })
@@ -261,6 +306,7 @@ export class SessionFeed {
   #onRecord(record) {
     if (isEvent(record, 'turn/start')) this.#buffer = []
     this.#buffer.push(record)
+    this.#seeTurn(record)
     if (this.#buffer.length > FEED_BUFFER_LIMIT) this.#buffer.splice(0, this.#buffer.length - FEED_BUFFER_LIMIT)
     // 只有可能影响消息的事件才需要重新转换
     const type = isObject(record.event) ? record.event.type : undefined
@@ -298,7 +344,8 @@ export class SessionFeed {
 
   /** @param {{ silent: boolean }} options silent：只记录，不推送 */
   #convert(options) {
-    for (const message of convertRecords(this.#buffer)) {
+    this.#messages = convertRecords(this.#buffer)
+    for (const message of this.#messages) {
       const json = JSON.stringify(message)
       if (this.#sent.get(message.id) === json) continue
       this.#sent.set(message.id, json)
@@ -323,7 +370,7 @@ export class SessionFeed {
     }
     // 只保留最近的记录，防止长时间订阅时无限增长
     if (this.#sent.size > 500) {
-      const keep = new Set(convertRecords(this.#buffer).map((m) => m.id))
+      const keep = new Set(this.#messages.map((m) => m.id))
       for (const id of [...this.#sent.keys()]) if (!keep.has(id)) { this.#sent.delete(id); this.#revs.delete(id) }
     }
   }
@@ -453,16 +500,23 @@ export class LiveHub {
   #refreshAgain = false
   /** 是否已经为最近的会话补算过最近一轮的结果 */
   #backfilled = false
-  /** @type {Map<string, { feed: SessionFeed, listeners: Set<(event: MessageEvent) => void> }>} */
+  /**
+   * 打开着的 session/follow。手机订阅的会话（listeners）和要给摘要带上 activity 的进行中的会话（watched）共用。
+   * @type {Map<string, { feed: SessionFeed, listeners: Set<(event: MessageEvent) => void>, watched: boolean }>}
+   */
   #feeds = new Map()
   /** @type {(() => void)[]} */
   #unsubscribe = []
+  /** 只是 activity 变了时的推送限频（protocol.md 5.1） */
+  #activity
+  /** @type {Map<string, number>} 插件看到会话开始运行的时间：日志里找不到这一轮的开始时，当作 activity 的 startedAt */
+  #runningSince = new Map()
 
   /**
    * @param {import('./connection.js').DshConnection} dsh
    * @param {import('./facade.js').Facade} facade
    * @param {import('./attention.js').AttentionTracker} attention
-   * @param {{ now?: () => number, idleMs?: number, debounceMs?: number, intervalMs?: number }} [options]
+   * @param {{ now?: () => number, idleMs?: number, debounceMs?: number, intervalMs?: number, activityIntervalMs?: number }} [options]
    */
   constructor(dsh, facade, attention, options = {}) {
     this.#dsh = dsh
@@ -472,6 +526,9 @@ export class LiveHub {
     this.#idleMs = options.idleMs ?? IDLE_DELAY_MS
     this.#debounceMs = options.debounceMs ?? REFRESH_DEBOUNCE_MS
     this.#intervalMs = options.intervalMs ?? REFRESH_INTERVAL_MS
+    this.#activity = new ActivityThrottle((sessionId) => this.#checkActivity(sessionId),
+      options.activityIntervalMs === undefined ? {} : { intervalMs: options.activityIntervalMs })
+    facade.useActivity((sessionId) => this.#activityOf(sessionId))
     this.#unsubscribe.push(dsh.onEvent((event) => this.#onDshEvent(event)))
     this.#unsubscribe.push(attention.onChange((change) => this.#onAttention(change)))
     // DSH 重连后，断线期间的变化没有事件，刷新一次
@@ -491,7 +548,12 @@ export class LiveHub {
     }
     return () => {
       this.#listeners.delete(listener)
-      if (this.#listeners.size === 0) { clearInterval(this.#intervalTimer); this.#intervalTimer = undefined }
+      if (this.#listeners.size === 0) {
+        clearInterval(this.#intervalTimer)
+        this.#intervalTimer = undefined
+        // 没有手机连着：不再跟踪进行中的会话
+        this.#syncWatched()
+      }
     }
   }
 
@@ -537,6 +599,53 @@ export class LiveHub {
   #setBaseline(sessions) {
     this.#summaries = new Map(sessions.map((s) => [s.sessionId, JSON.stringify(s)]))
     this.#latest = new Map(sessions.map((s) => [s.sessionId, s]))
+    for (const sessionId of this.#runningSince.keys()) if (!this.#latest.has(sessionId)) this.#runningSince.delete(sessionId)
+    this.#syncWatched()
+  }
+
+  // ---------------------------------------------------------------- activity（protocol.md 5.1）
+
+  /**
+   * 有手机连着时，给更新时间最近的 [ACTIVITY_WATCH_LIMIT] 个进行中（running、waiting）的会话各开一条 session/follow
+   * （手机已经订阅的共用），算出 activity；其余的会话、不再进行的会话关掉。
+   */
+  #syncWatched() {
+    /** @type {Set<string>} */
+    const wanted = new Set()
+    if (this.#listeners.size > 0) {
+      const active = [...this.#latest.values()].filter((s) => s.status !== 'idle').sort((a, b) => b.updatedAt - a.updatedAt)
+      for (const s of active.slice(0, ACTIVITY_WATCH_LIMIT)) wanted.add(s.sessionId)
+    }
+    for (const sessionId of wanted) this.#feedEntry(sessionId).watched = true
+    for (const [sessionId, entry] of [...this.#feeds]) {
+      if (!entry.watched || wanted.has(sessionId)) continue
+      entry.watched = false
+      this.#activity.forget(sessionId)
+      this.#closeIfUnused(sessionId, entry)
+    }
+  }
+
+  /** 会话的 activity：日志里找不到这一轮的开始时，用插件看到它开始运行的时间。 @param {string} sessionId */
+  #activityOf(sessionId) {
+    const activity = this.#feeds.get(sessionId)?.feed.activity()
+    if (!activity || activity.startedAt !== undefined) return activity
+    const since = this.#runningSince.get(sessionId)
+    return since === undefined ? activity : { startedAt: since, ...activity }
+  }
+
+  /** 限频后的检查：activity 变了就推送这个会话的摘要。 @param {string} sessionId */
+  #checkActivity(sessionId) {
+    const current = this.#latest.get(sessionId)
+    if (!this.#summaries || !current || current.status === 'idle') return
+    const { activity: _previous, ...rest } = current
+    const activity = this.#activityOf(sessionId)
+    /** @type {import('./facade.js').SessionSummary} */
+    const next = activity ? { ...rest, activity } : rest
+    const json = JSON.stringify(next)
+    if (this.#summaries.get(sessionId) === json) return
+    this.#summaries.set(sessionId, json)
+    this.#latest.set(sessionId, next)
+    this.#broadcast({ type: 'session.updated', eventId: randomUUID(), session: next })
   }
 
   /** @param {import('./connection.js').DshAppEvent} event */
@@ -553,7 +662,11 @@ export class LiveHub {
   #onRunning(sessionId, running) {
     clearTimeout(this.#idleTimers.get(sessionId))
     this.#idleTimers.delete(sessionId)
-    if (running) return
+    if (running) {
+      if (!this.#runningSince.has(sessionId)) this.#runningSince.set(sessionId, this.#now())
+      return
+    }
+    this.#runningSince.delete(sessionId)
     // 停下来了：读一次日志末尾，更新最近一轮的结果和最后一句回复，读完推送会话摘要的变化
     this.#facade.refreshDigest(PLUGIN_ACTOR, sessionId).then(() => this.#scheduleRefresh(), () => {})
     // 停下来后持续 8 秒都没有再运行，才算任务完成；有待处理事项时不算（在等人回答）
@@ -625,27 +738,36 @@ export class LiveHub {
    * @returns {() => void}
    */
   subscribe(sessionId, listener) {
-    let entry = this.#feeds.get(sessionId)
-    if (!entry) {
-      /** @type {Set<(event: MessageEvent) => void>} */
-      const listeners = new Set()
-      const feed = new SessionFeed(this.#dsh, sessionId, (event) => {
-        for (const l of listeners) {
-          try { l(event) } catch { /* 单个连接的错误不影响其他连接 */ }
-        }
-      }, { now: this.#now })
-      entry = { feed, listeners }
-      this.#feeds.set(sessionId, entry)
-    }
+    const entry = this.#feedEntry(sessionId)
     entry.listeners.add(listener)
-    const current = entry
     return () => {
-      current.listeners.delete(listener)
-      if (current.listeners.size === 0 && this.#feeds.get(sessionId) === current) {
-        current.feed.close()
-        this.#feeds.delete(sessionId)
-      }
+      entry.listeners.delete(listener)
+      this.#closeIfUnused(sessionId, entry)
     }
+  }
+
+  /** 这个会话打开着的 session/follow，没有时打开一条。 @param {string} sessionId */
+  #feedEntry(sessionId) {
+    const existing = this.#feeds.get(sessionId)
+    if (existing) return existing
+    /** @type {Set<(event: MessageEvent) => void>} */
+    const listeners = new Set()
+    const feed = new SessionFeed(this.#dsh, sessionId, (event) => {
+      for (const l of listeners) {
+        try { l(event) } catch { /* 单个连接的错误不影响其他连接 */ }
+      }
+    }, { now: this.#now, onActivity: () => this.#activity.changed(sessionId) })
+    const entry = { feed, listeners, watched: false }
+    this.#feeds.set(sessionId, entry)
+    return entry
+  }
+
+  /** 没有手机订阅、也不用算 activity 时关掉。 @param {string} sessionId @param {{ feed: SessionFeed, listeners: Set<unknown>, watched: boolean }} entry */
+  #closeIfUnused(sessionId, entry) {
+    if (entry.listeners.size > 0 || entry.watched || this.#feeds.get(sessionId) !== entry) return
+    entry.feed.close()
+    this.#feeds.delete(sessionId)
+    this.#activity.forget(sessionId)
   }
 
   close() {
@@ -653,6 +775,7 @@ export class LiveHub {
     for (const timer of this.#idleTimers.values()) clearTimeout(timer)
     clearTimeout(this.#debounceTimer)
     clearInterval(this.#intervalTimer)
+    this.#activity.close()
     for (const { feed } of this.#feeds.values()) feed.close()
     this.#feeds.clear()
     this.#listeners.clear()

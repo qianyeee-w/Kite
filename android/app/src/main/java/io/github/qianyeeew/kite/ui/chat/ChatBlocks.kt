@@ -292,7 +292,11 @@ fun chatBlocks(
     return blocks
 }
 
-/** 工具调用 → 步骤（6.6 的对应表）。字段名以 DSH 0.2.2-rc.1 的录制数据为准。 */
+/**
+ * 工具调用 → 步骤（6.6 的对应表）。字段名以 DSH 0.2.2-rc.1 的录制数据为准。
+ * 电脑端算会话摘要的 activity 用同一张表（protocol.md 5.1，`packages/core/src/activity.js`），
+ * 两边共用测试向量 `docs/vectors/activity-steps.json`，改一边要同时改另一边。
+ */
 fun stepOf(
     key: String,
     tool: ToolPart,
