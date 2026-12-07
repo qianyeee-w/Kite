@@ -1,6 +1,6 @@
 {
   "name": "@kite/host",
-  "version": "0.1.0",
+  "version": "0.2.0-rc.1",
   "description": "Kite 的独立常驻程序：让 Android 手机通过 ACP 操控电脑上的 Claude Code、Antigravity 等 agent（ADR 0017）。",
   "license": "MIT",
   "private": true,
