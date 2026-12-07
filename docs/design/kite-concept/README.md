@@ -191,7 +191,7 @@ Kite 是风筝。agent 在电脑上自己飞，你手里只握着一根线。所
 | 改动卡片、看改动 | App，可能要协议 | 修改／写入的工具调用里有改动内容的 agent 可以直接算；拿不到增删行数时只列文件名，不编数字 |
 | 引用一行继续对话 | App | 引用的文件名和那一行的内容拼进消息正文，不改协议。没有行号：修改的参数里拿不到 |
 | 指纹图案 | 协议 + core 配对页 + App | 图案由证书指纹（SHA-256）算出来，算法要写进 `protocol.md`，配对页和 App 用同一个算法，并有固定的测试向量。十六进制指纹照样显示，图案只是帮助核对，**不改变指纹校验本身** |
-| 通知里的按钮 | App | spec 第二版的「在通知里直接审批」。按钮设 `setAuthenticationRequired(true)`，解锁后先重新读取事项状态再提交 |
+| 通知里的按钮 | App | spec 第二版的「在通知里直接审批」，2026-12-07 开始做（ADR 0018）。按钮设 `setAuthenticationRequired(true)`，解锁后先重新读取事项状态再提交 |
 | 字体 | App | 打包 Atkinson Hyperlegible Next 和 Mono（各一两百 KB），去掉 IBM Plex Sans SC 和 JetBrains Mono；中文用系统字体，安装包会小很多 |
 
 都要先改 `docs/protocol.md` 再改实现（`AGENTS.md`「先改协议，再改实现」）。
