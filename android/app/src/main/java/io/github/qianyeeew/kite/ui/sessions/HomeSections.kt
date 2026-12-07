@@ -101,7 +101,7 @@ fun resultTime(session: SessionSummary): Long = session.lastTurn?.endedAt ?: ses
 /**
  * 分段（设计规格「首页的排列」），所有电脑合在一起排：
  * - 等你：停在审批或提问上的会话，加上不属于任何会话的事项，等得最久的在最上面。
- * - 正在做：运行中的会话，按开始时间新的在上。会话摘要里没有这一轮的开始时间，用 [runningSince]（见 [RunningSince]）。
+ * - 正在做：运行中的会话，按这一轮的开始时间新的在上（[runningStart]）。
  *   没连上的电脑（[offline]）上的会话不知道现在怎么样，放进最近结果，写「结果待确认」（见 [recentLine]）。
  * - 最近结果：其余的会话，按结果出来的时间新的在上。
  *
@@ -120,7 +120,7 @@ fun homeSections(
     val running =
         sessions
             .filter { it.session.status == SessionStatus.RUNNING && it.key !in waitingKeys && it.hostId !in offline }
-            .sortedWith(compareByDescending<HostSession> { runningSince[it.key] ?: it.session.updatedAt }.thenBy { it.key })
+            .sortedWith(compareByDescending<HostSession> { runningStart(it, runningSince) }.thenBy { it.key })
     val activeKeys = waitingKeys + running.map { it.key }
     val recent =
         sessions
@@ -136,7 +136,16 @@ fun homeSections(
 }
 
 /**
- * 正在做的会话从什么时候开始（排序用）。会话摘要里没有这一轮的开始时间，用手机第一次看到它在运行时的 `updatedAt` 代替，
+ * 正在做的会话这一轮从什么时候开始（排序用）：会话摘要的 activity 带着开始时间（protocol.md 5.1）时用它，
+ * 否则用 [runningSince]，再没有就用更新时间。
+ */
+fun runningStart(
+    entry: HostSession,
+    runningSince: Map<String, Long>,
+): Long = entry.session.activity?.startedAt ?: runningSince[entry.key] ?: entry.session.updatedAt
+
+/**
+ * 正在做的会话从什么时候开始（排序用，会话摘要里没有 activity 时）：用手机第一次看到它在运行时的 `updatedAt` 代替，
  * 之后不再变，免得列表每跑一步就跳一次；不再运行的会话去掉，下次再运行时重新记。按 [HostSession.key] 记。
  */
 class RunningSince {

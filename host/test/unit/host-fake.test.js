@@ -178,6 +178,38 @@ test('审批：choices 含「以后都允许」；拒绝后工具记为 rejected
   s.ws.close()
 })
 
+test('activity（protocol.md 5.1）：停在审批上时这一步是那条命令；一直在输出回复时只推一次；一轮结束后没有', async () => {
+  const s = await stream()
+  const sessionId = await newSession('claude')
+  await send(sessionId, 'SHELL')
+  const requested = await s.waitFor((m) => m.type === 'attention.requested' && m.attention.sessionId === sessionId)
+  const waiting = (await call('/v1/sessions')).json.sessions.find((/** @type {any} */ x) => x.sessionId === sessionId)
+  assert.equal(waiting.status, 'waiting')
+  assert.deepEqual(waiting.activity.step, { kind: 'run', target: 'echo hi > a.txt' })
+  assert.deepEqual(waiting.activity.recent, ['run'])
+  assert.equal(typeof waiting.activity.startedAt, 'number')
+  // 新连上的手机在 hello 里就拿到
+  const other = await stream()
+  assert.deepEqual(other.messages[0].sessions.find((/** @type {any} */ x) => x.sessionId === sessionId).activity, waiting.activity)
+  other.ws.close()
+  await call(`/v1/attention/${requested.attention.attentionId}/answer`, { body: { decision: 'allow' } })
+  await waitTurn(sessionId, 1)
+  const ended = await s.waitFor((m) => m.type === 'session.updated' && m.session.sessionId === sessionId && m.session.status === 'idle')
+  assert.equal('activity' in ended.session, false)
+
+  const from = s.messages.length
+  await send(sessionId, 'SLOW')
+  await waitTurn(sessionId, 2, 15_000)
+  await sleep(100)
+  const updates = s.messages.slice(from).filter((m) => m.type === 'session.updated' && m.session.sessionId === sessionId)
+  // 3 秒里输出了 60 段，activity 只在开始写回复时变了一次
+  assert.equal(updates.filter((m) => m.session.activity?.step?.kind === 'reply').length, 1)
+  assert.ok(updates.length <= 5, String(updates.length))
+  assert.equal('activity' in /** @type {any} */ (updates.at(-1)).session, false)
+  assert.equal('activity' in (await call('/v1/sessions')).json.sessions.find((/** @type {any} */ x) => x.sessionId === sessionId), false)
+  s.ws.close()
+})
+
 test('Antigravity：审批没有「以后都允许」，送来也拒绝；提问；计划来自 update_steps，不显示成工具', async () => {
   const s = await stream()
   const sessionId = await newSession('agy')

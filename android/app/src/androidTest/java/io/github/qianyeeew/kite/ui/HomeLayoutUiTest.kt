@@ -35,6 +35,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.qianyeeew.kite.R
+import io.github.qianyeeew.kite.data.api.Activity
+import io.github.qianyeeew.kite.data.api.ActivityStep
 import io.github.qianyeeew.kite.data.api.AgentCapabilities
 import io.github.qianyeeew.kite.data.api.AgentInfo
 import io.github.qianyeeew.kite.data.api.Approval
@@ -64,6 +66,7 @@ import io.github.qianyeeew.kite.ui.attention.HOME_TICKET_OPEN_TAG
 import io.github.qianyeeew.kite.ui.common.COVER_TAG
 import io.github.qianyeeew.kite.ui.common.KEYBOARD_PANEL_TAG
 import io.github.qianyeeew.kite.ui.common.SECTION_BAND_TAG
+import io.github.qianyeeew.kite.ui.common.TAIL_TAG
 import io.github.qianyeeew.kite.ui.sessions.AllSessionsContent
 import io.github.qianyeeew.kite.ui.sessions.CreateError
 import io.github.qianyeeew.kite.ui.sessions.HOME_ALL_SESSIONS_TAG
@@ -164,6 +167,39 @@ class HomeLayoutUiTest {
         compose.onNodeWithText("解释 Markdown 渲染流程").assertIsDisplayed()
         compose.onNodeWithText("## 解释 Markdown 渲染流程").assertDoesNotExist()
         save("home")
+    }
+
+    /**
+     * 正在做的一行（protocol.md 5.1 activity，落地方案 P3）：这一轮的尾巴、「DSH 在运行 go test ./relay/...」和已运行的时间；
+     * 旧电脑端没有 activity 时只有蓝点和「运行中」，不写时间。
+     */
+    @Test fun runningRowShowsTheStepAndElapsedTime() {
+        val startedAt = System.currentTimeMillis() - 12 * 60_000L
+        val activity =
+            Activity(startedAt, ActivityStep("run", "go test ./relay/..."), listOf("think", "read", "run", "edit", "failed", "run"))
+        val list =
+            sessions.map { if (it.sessionId == "working") it.copy(activity = activity) else it } +
+                SessionSummary("old", workspaceId = "p2", title = "旧电脑端上的任务", status = SessionStatus.RUNNING, updatedAt = 3)
+        render(list = list)
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("running:first/working"))
+        compose
+            .onNodeWithTag("running-step:first/working", useUnmergedTree = true)
+            .assertTextContains("${text(R.string.activity_run)} go test ./relay/...", substring = true)
+        compose
+            .onNodeWithTag("running-elapsed:first/working", useUnmergedTree = true)
+            .assertTextEquals(context.getString(R.string.elapsed_minutes, 12))
+        compose.onNode(hasTestTag(TAIL_TAG) and hasAnyAncestor(hasTestTag("running:first/working")), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("running:first/old"))
+        compose
+            .onNodeWithTag("running-step:first/old", useUnmergedTree = true)
+            .assertTextContains(text(R.string.home_running), substring = true)
+        compose.onNodeWithTag("running-elapsed:first/old", useUnmergedTree = true).assertDoesNotExist()
+        compose
+            .onNode(
+                hasTestTag(TAIL_TAG) and hasAnyAncestor(hasTestTag("running:first/old")),
+                useUnmergedTree = true,
+            ).assertDoesNotExist()
+        save("home-running-activity")
     }
 
     /** 没有事等你时，「等你」整段不显示，首页从「正在做」开始。 */

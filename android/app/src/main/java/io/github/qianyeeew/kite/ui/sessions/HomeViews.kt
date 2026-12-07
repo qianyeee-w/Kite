@@ -48,7 +48,6 @@ import io.github.qianyeeew.kite.data.api.Attention
 import io.github.qianyeeew.kite.ui.DesignTheme
 import io.github.qianyeeew.kite.ui.common.DesignDivider
 import io.github.qianyeeew.kite.ui.common.ProjectChip
-import io.github.qianyeeew.kite.ui.common.RunDot
 import io.github.qianyeeew.kite.ui.common.SectionHeader
 import io.github.qianyeeew.kite.ui.common.sessionTitleText
 
@@ -183,8 +182,8 @@ internal fun agentSentence(
 }
 
 /**
- * 「正在做」的一行：会话名和项目胶囊；下面是风蓝的点和「DSH 运行中」。会话摘要里还没有当前这一步和开始时间，
- * 尾巴、正在做的这一步、已运行的时间先不画（落地方案 K4 的说明，协议补上后再加）。
+ * 「正在做」的一行：会话名和项目胶囊；下面是这一轮的尾巴（末端是呼吸的蓝点）、「DSH 在运行 go test ./relay/...」
+ * 和右边已运行的时间（protocol.md 5.1 activity，落地方案 P3）。旧电脑端没有 activity：只画蓝点，写「DSH 运行中」。
  */
 @Composable
 internal fun RunningRow(
@@ -215,13 +214,15 @@ internal fun RunningRow(
                 project?.let { ProjectChip(it, Modifier.widthIn(max = 160.dp)) }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                RunDot(Modifier.padding(start = 2.dp))
+                ActivityTail(session.activity, if (session.activity == null) Modifier.padding(start = 2.dp) else Modifier)
                 Text(
-                    agentSentence(agent, stringResource(R.string.home_running), colors.textSecondary),
+                    activitySentence(agent, session.activity),
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).testTag("running-step:${entry.key}"),
                 )
+                session.activity?.startedAt?.let { ElapsedText(it, Modifier.testTag("running-elapsed:${entry.key}")) }
             }
         }
         DesignDivider()

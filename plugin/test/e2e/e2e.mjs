@@ -285,7 +285,8 @@ async function main() {
       await until(() => JSON.stringify(messagesOf(s.inbox)).includes(TOOL_DONE_REPLY), '模型收到回答后继续')
     })
 
-    await step('审批在 Desktop 上被处理：手机收到 attention.resolved（other），再处理返回 409', async () => {
+    let activityDetail = ''
+    await step('审批在 Desktop 上被处理：手机收到 attention.resolved（other），再处理返回 409；等审批时会话摘要的 activity 是那条命令', async () => {
       const launch = /** @type {import('../helpers/dsh-runtime.mjs').DshWeb} */ (web).launch
       const token = launch.searchParams.get('token') ?? ''
       const desktop = new DshConnection({ getPort: () => Number(launch.port), authenticatedUrl: (b) => { const u = new URL(b); u.searchParams.set('token', token); return u.href } })
@@ -294,9 +295,17 @@ async function main() {
         const events = []
         desktop.onEvent((e) => events.push(e))
         await until(() => desktop.status().state === 'ready', 'desktop ready')
+        const before = s.inbox.messages.length
+        /** 发消息之后收到的推送里第一条符合的 @param {(m: any) => boolean} predicate @param {string} label */
+        const pushed = (predicate, label) => until(() => s.inbox.messages.slice(before).find(predicate), label)
         await api('POST', `/v1/sessions/${sid}/prompt`, { requestId: randomUUID(), text: '请执行 SHELL 命令' })
         const requested = await s.inbox.waitFor((m) => m.type === 'attention.requested' && m.attention.kind === 'approval')
         if (!String(requested.attention.approval.summary).startsWith('运行命令：')) throw new Error(`审批里没有命令：${JSON.stringify(requested.attention.approval)}`)
+        // 会话摘要的 activity（protocol.md 5.1）：停在审批上时，这一步是那条命令；实时流和 GET /v1/sessions 都有
+        const isShell = (/** @type {any} */ a) => a?.step?.kind === 'run' && String(a.step.target).startsWith('echo dshremote-contract') && a.recent.includes('run') && typeof a.startedAt === 'number'
+        await pushed((m) => m.type === 'session.updated' && m.session.sessionId === sid && isShell(m.session.activity), '实时流推送 activity')
+        const listed = await until(async () => (await api('GET', '/v1/sessions')).json().sessions.find((/** @type {any} */ x) => x.sessionId === sid && isShell(x.activity)), 'GET /v1/sessions 带 activity')
+        activityDetail = JSON.stringify(listed.activity)
         const seen = await until(() => events.find((e) => e.type === 'waterfall' && e.eventId === requested.attention.attentionId), 'desktop 收到审批')
         if (seen.type !== 'waterfall') throw new Error('unreachable')
         await desktop.answerEvent(seen.eventId, { kind: 'result', value: 'allowed-once' }, { actor: PLUGIN_ACTOR })
@@ -304,6 +313,11 @@ async function main() {
         if (resolved.by !== 'other') throw new Error(`by 应为 other：${resolved.by}`)
         const late = await api('POST', `/v1/attention/${requested.attention.attentionId}/answer`, { decision: 'reject' })
         if (late.status !== 409 || late.json().error.code !== 'ATTENTION_RESOLVED') throw new Error(`应当 409：${late.status}`)
+        // 这一轮结束后摘要里不再有 activity
+        const after = s.inbox.messages.length
+        await until(() => s.inbox.messages.slice(after).find((m) => m.type === 'session.updated' && m.session.sessionId === sid && m.session.status === 'idle' && !('activity' in m.session))
+          ?? ((async () => { const x = (await api('GET', '/v1/sessions')).json().sessions.find((/** @type {any} */ y) => y.sessionId === sid); return x?.status === 'idle' && !('activity' in x) })()), '一轮结束后没有 activity')
+        return `activity=${activityDetail}`
       } finally { desktop.close() }
     })
 

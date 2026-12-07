@@ -29,6 +29,7 @@ packages/core/
 │   ├── config.js         # 配置校验：非法值、未知键直接报错，不静默回退
 │   ├── storage.js        # 调用方指定目录下的状态文件：原子写入、POSIX 0700/0600、损坏时报错
 │   ├── machine.js        # 机器标识（protocol.md 6.1）：DSH 插件和 host 共用的 machine-id，只放进 hello
+│   ├── activity.js       # 会话摘要的 activity（protocol.md 5.1）：步骤种类和对象的对应表（和 App 会话页一致，测试向量 docs/vectors/activity-steps.json）、这一轮的部件 → activity、每个会话每秒最多推送一次的限频
 │   ├── directories.js    # 创建／导入项目的有限目录操作（ADR 0013）
 │   ├── listen-error.js   # 端口监听失败时给用户看的错误
 │   ├── content/          # 消息内容的公共规则（DSH 插件和 host 共用）：plain-text.js（Markdown → 一行纯文字）、

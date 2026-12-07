@@ -192,16 +192,32 @@ function fakeHubDeps(options = {}) {
   const attentionListeners = new Set()
   /** @type {import('../../src/dsh/attention.js').Attention[]} */
   let pending = []
+  /** @type {{ sessionId: string, handlers: import('../../src/dsh/connection.js').StreamHandlers, cancelled: boolean }[]} */
+  const streams = []
   const dsh = /** @type {any} */ ({
     onEvent: (/** @type {any} */ l) => { dshListeners.add(l); return () => dshListeners.delete(l) },
     onStatus: () => () => {},
+    async openStream(/** @type {string} */ _endpoint, /** @type {any} */ args, /** @type {import('../../src/dsh/connection.js').StreamHandlers} */ handlers) {
+      const entry = { sessionId: String(args?.request?.address?.sessionId), handlers, cancelled: false }
+      streams.push(entry)
+      return { streamId: String(streams.length), send() {}, cancel() { entry.cancelled = true } }
+    },
   })
   /** @type {Map<string, any>} */
   const digests = new Map()
   /** @type {string[]} */
   const digestReads = []
+  /** @type {(sessionId: string) => any} */
+  let activityOf = () => undefined
   const facade = /** @type {any} */ ({
-    sessions: async () => ({ sessions: options.sessions?.() ?? [] }),
+    // 和 convertSessionList 一样：进行中的会话在最后带上 activity
+    sessions: async () => ({
+      sessions: (options.sessions?.() ?? []).map((s) => {
+        const activity = s.status === 'idle' ? undefined : activityOf(s.sessionId)
+        return activity ? { ...s, activity } : s
+      }),
+    }),
+    useActivity: (/** @type {(sessionId: string) => any} */ fn) => { activityOf = fn },
     refreshDigest: async (/** @type {string} */ _actor, /** @type {string} */ id) => {
       digestReads.push(id)
       const digest = options.digests?.[id] ?? { lastTurn: null, lastReply: null }
@@ -216,7 +232,11 @@ function fakeHubDeps(options = {}) {
     list: (/** @type {string} */ sessionId) => pending.filter((a) => sessionId === undefined || a.sessionId === sessionId),
   })
   return {
-    dsh, facade, attention, digestReads,
+    dsh, facade, attention, digestReads, streams,
+    /** 打开着的那条 session/follow @param {string} sessionId */
+    openStreams: (sessionId) => streams.filter((x) => x.sessionId === sessionId && !x.cancelled),
+    /** @param {string} sessionId @param {unknown} frame */
+    pushTo: (sessionId, frame) => streams.filter((x) => x.sessionId === sessionId && !x.cancelled).at(-1)?.handlers.onItem(frame),
     emitDsh: (/** @type {string} */ event, /** @type {unknown[]} */ args) => { for (const l of dshListeners) l({ type: 'emit', event, args }) },
     emitAttention: (/** @type {any} */ change) => { for (const l of attentionListeners) l(change) },
     setPending: (/** @type {any[]} */ list) => { pending = list },
@@ -406,3 +426,100 @@ test('计划（落地方案 B5）：看到 todo/write、goal/change、turn/start
   feed.close()
 })
 
+
+// ---------------------------------------------------------------- activity（protocol.md 5.1）
+
+/** DSH 会话日志的一条记录 @param {number} seq @param {string} type @param {Record<string, unknown>} data */
+const record = (seq, type, data) => ({ type: 'event', event: { type, seq, time: 1000 + seq, data } })
+const turnStart = record(0, 'turn/start', { turn: 1 })
+const userMessage = record(1, 'user/message', { id: 'u1', source: { kind: 'user' }, content: [{ type: 'text', text: '跑测试' }] })
+/** @param {number} seq @param {string} id @param {string} command */
+const shellCall = (seq, id, command) => record(seq, 'assistant/message', {
+  turn: 1, message: { id: `m${seq}`, content: [{ type: 'reasoning', text: '先跑一下' }, { type: 'tool-call', id, name: 'bash', arguments: JSON.stringify({ command }) }] },
+})
+/** @param {number} seq @param {string} id */
+const shellResult = (seq, id) => record(seq, 'tool/result', { message: { toolCallId: id, content: [{ type: 'text', text: 'ok' }], isError: false } })
+
+/** @param {import('../../src/dsh/live.js').BroadcastEvent[]} events @param {string} sessionId */
+const activities = (events, sessionId) => events.filter((e) => e.type === 'session.updated' && e.session.sessionId === sessionId).map((e) => /** @type {any} */ (e).session.activity)
+
+test('activity：有手机连着时给进行中的会话开一条 session/follow；这一步、尾巴、开始时间；变了才推送，最多每个间隔一次', async () => {
+  let list = [summary('s1', { status: 'running', updatedAt: 5 }), summary('s2')]
+  const deps = fakeHubDeps({ sessions: () => list })
+  const hub = new LiveHub(deps.dsh, deps.facade, deps.attention, { debounceMs: 1, activityIntervalMs: 60 })
+  /** @type {import('../../src/dsh/live.js').BroadcastEvent[]} */
+  const events = []
+  const off = hub.onEvent((e) => events.push(e))
+  await hub.snapshot('d_abcdefghijkl')
+  await tick()
+  assert.equal(deps.openStreams('s1').length, 1)
+  assert.equal(deps.openStreams('s2').length, 0, '空闲的会话不跟踪')
+
+  deps.pushTo('s1', { type: 'snapshot', records: [turnStart, userMessage, shellCall(2, 'c1', 'npm test\nnpm run lint')] })
+  await wait(20)
+  const first = { startedAt: 1000, step: { kind: 'run', target: 'npm test' }, recent: ['think', 'run'] }
+  assert.deepEqual(activities(events, 's1'), [first])
+  // 会话列表（hello、GET /v1/sessions）里也有
+  assert.deepEqual((await deps.facade.sessions()).sessions[0].activity, first)
+
+  // 一个间隔里的几次变化合成一次推送：命令跑完、开始写回复
+  deps.pushTo('s1', shellResult(3, 'c1'))
+  deps.pushTo('s1', { type: 'assistant-stream', frame: { type: 'start', attemptId: 'x1', turn: 1, step: 2 } })
+  deps.pushTo('s1', { type: 'assistant-stream', frame: { type: 'chunk', attemptId: 'x1', chunk: { type: 'text-delta', index: 0, text: '测试' } } })
+  await wait(20)
+  assert.equal(activities(events, 's1').length, 1)
+  await wait(80)
+  assert.deepEqual(activities(events, 's1'), [first, { startedAt: 1000, step: { kind: 'reply' }, recent: ['think', 'run'] }])
+  // 还在写回复：没有变化，不推送
+  for (let i = 0; i < 5; i++) deps.pushTo('s1', { type: 'assistant-stream', frame: { type: 'chunk', attemptId: 'x1', chunk: { type: 'text-delta', index: 0, text: '。' } } })
+  await wait(150)
+  assert.equal(activities(events, 's1').length, 2)
+
+  // 这一轮结束：摘要里没有 activity，那条 session/follow 关掉
+  deps.pushTo('s1', record(4, 'turn/end', { turn: 1, reason: { kind: 'completed' } }))
+  list = [summary('s1', { status: 'idle', updatedAt: 6 }), summary('s2')]
+  deps.emitDsh('api-session/status', ['s1', false])
+  await wait(100)
+  assert.equal(activities(events, 's1').at(-1), undefined)
+  assert.equal(deps.openStreams('s1').length, 0)
+  off()
+  hub.close()
+})
+
+test('activity：日志里找不到这一轮的开始时，用插件看到会话开始运行的时间', async () => {
+  const deps = fakeHubDeps({ sessions: () => [summary('s1', { status: 'running' })] })
+  const hub = new LiveHub(deps.dsh, deps.facade, deps.attention, { debounceMs: 1, activityIntervalMs: 20, now: () => 777 })
+  /** @type {import('../../src/dsh/live.js').BroadcastEvent[]} */
+  const events = []
+  hub.onEvent((e) => events.push(e))
+  deps.emitDsh('api-session/status', ['s1', true])
+  await hub.snapshot('d_abcdefghijkl')
+  await tick()
+  // snapshot 只带最近的消息：这一轮很长时没有 turn/start
+  deps.pushTo('s1', { type: 'snapshot', records: [shellCall(40, 'c9', 'make')] })
+  await wait(40)
+  assert.deepEqual(activities(events, 's1').at(-1), { startedAt: 777, step: { kind: 'run', target: 'make' }, recent: ['think', 'run'] })
+  hub.close()
+})
+
+test('activity：最多跟踪 10 个（更新时间最近的）；手机订阅的会话共用同一条；没有手机连着时全部关掉', async () => {
+  const list = Array.from({ length: 12 }, (_, i) => summary(`s${i}`, { status: i === 11 ? 'waiting' : 'running', updatedAt: i }))
+  const deps = fakeHubDeps({ sessions: () => list })
+  const hub = new LiveHub(deps.dsh, deps.facade, deps.attention, { debounceMs: 1 })
+  const off = hub.onEvent(() => {})
+  await hub.snapshot('d_abcdefghijkl')
+  await tick()
+  assert.equal(deps.streams.length, 10)
+  assert.deepEqual(deps.openStreams('s0').length + deps.openStreams('s1').length, 0, '最旧的两个不跟踪')
+  assert.equal(deps.openStreams('s11').length, 1, '等你的会话也跟踪')
+  // 手机订阅一个已经在跟踪的会话：不再开第二条
+  const unsubscribe = hub.subscribe('s5', () => {})
+  await tick()
+  assert.equal(deps.streams.length, 10)
+  // 手机都断开了：只剩手机订阅着的那条（订阅和连接分开计）
+  off()
+  assert.deepEqual(deps.streams.filter((x) => !x.cancelled).map((x) => x.sessionId), ['s5'])
+  unsubscribe()
+  assert.equal(deps.streams.filter((x) => !x.cancelled).length, 0)
+  hub.close()
+})

@@ -1,0 +1,177 @@
+{
+  "description": "protocol.md 5.1 activity 的步骤种类和对象：工具调用部件（5.2）→ kind、target。packages/core 的 activity.js 和 App 会话页的 stepOf 都用这份数据测试，两边的对应表必须一致。",
+  "vectors": [
+    {
+      "part": {
+        "type": "tool",
+        "name": "bash",
+        "input": {
+          "command": "go test ./relay/...\necho done",
+          "description": "跑测试"
+        }
+      },
+      "kind": "run",
+      "target": "go test ./relay/..."
+    },
+    {
+      "part": {
+        "type": "tool",
+        "name": "pwsh",
+        "input": {
+          "command": "npm test"
+        }
+      },
+      "kind": "run",
+      "target": "npm test"
+    },
+    {
+      "part": {
+        "type": "tool",
+        "name": "read",
+        "input": {
+          "file_path": "/home/me/kite/android/HomeScreen.kt"
+        }
+      },
+      "kind": "read",
+      "target": "HomeScreen.kt"
+    },
+    {
+      "part": {
+        "type": "tool",
+        "name": "read_image",
+        "input": {
+          "file_path": "C:\\Users\\me\\shot.png"
+        }
+      },
+      "kind": "read",
+      "target": "shot.png"
+    },
+    {
+      "part": {
+        "type": "tool",
+        "name": "write",
+        "input": {
+          "file_path": "docs/notes.md",
+          "content": "…"
+        }
+      },
+      "kind": "write",
+      "target": "notes.md"
+    },
+    {
+      "part": {
+        "type": "tool",
+        "name": "edit",
+        "input": {
+          "file_path": "src/a.js",
+          "old_string": "a",
+          "new_string": "b"
+        }
+      },
+      "kind": "edit",
+      "target": "a.js"
+    },
+    {
+      "part": {
+        "type": "tool",
+        "name": "edit",
+        "input": {
+          "file_path": "src/dir/"
+        }
+      },
+      "kind": "edit",
+      "target": "dir"
+    },
+    {
+      "part": {
+        "type": "tool",
+        "name": "grep",
+        "input": {
+          "pattern": "TODO\\("
+        }
+      },
+      "kind": "search",
+      "target": "TODO\\("
+    },
+    {
+      "part": {
+        "type": "tool",
+        "name": "glob",
+        "input": {
+          "pattern": "**/*.kt"
+        }
+      },
+      "kind": "search",
+      "target": "**/*.kt"
+    },
+    {
+      "part": {
+        "type": "tool",
+        "name": "web_fetch",
+        "input": {
+          "url": "https://example.com/a"
+        }
+      },
+      "kind": "open",
+      "target": "https://example.com/a"
+    },
+    {
+      "part": {
+        "type": "tool",
+        "name": "web_search",
+        "input": {
+          "query": "compose canvas"
+        }
+      },
+      "kind": "web-search",
+      "target": "compose canvas"
+    },
+    {
+      "part": {
+        "type": "tool",
+        "name": "delete",
+        "input": {
+          "file_path": "a.txt"
+        }
+      },
+      "kind": "call",
+      "target": "delete"
+    },
+    {
+      "part": {
+        "type": "tool",
+        "name": "bash",
+        "input": {}
+      },
+      "kind": "run"
+    },
+    {
+      "part": {
+        "type": "tool",
+        "name": "bash",
+        "input": {
+          "command": "   "
+        }
+      },
+      "kind": "run"
+    },
+    {
+      "part": {
+        "type": "tool",
+        "name": "read",
+        "input": {
+          "file_path": 3
+        }
+      },
+      "kind": "read"
+    },
+    {
+      "part": {
+        "type": "tool",
+        "name": "",
+        "input": {}
+      },
+      "kind": "call"
+    }
+  ]
+}

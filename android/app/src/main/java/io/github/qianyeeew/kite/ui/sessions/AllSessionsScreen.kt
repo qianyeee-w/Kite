@@ -320,17 +320,23 @@ private fun SessionRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Text(
-                    relativeTime(if (waiting || running) session.updatedAt else resultTime(session), now),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                )
+                val startedAt = session.activity?.startedAt
+                if (running && startedAt != null) {
+                    // 正在做的写已经跑了多久，和首页一样
+                    ElapsedText(startedAt)
+                } else {
+                    Text(
+                        relativeTime(if (waiting || running) session.updatedAt else resultTime(session), now),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                    )
+                }
             }
             val text =
                 when {
                     waiting -> agentSentence(agent, stringResource(R.string.home_waiting), colors.waitingText)
-                    running -> agentSentence(agent, stringResource(R.string.home_running), colors.textSecondary)
+                    running -> activitySentence(agent, session.activity)
                     else -> resultText(recentLine(session, online, draft), agent, unread)
                 }
             if (text != null) {

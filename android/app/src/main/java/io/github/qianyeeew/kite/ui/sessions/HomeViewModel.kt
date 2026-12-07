@@ -233,6 +233,7 @@ class HostHome(
 private fun SessionSummary.inPhoneTime(offset: Long): SessionSummary =
     copy(
         updatedAt = toPhoneTime(updatedAt, offset),
+        activity = activity?.let { a -> a.copy(startedAt = a.startedAt?.let { toPhoneTime(it, offset) }) },
         lastTurn =
             lastTurn?.let { turn ->
                 turn.copy(endedAt = turn.endedAt?.let { toPhoneTime(it, offset) })
