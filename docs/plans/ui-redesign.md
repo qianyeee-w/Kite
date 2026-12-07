@@ -1,6 +1,6 @@
 # 新版界面落地方案
 
-状态：第一批（A1–A6）和 B1 已完成，下一项是 B2。第 7 节的问题都已确认。
+状态：全部结束。A1–A7、B1–B6、C1、C2 已完成，C3（限时提问）用户决定不做（2026-11-14），结果见末尾。界面规格后来换成了「放线」（[`kite-concept.md`](kite-concept.md)），这里的功能说明在新规格没写到的地方仍然参考。
 
 设计依据是 [`docs/design/ui-redesign/`](../design/ui-redesign/README.md)（截图、可打开的样稿、规则说明）。它取代 [`android-visual-refresh.md`](android-visual-refresh.md) 里的视觉约定：点阵背景、按项目展开的首页、Inter 加思源黑体的字体组合都不再使用。
 
