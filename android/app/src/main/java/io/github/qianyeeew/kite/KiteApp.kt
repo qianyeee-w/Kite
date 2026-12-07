@@ -16,17 +16,24 @@ import io.github.qianyeeew.kite.data.pairing.PairingService
 import io.github.qianyeeew.kite.data.seen.ReadTracker
 import io.github.qianyeeew.kite.data.seen.SeenStore
 import io.github.qianyeeew.kite.data.settings.SettingsRepository
+import io.github.qianyeeew.kite.service.ActionTokens
 import io.github.qianyeeew.kite.service.LinkController
+import io.github.qianyeeew.kite.service.NotificationActionRunner
+import io.github.qianyeeew.kite.service.NotificationActionSubmitter
 import io.github.qianyeeew.kite.service.NotificationTarget
+import io.github.qianyeeew.kite.service.Notifier
 import io.github.qianyeeew.kite.service.VisibleSession
 import io.github.qianyeeew.kite.service.VisibleSessions
+import io.github.qianyeeew.kite.ui.attention.LiveAttentionResponder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** 创建 Application 作用域的对象（手动注入，android/AGENTS.md「技术选型」）。 */
@@ -129,6 +136,31 @@ class AppContainer(
 
     /** 点通知后要打开的页面，由导航取走。 */
     val pendingTarget = MutableStateFlow<NotificationTarget?>(null)
+
+    /** hostId → 电脑名，通知的小字里写。 */
+    private val hostNames: StateFlow<Map<String, String>> =
+        hosts.hosts.map { list -> list.associate { it.hostId to it.name } }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
+
+    /** 审批按钮的令牌，通知和按钮的入口共用（ADR 0018）。 */
+    private val actionTokens = ActionTokens()
+
+    /** 发通知（前台服务按通知规则发；点了审批按钮以后换成提交中、没有提交等样子）。只在主线程上用。 */
+    val notifier: Notifier =
+        Notifier(appContext, hostName = { hostNames.value[it] }, liveState = { connections.states.value[it] }, tokens = actionTokens)
+
+    /** 通知里直接审批（ADR 0018）：核对、提交、把结果写回通知。 */
+    val notificationActions: NotificationActionRunner =
+        NotificationActionRunner(
+            context = appContext,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+            notifier = notifier,
+            tokens = actionTokens,
+            submitter =
+                NotificationActionSubmitter(
+                    states = { connections.states.value },
+                    responder = { hostId -> LiveAttentionResponder(connections, hostId) },
+                ),
+        )
 
     /** 决定前台服务是否运行。 */
     val linkController: LinkController

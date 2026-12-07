@@ -417,6 +417,16 @@
     <string name="notification_turn_stopped">已停止</string>
     <string name="notification_turn_interrupted">运行中断</string>
     <string name="notification_title_with_host">%1$s · %2$s</string>
+    <!-- 通知里直接审批（ADR 0018，画板 Notify） -->
+    <string name="notification_agent_title">%1$s %2$s</string>
+    <string name="notification_answer_unlocked">解锁后回答</string>
+    <string name="notification_danger">⚠ %1$s</string>
+    <string name="notification_action_submitting">正在提交……</string>
+    <string name="notification_action_elsewhere">已经在别处处理了，这次没有提交</string>
+    <string name="notification_action_offline">连不上 %1$s，没有提交</string>
+    <string name="notification_action_uncertain">没收到电脑的回应，打开 Kite 看看</string>
+    <string name="notification_action_failed">没有提交，打开 Kite 处理</string>
+    <string name="notification_this_computer">这台电脑</string>
     <string name="notification_link_starting">正在连接电脑……</string>
     <string name="notification_link_none">电脑都不在线</string>
     <string name="notification_link_connected">已连接 %1$d 台电脑</string>

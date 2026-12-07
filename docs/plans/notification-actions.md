@@ -1,6 +1,6 @@
 # 通知里直接审批：落地方案
 
-状态：用户已确认（2026-12-07），通知里也放「以后都允许」。
+状态：用户已确认（2026-12-07），通知里也放「以后都允许」。**已实现，等用户真机验收**（第 5 节），进度见第 6 节。
 
 依据：
 - 画板 `Notify`（[`design/kite-concept/`](../design/kite-concept/README.md) 第 16 条）。
@@ -121,3 +121,27 @@ roadmap 要求真机验收，覆盖最低支持版本的处理路径。小米手
 5. 锁屏设置成「隐藏敏感内容」：锁屏上只有「需要你处理」，没有按钮。
 6. 接 host 的 Claude Code 发起审批时点「以后都允许」：先弹确认框，取消就什么都不发；确认后提交，之后同类命令不再问。
 7. 如果有安卓 8–11 的手机：重复第 1 步（这条路径靠 App 自己请求解锁）。
+
+## 6. 进度
+
+- **实现（2026-12-07，完成，等真机验收）**
+  - 纯逻辑在 `service/NotificationActions.kt`：
+    - `ActionTokens`：一次有效的令牌；一个事项的几个按钮一起作废；通知重发或撤回时旧按钮作废。
+    - `NotificationActionGate`：没锁着才往下走；锁着就请求解锁，回调说成功还要再查一次确实不锁了；回调重复只算一次。
+    - `NotificationActionSubmitter`：在线、事项还在、决定是这个审批给的选项之一，才提交；错误归成五种结果，见第 2 节的表。
+    - 通知上的按钮（`notificationDecisions`）、标题的主语和工作目录（`attentionPlace`）、正文（`approvalNotice`）。
+  - `NotificationActionRunner`：先把通知换成「正在提交……」，在 App 的作用域里提交，结果写回通知，没生效时再用 Toast 说一句。取消了解锁或确认时，通知原样重发、换上新按钮。
+  - `NotificationActionActivity`：根包，不对外开放、透明。`configChanges` 让确认框停着时转屏不重建。被关掉而没有提交时（按了 Home、取消）把按钮还给通知。
+  - `Notifier`：
+    - 改成进程里一份（`AppContainer.notifier`），前台服务和按钮共用。
+    - 标题「Claude Code 想运行命令」，电脑名放在 `subText`。
+    - 正文是命令、说明、「在 ~/code/kite」和「⚠ --force 会覆盖远端已有的提交」这样的后果说明。
+    - 公开版本不带按钮。
+    - `setOnlyAlertOnce`：换样子时不再响。
+    - 提交结果回来时，通知已经撤回了就不再发出来。
+  - 危险写法的说明从 `AttentionCard` 抽出 `dangerTemplate`、`shortDangerToken`，会话里和通知里用同一套文字。
+  - 和方案的出入：没有。一轮结束的通知没改（标题仍是「运行结束 · 电脑名」）。
+  - 测试：
+    - `NotificationActionsTest`，17 项：令牌一次有效、伪造和过期的令牌、通知重发作废旧按钮、令牌表有上限；解锁的四种情况；在线提交一次、解锁期间被处理、不在线不提交也不存起来、409 和 404、网络断在发出之后不重试、「以后都允许」只在给了这一项时提交；按钮、agent 和目录、正文。
+    - `ExportedComponentsTest`，2 项：只有 MainActivity 对外开放；按钮入口和前台服务不对外开放、没有 intent-filter；每个组件都明写 exported。
+  - `test`（523 个）、`lint ktlintCheck`、`assembleDebug` 通过，设备测试编译通过。这里没有真机和模拟器，按钮、解锁和确认框都要按第 5 节在真机上看。

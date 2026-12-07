@@ -1,5 +1,6 @@
 package io.github.qianyeeew.kite.ui.attention
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -443,7 +444,7 @@ internal fun DangerHints(
                     tint = colors.onKiteDanger,
                 )
                 Text(
-                    dangerText(rule, shortToken(token)),
+                    dangerText(rule, shortDangerToken(token)),
                     style = MaterialTheme.typography.labelLarge.copy(lineHeight = 19.sp),
                     color = colors.onKite,
                 )
@@ -458,20 +459,7 @@ private fun dangerText(
     rule: DangerRule,
     token: String,
 ): AnnotatedString {
-    val template =
-        stringResource(
-            when (rule) {
-                DangerRule.FORCE_PUSH -> R.string.danger_force_push
-                DangerRule.RECURSIVE_DELETE -> R.string.danger_recursive_delete
-                DangerRule.ADMIN -> R.string.danger_admin
-                DangerRule.PIPE_TO_SHELL -> R.string.danger_pipe_to_shell
-                DangerRule.DISCARD_CHANGES -> R.string.danger_discard_changes
-                DangerRule.GIT_CLEAN -> R.string.danger_git_clean
-                DangerRule.DISK_WRITE -> R.string.danger_disk_write
-                DangerRule.OUTSIDE_PROJECT -> R.string.danger_outside_project
-            },
-            TOKEN_MARK,
-        )
+    val template = stringResource(dangerTemplate(rule), TOKEN_MARK)
     val at = template.indexOf(TOKEN_MARK)
     if (at < 0) return AnnotatedString(template)
     return buildAnnotatedString {
@@ -481,8 +469,22 @@ private fun dangerText(
     }
 }
 
+/** 每条规则的后果说明，`%1$s` 是命中的那段字（通知里也用，ADR 0018）。 */
+@StringRes
+internal fun dangerTemplate(rule: DangerRule): Int =
+    when (rule) {
+        DangerRule.FORCE_PUSH -> R.string.danger_force_push
+        DangerRule.RECURSIVE_DELETE -> R.string.danger_recursive_delete
+        DangerRule.ADMIN -> R.string.danger_admin
+        DangerRule.PIPE_TO_SHELL -> R.string.danger_pipe_to_shell
+        DangerRule.DISCARD_CHANGES -> R.string.danger_discard_changes
+        DangerRule.GIT_CLEAN -> R.string.danger_git_clean
+        DangerRule.DISK_WRITE -> R.string.danger_disk_write
+        DangerRule.OUTSIDE_PROJECT -> R.string.danger_outside_project
+    }
+
 /** 很长的路径只留末尾。 */
-private fun shortToken(token: String): String = if (token.length <= TOKEN_MAX) token else "…" + token.takeLast(TOKEN_MAX - 1)
+internal fun shortDangerToken(token: String): String = if (token.length <= TOKEN_MAX) token else "…" + token.takeLast(TOKEN_MAX - 1)
 
 /** 「以后都允许」：加下划线的墨色字，旁边一句范围说明（由 agent 决定）。点了先确认一次。 */
 @Composable
