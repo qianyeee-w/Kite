@@ -1,4 +1,4 @@
-# 发布 v1（M3 T4，ADR 0012）。步骤和注意事项见 docs/release.md。
+# 发布（M3 T4，ADR 0012；host 一起发布，ADR 0019）。步骤和注意事项见 docs/release.md。
 #
 # - 推送标签 vX.Y.Z 或 vX.Y.Z-rc.N：检查、构建、签名，然后创建 GitHub Release（rc 版标为预发布）。
 # - 手动触发（Actions 页面，可以选任意分支）：试运行，只构建和检查，不创建 Release。产物在这次运行的 artifacts 中保留 3 天。
@@ -103,16 +103,17 @@ jobs:
       - name: 检查 APK 的签名证书、包名和版本
         run: node plugin/scripts/release.mjs check-apk --apk android/app/build/outputs/apk/release/app-release.apk --version "$VERSION"
 
-      - name: 打插件安装包
+      - name: 打插件和 host 的安装包
         run: |
           npm ci
           npm run pack --workspace plugin -- --out "$DIST"
+          npm run pack --workspace host -- --out "$DIST"
 
       - name: 整理产物和校验和
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk "$DIST/kite-$VERSION.apk"
           cd "$DIST"
-          for f in "kite-$VERSION.apk" "kite-plugin-$VERSION.tgz"; do
+          for f in "kite-$VERSION.apk" "kite-plugin-$VERSION.tgz" "kite-host-$VERSION.tgz"; do
             [ -f "$f" ] || { echo "::error::缺少 $f"; exit 1; }
             sha256sum "$f" > "$f.sha256"
           done
@@ -161,4 +162,5 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag $flag \
             --title "Kite $VERSION" --notes-file release-notes.md \
             "kite-$VERSION.apk" "kite-$VERSION.apk.sha256" \
-            "kite-plugin-$VERSION.tgz" "kite-plugin-$VERSION.tgz.sha256"
+            "kite-plugin-$VERSION.tgz" "kite-plugin-$VERSION.tgz.sha256" \
+            "kite-host-$VERSION.tgz" "kite-host-$VERSION.tgz.sha256"

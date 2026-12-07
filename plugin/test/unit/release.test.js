@@ -75,22 +75,28 @@ test('readGradleVersion / setGradleVersion：只改 kite.version 一行', () => 
 test('readGradleVersion：仓库中的 gradle.properties 和 package.json 版本一致', () => {
   const gradle = readGradleVersion(readFileSync(new URL('../../../android/gradle.properties', import.meta.url), 'utf8'))
   const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version
-  const lock = JSON.parse(readFileSync(new URL('../../../package-lock.json', import.meta.url), 'utf8')).packages.plugin.version
-  assert.equal(checkVersions({ gradle, plugin: pkg, pluginLock: lock }), gradle)
+  const lockFile = JSON.parse(readFileSync(new URL('../../../package-lock.json', import.meta.url), 'utf8'))
+  const host = JSON.parse(readFileSync(new URL('../../../host/package.json', import.meta.url), 'utf8')).version
+  assert.equal(checkVersions({ gradle, plugin: pkg, pluginLock: lockFile.packages.plugin.version, host, hostLock: lockFile.packages.host.version }), gradle)
 })
 
-test('checkVersions：标签和三处版本号一致时通过', () => {
-  assert.equal(checkVersions({ tag: 'v0.1.0-rc.1', gradle: '0.1.0-rc.1', plugin: '0.1.0-rc.1', pluginLock: '0.1.0-rc.1' }), '0.1.0-rc.1')
+/** @param {string} v 五处都是同一个版本号 */
+const same = (v) => ({ gradle: v, plugin: v, pluginLock: v, host: v, hostLock: v })
+
+test('checkVersions：标签和五处版本号一致时通过', () => {
+  assert.equal(checkVersions({ tag: 'v0.1.0-rc.1', ...same('0.1.0-rc.1') }), '0.1.0-rc.1')
   // 手动触发的试运行没有标签
-  assert.equal(checkVersions({ gradle: '0.1.0', plugin: '0.1.0', pluginLock: '0.1.0' }), '0.1.0')
+  assert.equal(checkVersions(same('0.1.0')), '0.1.0')
 })
 
 test('checkVersions：【反向】任何一处不一致都失败，并说明是哪一处', () => {
-  assert.throws(() => checkVersions({ tag: 'v0.1.1', gradle: '0.1.0', plugin: '0.1.0', pluginLock: '0.1.0' }), /标签是 v0\.1\.1/)
-  assert.throws(() => checkVersions({ tag: '0.1.0', gradle: '0.1.0', plugin: '0.1.0', pluginLock: '0.1.0' }), /标签应为 v0\.1\.0/)
-  assert.throws(() => checkVersions({ gradle: '0.1.0', plugin: '0.1.1', pluginLock: '0.1.1' }), /plugin\/package\.json 是 0\.1\.1/)
-  assert.throws(() => checkVersions({ gradle: '0.1.0', plugin: '0.1.0', pluginLock: '0.0.9' }), /package-lock\.json 中插件是 0\.0\.9/)
-  assert.throws(() => checkVersions({ tag: 'v0.1', gradle: '0.1', plugin: '0.1', pluginLock: '0.1' }), /版本号格式不对/)
+  assert.throws(() => checkVersions({ tag: 'v0.1.1', ...same('0.1.0') }), /标签是 v0\.1\.1/)
+  assert.throws(() => checkVersions({ tag: '0.1.0', ...same('0.1.0') }), /标签应为 v0\.1\.0/)
+  assert.throws(() => checkVersions({ ...same('0.1.0'), plugin: '0.1.1', pluginLock: '0.1.1' }), /plugin\/package\.json 是 0\.1\.1/)
+  assert.throws(() => checkVersions({ ...same('0.1.0'), pluginLock: '0.0.9' }), /package-lock\.json 中插件是 0\.0\.9/)
+  assert.throws(() => checkVersions({ ...same('0.1.0'), host: '0.1.1', hostLock: '0.1.1' }), /host\/package\.json 是 0\.1\.1/)
+  assert.throws(() => checkVersions({ ...same('0.1.0'), hostLock: '0.0.9' }), /package-lock\.json 中 host 是 0\.0\.9/)
+  assert.throws(() => checkVersions({ tag: 'v0.1', ...same('0.1') }), /版本号格式不对/)
 })
 
 const CHANGELOG = `# 更新记录
