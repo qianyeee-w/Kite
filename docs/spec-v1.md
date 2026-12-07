@@ -58,7 +58,7 @@
 - 图片附件
 - 计划 / 目标视图
 - 执行轨迹和用量统计
-- 在通知里直接审批（「允许」「拒绝」按钮）
+- 在通知里直接审批（「允许」「拒绝」按钮）：2026-12-07 用户确认提前做，见 ADR 0018 和 [`plans/notification-actions.md`](plans/notification-actions.md)
 - 中英文界面
 - 局域网自动发现（mDNS）
 - 在 DSH Desktop 设置页内显示配对二维码（替代本机配对页）

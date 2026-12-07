@@ -96,6 +96,12 @@ host（`host/`）用 ACP 启动 Claude Code、Antigravity 等 agent，手机通�
 
 - **点通知的入口不能被伪造。**App 唯一的 Activity 是对外开放的（桌面启动入口），如果把 `hostId`、`attentionId` 直接放进通知的 Intent，其他 App 可以构造同样的 Intent，把用户带到审批页面。所以通知的 Intent 中只有一个随机令牌，令牌对应的页面只记在 App 进程的内存里（`android/` 的 `service/Notifier.kt`）；伪造的 Intent 拿不到有效的令牌，会被忽略。PendingIntent 是显式的，并且不可修改（`FLAG_IMMUTABLE`）。
 - **锁屏上不显示内容。**审批和提问的通知在锁屏上只显示「需要你处理」，要执行的命令和问题的内容在解锁后才显示（`VISIBILITY_PRIVATE` 加公开版本）。
+- **通知里的审批按钮**（ADR 0018）：
+  - 按钮打开不对外开放的 `NotificationActionActivity`，Intent 里只有一个随机令牌，用一次就作废。伪造的、用过的、进程重启前的令牌都不提交。
+  - 锁屏时不能提交，有两道：安卓 12 起系统要求先解锁（`setAuthenticationRequired`）；所有版本上，入口自己再查一次是否锁着，锁着就请用户解锁，取消或失败都不发请求。
+  - 解锁后，这台电脑在线、事项还在才提交；不重试，也不存起来等联网后自动提交。
+  - 「以后都允许」先弹确认框。
+  - 锁屏隐藏内容时显示的公开版本不带按钮。
 - 前台服务不对外开放（`exported="false"`），只能由 App 自己启动。
 
 ## 不在防御范围内
