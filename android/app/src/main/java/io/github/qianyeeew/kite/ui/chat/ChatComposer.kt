@@ -137,6 +137,8 @@ fun ChatComposer(
     returnedText: String? = null,
     attention: ComposerAttention = ComposerAttention.None,
     onAnswer: (Attention, questionId: String, text: String) -> Boolean = { _, _, _ -> false },
+    /** 审批或多题提问的票据被收起时，点被拦住的输入框（「先处理上面的审批」）也把票据重新展开。 */
+    onExpandAttention: (() -> Unit)? = null,
 ) {
     val colors = DesignTheme.colors
     // 带光标位置：程序放进去的文字（放回的消息、恢复的草稿）光标在末尾，接着写不会插到最前面
@@ -270,6 +272,10 @@ fun ChatComposer(
                             .focusRequester(inputFocus)
                             .onFocusChanged { focused = it.isFocused }
                             .onTap {
+                                if (!writable && onExpandAttention != null) {
+                                    onExpandAttention()
+                                    return@onTap
+                                }
                                 // 点输入框：键盘回来，面板让位
                                 if (pickerOpen) actions.onClosePicker()
                                 backToKeyboard = false
