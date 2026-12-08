@@ -15,7 +15,7 @@ import { canonicalDirectory, createDirectory, DirectoryError, listDirectories } 
 import { ImageInputError, parseOutgoingImages, imageSize } from '@kite/core/content/images.js'
 import { HostSession, DEFAULT_MODE } from './session.js'
 import { AgentUnavailableError } from './acp/agent.js'
-import { RpcError } from './acp/rpc.js'
+import { RpcError, rpcErrorSummary } from './acp/rpc.js'
 import { configLists, isObject, safeModes } from './acp/mapping.js'
 import { isCompatible } from './versions.js'
 import { ActivityThrottle } from '@kite/core/activity.js'
@@ -357,7 +357,8 @@ export class HostFacade {
   }
 
   /**
-   * agent 的错误转成外观层错误：不带 agent 的原始信息（安全红线第 8 条、protocol.md 第 7 节）。
+   * agent 的错误转成外观层错误：响应不带 agent 的原始信息（安全红线第 8 条、protocol.md 第 7 节），
+   * 原始信息截断、脱敏后只写进本机日志，方便排查。
    * @template T @param {string} agentId @param {() => Promise<T>} fn @returns {Promise<T>}
    */
   async #agentCall(agentId, fn) {
@@ -367,7 +368,10 @@ export class HostFacade {
       if (error instanceof FacadeError) throw error
       const name = this.#agents.get(agentId)?.agent.config.name ?? agentId
       if (error instanceof AgentUnavailableError) throw new FacadeError(503, 'AGENT_UNAVAILABLE', `${name} 暂时不可用：${error.message}`)
-      if (error instanceof RpcError) throw new FacadeError(502, 'AGENT_ERROR', `${name} 拒绝了这个操作`)
+      if (error instanceof RpcError) {
+        this.#log('warn', `${name}：${rpcErrorSummary(error)}`)
+        throw new FacadeError(502, 'AGENT_ERROR', `${name} 拒绝了这个操作`)
+      }
       throw error
     }
   }

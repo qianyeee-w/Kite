@@ -57,6 +57,7 @@ async function handle(id, method, params) {
         authMethods: [],
       }
     case 'session/new': {
+      if (String(params.cwd).endsWith('fail-new')) throw { code: -32603, message: 'Internal error', data: { details: 'process terminated by signal SIGSEGV for someone@example.com' } }
       const sessionId = `fake-${process.pid}-${++sessionCounter}`
       const s = { mode: process.env.FAKE_DEFAULT_MODE ?? 'auto', model: 'small', thought: 'high', cancelled: false }
       sessions.set(sessionId, s)
@@ -94,6 +95,7 @@ async function prompt(sessionId, blocks) {
   const images = blocks.filter((b) => b.type === 'image').length
   const usage = { inputTokens: 10, outputTokens: 5, cachedReadTokens: 100, cachedWriteTokens: 1, totalTokens: 116 }
   if (text.includes('CRASH')) process.exit(3)
+  if (text.includes('FAIL')) throw { code: -32603, message: 'Internal error', data: { details: `quota exceeded for someone@example.com\n${'x'.repeat(2000)}` } }
   if (text.includes('TITLE')) update(sessionId, { sessionUpdate: 'session_info_update', title: '假的标题' })
   if (text.includes('STREAM')) {
     update(sessionId, { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: '想一想。' } })
@@ -181,6 +183,6 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   }
   handle(m.id, m.method, m.params).then(
     (result) => send({ jsonrpc: '2.0', id: m.id, result }),
-    (error) => send({ jsonrpc: '2.0', id: m.id, error: { code: error.code ?? -32603, message: error.message ?? 'error' } }),
+    (error) => send({ jsonrpc: '2.0', id: m.id, error: { code: error.code ?? -32603, message: error.message ?? 'error', ...(error.data === undefined ? {} : { data: error.data }) } }),
   )
 })
