@@ -5,7 +5,7 @@
  */
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -337,6 +337,31 @@ test('agent 进程崩溃：这一轮记为 interrupted，其他 agent 照常；�
   await sleep(5_200) // 进程失败后至少等 5 秒才重启
   assert.equal((await send(sessionId, 'after crash')).status, 200)
   assert.match(lastText((await waitTurn(sessionId, 2)).messages), /模式 default/)
+})
+
+test('agent 返回错误：响应和轮次里不带原始信息；本机日志里有截断、脱敏后的原始信息（反向用例）', async () => {
+  const dir = join(env.home, 'fail-new')
+  await mkdir(dir)
+  const ws = await call('/v1/workspaces', { body: { path: dir } })
+  assert.equal(ws.status, 200)
+  const failed = await call('/v1/sessions', { body: { agent: 'claude', workspaceId: ws.json.workspace.workspaceId } })
+  assert.equal(failed.status, 502)
+  assert.equal(failed.json.error.code, 'AGENT_ERROR')
+  assert.doesNotMatch(failed.raw.toString(), /SIGSEGV|Internal error|example\.com/)
+  const newLog = env.logs.find((l) => l.includes('session/new 返回错误'))
+  assert.ok(newLog, env.logs.join('\n'))
+  assert.match(newLog, /^warn Fake Claude：session\/new 返回错误 -32603：Internal error（process terminated by signal SIGSEGV for <email>）$/)
+
+  const sessionId = await newSession('claude')
+  await send(sessionId, 'FAIL')
+  const { turn } = await waitTurn(sessionId, 1)
+  assert.equal(turn.result, 'failed')
+  assert.doesNotMatch(JSON.stringify(turn), /quota|example\.com/)
+  const turnLog = env.logs.find((l) => l.includes(`会话 ${sessionId} 这一轮失败`))
+  assert.ok(turnLog, env.logs.join('\n'))
+  assert.match(turnLog, /session\/prompt 返回错误 -32603：Internal error（quota exceeded for <email> x+…$/)
+  assert.doesNotMatch(turnLog, /example\.com|\n/)
+  assert.ok(turnLog.length < 600)
 })
 
 test('同时运行的任务有上限', async () => {

@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PassThrough } from 'node:stream'
-import { JsonRpcConnection, RpcClosedError, RpcError } from '../../src/acp/rpc.js'
+import { JsonRpcConnection, RpcClosedError, RpcError, rpcErrorSummary } from '../../src/acp/rpc.js'
 
 function pair() {
   const fromAgent = new PassThrough()
@@ -39,7 +39,7 @@ test('请求和响应按 id 对应；错误响应变成 RpcError', async () => {
   p.write({ jsonrpc: '2.0', id: rb.id, error: { code: -32002, message: 'nope' } })
   p.write({ jsonrpc: '2.0', id: ra.id, result: { ok: 1 } })
   assert.deepEqual(await a, { ok: 1 })
-  await assert.rejects(b, (e) => e instanceof RpcError && e.code === -32002)
+  await assert.rejects(b, (e) => e instanceof RpcError && e.code === -32002 && e.method === 'b')
 })
 
 test('【反向】处理函数抛出普通错误时，回应里不带错误细节', async () => {
@@ -72,4 +72,13 @@ test('【反向】不是 JSON、不是对象的行报告为协议错误，不影
   await tick()
   assert.equal(errors.length, 2)
   assert.deepEqual(notes, ['ok'])
+})
+
+test('rpcErrorSummary：方法名、错误码、message 和 details；邮箱脱敏、换行压平、截断', () => {
+  assert.equal(rpcErrorSummary(new RpcError(-32603, 'Internal error', { details: 'signal SIGSEGV' }, 'session/new')), 'session/new 返回错误 -32603：Internal error（signal SIGSEGV）')
+  assert.equal(rpcErrorSummary(new RpcError(-32002, 'nope')), '? 返回错误 -32002：nope')
+  assert.equal(rpcErrorSummary(new RpcError(1, 'a.b+c@mail.example.org\nlogged in', { other: 'x@y.io' }, 'm')), 'm 返回错误 1：<email> logged in（{"other":"<email>"}）')
+  const long = rpcErrorSummary(new RpcError(1, 'x'.repeat(2000), undefined, 'm'))
+  assert.equal(long.length, 501)
+  assert.ok(long.endsWith('…'))
 })

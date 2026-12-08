@@ -14,13 +14,38 @@ const MAX_LINE_CHARS = 32 * 1024 * 1024
 
 /** agent 返回的 JSON-RPC 错误。message 来自 agent，**不能直接给 App 看**。 */
 export class RpcError extends Error {
-  /** @param {number} code @param {string} message @param {unknown} [data] */
-  constructor(code, message, data) {
+  /** @param {number} code @param {string} message @param {unknown} [data] @param {string} [method] 出错的请求方法（对方回的错误才有） */
+  constructor(code, message, data, method) {
     super(message)
     this.name = 'RpcError'
     this.code = code
     this.data = data
+    this.method = method
   }
+}
+
+const LOG_SUMMARY_CHARS = 500
+const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g
+
+/**
+ * agent 返回的错误写进本机日志用的摘要：方法名、错误码、message 和 data（ACP 习惯放在 data.details）。
+ * 只进日志，不进给手机的响应（security.md「host」一节）。邮箱换成 <email>，换行压成空格，最多 500 个字符。
+ * @param {RpcError} error
+ */
+export function rpcErrorSummary(error) {
+  const data = error.data
+  /** @type {string} */
+  let detail = ''
+  if (data !== undefined && data !== null) {
+    const details = typeof data === 'object' ? /** @type {Record<string, unknown>} */ (data).details : undefined
+    if (typeof details === 'string') detail = details
+    else if (typeof data === 'string') detail = data
+    else { try { detail = JSON.stringify(data) } catch { detail = '（无法序列化）' } }
+  }
+  const text = `${error.method ?? '?'} 返回错误 ${error.code}：${error.message}${detail ? `（${detail}）` : ''}`
+    .replace(EMAIL, '<email>')
+    .replace(/\s+/g, ' ')
+  return text.length > LOG_SUMMARY_CHARS ? `${text.slice(0, LOG_SUMMARY_CHARS)}…` : text
 }
 
 /** 连接已关闭（agent 进程退出），或者请求超时。 */
@@ -39,7 +64,7 @@ export class JsonRpcConnection {
   /** @type {NodeJS.WritableStream} */
   #output
   #nextId = 1
-  /** @type {Map<number, { resolve: (value: any) => void, reject: (error: Error) => void, timer: NodeJS.Timeout | undefined }>} */
+  /** @type {Map<number, { method: string, resolve: (value: any) => void, reject: (error: Error) => void, timer: NodeJS.Timeout | undefined }>} */
   #pending = new Map()
   /** @type {RequestHandler | undefined} */
   #onRequest
@@ -87,7 +112,7 @@ export class JsonRpcConnection {
     if (pending.timer) clearTimeout(pending.timer)
     if (m.error !== undefined) {
       const e = m.error ?? {}
-      pending.reject(new RpcError(typeof e.code === 'number' ? e.code : -32603, typeof e.message === 'string' ? e.message : '未知错误', e.data))
+      pending.reject(new RpcError(typeof e.code === 'number' ? e.code : -32603, typeof e.message === 'string' ? e.message : '未知错误', e.data, pending.method))
     } else {
       pending.resolve(m.result)
     }
@@ -125,7 +150,7 @@ export class JsonRpcConnection {
         this.#pending.delete(id)
         reject(new RpcClosedError(`${method} 超时`))
       }, options.timeoutMs)
-      this.#pending.set(id, { resolve, reject, timer })
+      this.#pending.set(id, { method, resolve, reject, timer })
       this.#write({ jsonrpc: '2.0', id, method, params })
     })
   }
