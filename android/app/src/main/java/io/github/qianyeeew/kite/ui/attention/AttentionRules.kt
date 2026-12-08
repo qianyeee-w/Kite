@@ -155,3 +155,47 @@ fun attentionSession(
         .firstOrNull { session -> session.attention.any { it.attentionId == attentionId } }
         ?.sessionId
 }
+
+/**
+ * 当前这一组待处理事项的标识：用来判断用户收起的是不是还是同一批事项。
+ * 只要有新事项进来，或者前面的事项在别处处理掉了，标识就会改变，弹窗自动重新展开。
+ */
+fun attentionCollapseKey(pending: List<Attention>): String? = pending.takeIf { it.isNotEmpty() }?.joinToString("\u0000") { it.attentionId }
+
+/**
+ * 票据收起成一行时跟在标题后面的简短对象（单行省略）：
+ * - 运行命令：命令的第一条非空行；
+ * - 修改／写入文件：文件名（不含前面的长路径）；
+ * - 没有工具参数的其他审批：`reason` 或 `summary` 的第一条非空行；
+ * - 提问：第一个问题的题目。
+ */
+fun collapsedAttentionDetail(attention: Attention): String? =
+    when (attention.kind) {
+        AttentionKind.APPROVAL -> {
+            val approval = attention.approval ?: return null
+            val target = approvalTarget(approval)
+            when {
+                target != null && approvalAction(approval.toolName) == ApprovalAction.EDIT -> fileName(target)
+                target != null -> firstNonBlankLine(target)
+                else -> firstNonBlankLine(approval.reason.ifBlank { approval.summary.orEmpty() })
+            }
+        }
+        AttentionKind.QUESTION ->
+            attention.question
+                ?.questions
+                ?.firstOrNull()
+                ?.question
+                ?.let(::firstNonBlankLine)
+        else -> null
+    }
+
+/** 收起的那一行里，[collapsedAttentionDetail] 是不是命令或文件名（用等宽字显示）。 */
+fun isCollapsedDetailCode(attention: Attention): Boolean =
+    attention.kind == AttentionKind.APPROVAL && attention.approval?.let(::approvalTarget) != null
+
+private fun firstNonBlankLine(text: String): String? =
+    text
+        .lineSequence()
+        .firstOrNull { it.isNotBlank() }
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }

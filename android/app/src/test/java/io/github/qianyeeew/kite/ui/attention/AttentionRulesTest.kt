@@ -12,7 +12,10 @@ import io.github.qianyeeew.kite.ui.chat.DiffKind
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AttentionRulesTest {
@@ -152,5 +155,40 @@ class AttentionRulesTest {
         assertEquals("~/code", displayDirectory("/Users/me/code"))
         assertEquals("/srv/app", displayDirectory("/srv/app"))
         assertEquals("C:\\Users\\me\\code", displayDirectory("C:\\Users\\me\\code"))
+    }
+
+    @Test
+    fun collapsedPreviewSummarizesTargetInOneLineAndResetsKeyWhenItemsChange() {
+        val multilineCmd =
+            approval(
+                "pwsh",
+                "command" to "\n  cd 'E:\\Project\\club_manager\\backend'  \nmvn -o -B package\n",
+                id = "a1",
+            )
+        assertEquals("cd 'E:\\Project\\club_manager\\backend'", collapsedAttentionDetail(multilineCmd))
+        assertTrue(isCollapsedDetailCode(multilineCmd))
+
+        val editFile = approval("edit", "file_path" to "host/README.md", id = "a2")
+        assertEquals("README.md", collapsedAttentionDetail(editFile))
+        assertTrue(isCollapsedDetailCode(editFile))
+
+        val noInput = approval("web_fetch", id = "a3")
+        assertEquals("原因", collapsedAttentionDetail(noInput))
+        assertFalse(isCollapsedDetailCode(noInput))
+
+        val ask = question("q1", id = "q1")
+        assertEquals("问题 q1", collapsedAttentionDetail(ask))
+        assertFalse(isCollapsedDetailCode(ask))
+
+        val unknown = Attention("u", "s", AttentionKind.UNKNOWN, createdAt = 0)
+        assertNull(collapsedAttentionDetail(unknown))
+        assertFalse(isCollapsedDetailCode(unknown))
+
+        assertNull(attentionCollapseKey(emptyList()))
+        val firstKey = attentionCollapseKey(listOf(multilineCmd))
+        assertEquals("a1", firstKey)
+        // 新增事项或切换成下一件事项时标识变化，界面据此自动重新展开
+        assertNotEquals(firstKey, attentionCollapseKey(listOf(multilineCmd, editFile)))
+        assertNotEquals(firstKey, attentionCollapseKey(listOf(editFile)))
     }
 }

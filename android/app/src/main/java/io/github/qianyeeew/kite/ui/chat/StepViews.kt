@@ -549,14 +549,30 @@ fun RunningLine(
     }
 }
 
-/** 会话停在审批或提问上：尾巴末端是小风筝，后面黄字「等你决定」。 */
+/** 会话停在审批或提问上：尾巴末端是小风筝，后面黄字「等你决定」。票据被收起时点这一行也能重新展开。 */
 @Composable
 fun WaitingLine(
     modifier: Modifier = Modifier,
     tail: List<TailKind> = emptyList(),
+    onClick: (() -> Unit)? = null,
 ) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("waiting-line"),
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .let {
+                if (onClick != null) {
+                    it
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(
+                            onClickLabel = stringResource(R.string.attention_unfold),
+                            role = Role.Button,
+                            onClick = onClick,
+                        )
+                } else {
+                    it
+                }
+            }.testTag("waiting-line"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

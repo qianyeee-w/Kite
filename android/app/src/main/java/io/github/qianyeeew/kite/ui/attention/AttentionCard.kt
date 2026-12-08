@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -72,6 +73,7 @@ import io.github.qianyeeew.kite.data.attention.QuestionProblem
 import io.github.qianyeeew.kite.ui.CodeTextStyles
 import io.github.qianyeeew.kite.ui.DesignTheme
 import io.github.qianyeeew.kite.ui.chat.DiffKind
+import io.github.qianyeeew.kite.ui.common.CounterPill
 import io.github.qianyeeew.kite.ui.common.DesignDialog
 import io.github.qianyeeew.kite.ui.common.DialogAction
 import io.github.qianyeeew.kite.ui.common.KiteMark
@@ -121,6 +123,8 @@ fun AttentionCard(
     modifier: Modifier = Modifier,
     cwd: String? = null,
     agentName: String? = null,
+    /** 会话页底部传进来：收起票据先翻看上面的对话和步骤；独立处理页没有上下文可翻，不传。 */
+    onCollapse: (() -> Unit)? = null,
 ) {
     val approval = attention.approval
     val question = attention.question
@@ -142,10 +146,11 @@ fun AttentionCard(
     ) {
         val agent = agentName ?: stringResource(R.string.attention_agent)
         when {
-            isApproval -> ApprovalContent(attention, approval, ui, actions, cwd, agent)
-            attention.kind == AttentionKind.QUESTION && question != null -> QuestionContent(attention, question, ui, actions, agent)
+            isApproval -> ApprovalContent(attention, approval, ui, actions, cwd, agent, onCollapse)
+            attention.kind == AttentionKind.QUESTION && question != null ->
+                QuestionContent(attention, question, ui, actions, agent, onCollapse)
             else -> {
-                TicketHeader(stringResource(R.string.attention_decide))
+                TicketHeader(stringResource(R.string.attention_decide), onCollapse = onCollapse)
                 Text(
                     stringResource(R.string.attention_unknown_kind),
                     style = MaterialTheme.typography.bodySmall,
@@ -156,12 +161,109 @@ fun AttentionCard(
     }
 }
 
-/** 第一行：实心墨色风筝，一句 13 号的墨色字；右边可以有一句次要的说明。 */
+/**
+ * 收起后的待处理票据条：压在输入框上方，保留鸢黄底和风筝记号（一眼知道还有事等你决定），
+ * 但只占一行高，把屏幕空间让给上面的对话和运行过程；点整条重新展开。
+ * 收起时不放「允许」「拒绝」，避免没看全命令和风险提示就误点。
+ */
+@Composable
+fun CollapsedAttentionBar(
+    pending: List<Attention>,
+    onExpand: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val first = pending.firstOrNull() ?: return
+    val colors = DesignTheme.colors
+    val headline = attentionHeadline(first)
+    val detail = remember(first) { collapsedAttentionDetail(first) }
+    val detailIsCode = remember(first) { isCollapsedDetailCode(first) }
+    val summary =
+        buildAnnotatedString {
+            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = colors.onKite)) { append(headline) }
+            if (detail != null) {
+                append("  ")
+                val detailSpan =
+                    if (detailIsCode) {
+                        CodeTextStyles.command.toSpanStyle().copy(color = colors.onKiteSecondary)
+                    } else {
+                        MaterialTheme.typography.labelMedium
+                            .toSpanStyle()
+                            .copy(color = colors.onKiteSecondary)
+                    }
+                withStyle(detailSpan) { append(detail) }
+            }
+        }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(TICKET_SHAPE)
+            .background(colors.kite)
+            .clickable(
+                onClickLabel = stringResource(R.string.attention_unfold),
+                role = Role.Button,
+                onClick = onExpand,
+            ).padding(start = 14.dp, end = 12.dp, top = 10.dp, bottom = 10.dp)
+            .testTag(ATTENTION_COLLAPSED_TAG),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        KiteMark(height = 16.dp, onTicket = true)
+        Text(
+            summary,
+            style = MaterialTheme.typography.labelLarge.copy(lineHeight = 19.sp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (pending.size > 1) {
+            CounterPill(
+                "1 / ${pending.size}",
+                stringResource(R.string.home_ticket_counter, 1, pending.size),
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                stringResource(R.string.attention_unfold),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onKite,
+                maxLines = 1,
+            )
+            Icon(
+                painterResource(R.drawable.ic_dsh_chevron_down),
+                contentDescription = null,
+                modifier = Modifier.size(14.dp).rotate(180f),
+                tint = colors.onKite,
+            )
+        }
+    }
+}
+
+@Composable
+private fun attentionHeadline(attention: Attention): String {
+    val approval = attention.approval
+    return if (attention.kind == AttentionKind.APPROVAL && approval != null) {
+        when (approvalAction(approval.toolName)) {
+            ApprovalAction.RUN -> stringResource(R.string.attention_run)
+            ApprovalAction.EDIT -> stringResource(R.string.attention_edit)
+            ApprovalAction.OTHER -> stringResource(R.string.attention_use, approval.toolName)
+        }
+    } else {
+        stringResource(R.string.attention_decide)
+    }
+}
+
+/** 第一行：实心墨色风筝，一句 13 号的墨色字；右边可以有一句次要的说明和收起按钮。 */
 @Composable
 private fun TicketHeader(
     text: String,
     modifier: Modifier = Modifier,
     note: String? = null,
+    onCollapse: (() -> Unit)? = null,
 ) {
     val colors = DesignTheme.colors
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -171,9 +273,44 @@ private fun TicketHeader(
             style = MaterialTheme.typography.labelLarge.copy(lineHeight = 19.sp),
             fontWeight = FontWeight.SemiBold,
             color = colors.onKite,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         note?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = colors.onKiteSecondary, maxLines = 1) }
+        if (onCollapse != null) CollapseButton(onCollapse)
+    }
+}
+
+/** 票据右上角的「收起」按钮：浅墨底胶囊加朝下的小箭头，和底部的「拒绝」明显区分开。 */
+@Composable
+private fun CollapseButton(onClick: () -> Unit) {
+    val colors = DesignTheme.colors
+    val shape = RoundedCornerShape(percent = 50)
+    Row(
+        Modifier
+            .height(28.dp)
+            .clip(shape)
+            .background(colors.onKite.copy(alpha = COLLAPSE_PILL_ALPHA))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(start = 10.dp, end = 7.dp)
+            .testTag(ATTENTION_COLLAPSE_TAG),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Text(
+            stringResource(R.string.attention_fold),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.onKite,
+            maxLines = 1,
+        )
+        Icon(
+            painterResource(R.drawable.ic_dsh_chevron_down),
+            contentDescription = null,
+            modifier = Modifier.size(14.dp),
+            tint = colors.onKite,
+        )
     }
 }
 
@@ -190,17 +327,15 @@ private fun ApprovalContent(
     actions: AttentionCardActions,
     cwd: String?,
     agent: String,
+    onCollapse: (() -> Unit)?,
 ) {
     val colors = DesignTheme.colors
     val action = approvalAction(approval.toolName)
     val change = remember(approval) { approvalChange(approval) }
     TicketHeader(
-        when (action) {
-            ApprovalAction.RUN -> stringResource(R.string.attention_run)
-            ApprovalAction.EDIT -> stringResource(R.string.attention_edit)
-            ApprovalAction.OTHER -> stringResource(R.string.attention_use, approval.toolName)
-        },
+        attentionHeadline(attention),
         note = change?.let { changeNote(approval.toolName, it.added, it.removed) },
+        onCollapse = onCollapse,
     )
     val target = approvalTarget(approval)
     val hits = remember(approval, cwd) { approvalDangers(approval, cwd) }
@@ -602,10 +737,11 @@ private fun QuestionContent(
     ui: AttentionUi,
     actions: AttentionCardActions,
     agent: String,
+    onCollapse: (() -> Unit)?,
 ) {
     val colors = DesignTheme.colors
     val direct = set.questions.size == 1 && !set.questions.single().multiSelect
-    TicketHeader(stringResource(R.string.attention_decide), modifier = Modifier.padding(horizontal = 4.dp))
+    TicketHeader(stringResource(R.string.attention_decide), modifier = Modifier.padding(horizontal = 4.dp), onCollapse = onCollapse)
     val count = set.questions.size
     set.questions.forEachIndexed { index, question ->
         QuestionBlock(
@@ -869,3 +1005,8 @@ private val APPROVAL_TARGET_MAX = 140.dp
 private val APPROVAL_FADE = 24.dp
 
 const val APPROVAL_TARGET_SCROLL_TAG = "approval-target-scroll"
+const val ATTENTION_COLLAPSE_TAG = "attention-collapse"
+const val ATTENTION_COLLAPSED_TAG = "attention-collapsed"
+
+/** 「收起」胶囊按钮的浅墨底浓度（墨色 8%）。 */
+private const val COLLAPSE_PILL_ALPHA = 0.08f

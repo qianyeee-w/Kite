@@ -361,6 +361,8 @@
     <string name="attention_submitting">正在提交</string>
     <string name="attention_allow">允许</string>
     <string name="attention_reject">拒绝</string>
+    <string name="attention_fold">收起</string>
+    <string name="attention_unfold">展开</string>
     <string name="attention_allow_always">以后都允许</string>
     <string name="attention_allow_always_title">以后都允许？</string>
     <string name="attention_allow_always_body">这一次允许，并且 agent 以后遇到同类操作不再询问（写进它在电脑上的允许规则，要改回来得在电脑上改）。</string>

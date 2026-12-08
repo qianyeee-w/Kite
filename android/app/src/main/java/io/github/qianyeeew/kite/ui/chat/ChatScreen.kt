@@ -5,6 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -39,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -69,8 +72,10 @@ import io.github.qianyeeew.kite.ui.DesignTheme
 import io.github.qianyeeew.kite.ui.attention.AttentionCard
 import io.github.qianyeeew.kite.ui.attention.AttentionCardActions
 import io.github.qianyeeew.kite.ui.attention.AttentionUi
+import io.github.qianyeeew.kite.ui.attention.CollapsedAttentionBar
 import io.github.qianyeeew.kite.ui.attention.ComposerAttention
 import io.github.qianyeeew.kite.ui.attention.Resolution
+import io.github.qianyeeew.kite.ui.attention.attentionCollapseKey
 import io.github.qianyeeew.kite.ui.attention.composerAttention
 import io.github.qianyeeew.kite.ui.common.DesignBackBar
 import io.github.qianyeeew.kite.ui.common.DesignDialog
@@ -248,6 +253,12 @@ fun ChatContent(
     // 新会话建好了（ChatScreen 会进入它）：收起确认面板，返回时不再看到它
     LaunchedEffect(fork) { if (fork is ForkState.Done) forking = null }
     val clipboard = LocalClipboardManager.current
+    // 待处理票据可以暂时收起成一行，先翻阅上面的运行过程再回来处理；事项变化或来了新事项时自动重新展开
+    val collapseKey = remember(state.attention) { attentionCollapseKey(state.attention) }
+    var collapsedForKey by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(collapseKey) { if (collapseKey == null) collapsedForKey = null }
+    val attentionCollapsed = collapseKey != null && collapsedForKey == collapseKey
+    val expandAttention = { collapsedForKey = null }
 
     // 模型、审批方式的面板开着时，点输入区外面收起
     val panelDismiss = rememberPanelDismiss()
@@ -286,6 +297,7 @@ fun ChatContent(
                             highlightKey = target?.key,
                             onLongPress = { actionsFor = it },
                             onDismissTarget = closeActions,
+                            onExpandAttention = if (attentionCollapsed) expandAttention else null,
                         )
                     }
                     val choosing = actionsFor
@@ -314,7 +326,14 @@ fun ChatContent(
                         state.readOnly != null -> ReadOnlyBar(state.readOnly?.reason.orEmpty())
                         else -> {
                             // 不能和列表各用一个权重：面板用不完自己那一半时，剩下的空间会空着，输入框就不贴底了
-                            AttentionPanel(state, attentionActions, Modifier.heightIn(max = panelMax))
+                            AttentionPanel(
+                                state,
+                                attentionActions,
+                                collapsed = attentionCollapsed,
+                                onCollapse = { collapsedForKey = collapseKey },
+                                onExpand = expandAttention,
+                                modifier = Modifier.heightIn(max = panelMax),
+                            )
                             ChatComposer(
                                 state,
                                 actions,
@@ -324,6 +343,7 @@ fun ChatContent(
                                 returnedText = returnedText,
                                 attention = if (state.online) composerAttention(state.attention) else ComposerAttention.None,
                                 onAnswer = attentionActions.onAnswerWithCustom,
+                                onExpandAttention = if (attentionCollapsed) expandAttention else null,
                             )
                         }
                     }
@@ -400,6 +420,7 @@ private fun MessageList(
     highlightKey: String? = null,
     onLongPress: (ChatBlock.User) -> Unit = {},
     onDismissTarget: () -> Unit = {},
+    onExpandAttention: (() -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
     val focusManager = LocalFocusManager.current
@@ -459,7 +480,7 @@ private fun MessageList(
             item(key = "unconfirmed-line") { UnconfirmedLine() }
         } else if (state.session?.status == SessionStatus.WAITING && state.attention.isNotEmpty() && state.online) {
             // 停在审批或提问上：尾巴末端换成小风筝，写「等你决定」（设计规格「会话：审批改文件」）
-            item(key = "waiting-line") { WaitingLine(tail = currentTurnTail(blocks)) }
+            item(key = "waiting-line") { WaitingLine(tail = currentTurnTail(blocks), onClick = onExpandAttention) }
         } else if (state.running) {
             item(key = "running-line") {
                 RunningLine(
@@ -555,34 +576,50 @@ private fun LinkBanner(state: ChatState) {
 
 /**
  * 这个会话的审批和提问，压在输入框上方（设计规格 6.8），面板上面仍然能看到 DSH 刚说的话。
- * 事项多或者很长时可以滚动。在别处处理掉的事项由视图模型过滤掉，面板随之收起。
+ * 可以暂时收起成一行黄条，把屏幕让出来翻阅前面的运行过程；在别处处理掉的事项由视图模型过滤掉，面板随之收起。
  */
 @Composable
 private fun AttentionPanel(
     state: ChatState,
     actions: AttentionCardActions,
-    modifier: Modifier,
+    collapsed: Boolean,
+    onCollapse: () -> Unit,
+    onExpand: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     if (state.attention.isEmpty() || !state.online) return
-    Column(
-        modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 4.dp)
-            .testTag("attention-panel"),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        state.attention.forEach { attention ->
-            AttentionCard(
-                attention,
-                state.attentionUi[attention.attentionId] ?: AttentionUi(),
-                actions,
-                cwd = state.session?.cwd,
-                agentName = state.agentName,
+    Box(Modifier.fillMaxWidth().animateContentSize(tween(ATTENTION_FOLD_MILLIS))) {
+        if (collapsed) {
+            CollapsedAttentionBar(
+                pending = state.attention,
+                onExpand = onExpand,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
             )
+        } else {
+            Column(
+                modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 16.dp, end = 16.dp, top = 4.dp)
+                    .testTag("attention-panel"),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                state.attention.forEachIndexed { index, attention ->
+                    AttentionCard(
+                        attention,
+                        state.attentionUi[attention.attentionId] ?: AttentionUi(),
+                        actions,
+                        cwd = state.session?.cwd,
+                        agentName = state.agentName,
+                        onCollapse = if (index == 0) onCollapse else null,
+                    )
+                }
+            }
         }
     }
 }
+
+private const val ATTENTION_FOLD_MILLIS = 180
 
 /** 会话在等待处理，但还没有可以显示的事项。 */
 @Composable
