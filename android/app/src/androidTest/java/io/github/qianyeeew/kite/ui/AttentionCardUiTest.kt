@@ -34,10 +34,15 @@ import io.github.qianyeeew.kite.data.api.Approval
 import io.github.qianyeeew.kite.data.api.ApprovalDecision
 import io.github.qianyeeew.kite.data.api.Attention
 import io.github.qianyeeew.kite.data.api.AttentionKind
+import io.github.qianyeeew.kite.data.api.Message
+import io.github.qianyeeew.kite.data.api.MessageRole
 import io.github.qianyeeew.kite.data.api.Question
 import io.github.qianyeeew.kite.data.api.QuestionOption
 import io.github.qianyeeew.kite.data.api.QuestionSet
 import io.github.qianyeeew.kite.data.api.SessionStatus
+import io.github.qianyeeew.kite.data.api.TextPart
+import io.github.qianyeeew.kite.data.api.ToolPart
+import io.github.qianyeeew.kite.data.api.ToolStatus
 import io.github.qianyeeew.kite.data.attention.AnswerForm
 import io.github.qianyeeew.kite.data.attention.QuestionDraft
 import io.github.qianyeeew.kite.data.host.HostAddress
@@ -45,6 +50,8 @@ import io.github.qianyeeew.kite.data.live.LinkStatus
 import io.github.qianyeeew.kite.ui.attention.ALLOW_ALWAYS_CONFIRM_TAG
 import io.github.qianyeeew.kite.ui.attention.ALLOW_ALWAYS_TAG
 import io.github.qianyeeew.kite.ui.attention.APPROVAL_TARGET_SCROLL_TAG
+import io.github.qianyeeew.kite.ui.attention.ATTENTION_COLLAPSED_TAG
+import io.github.qianyeeew.kite.ui.attention.ATTENTION_COLLAPSE_TAG
 import io.github.qianyeeew.kite.ui.attention.AttentionCard
 import io.github.qianyeeew.kite.ui.attention.AttentionCardActions
 import io.github.qianyeeew.kite.ui.attention.AttentionPageContent
@@ -56,6 +63,7 @@ import io.github.qianyeeew.kite.ui.attention.PREVIEW_ALL_TAG
 import io.github.qianyeeew.kite.ui.attention.Resolution
 import io.github.qianyeeew.kite.ui.chat.ChatActions
 import io.github.qianyeeew.kite.ui.chat.ChatContent
+import io.github.qianyeeew.kite.ui.chat.ChatItem
 import io.github.qianyeeew.kite.ui.chat.Picker
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -299,8 +307,9 @@ class AttentionCardUiTest {
         compose.onNodeWithText(text(R.string.attention_allow)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.attention_reject)).assertIsDisplayed()
         // 命令这一块有上限，最后几行要在里面滑下去才看得到
-        val scroll = compose.onNodeWithTag(APPROVAL_TARGET_SCROLL_TAG).fetchSemanticsNode().boundsInRoot
-        val target = compose.onNodeWithTag("approval-target").fetchSemanticsNode().boundsInRoot
+        // boundsInRoot 会被滚动区域裁剪，要比较布局尺寸
+        val scroll = compose.onNodeWithTag(APPROVAL_TARGET_SCROLL_TAG).fetchSemanticsNode().size
+        val target = compose.onNodeWithTag("approval-target").fetchSemanticsNode().size
         assertTrue(target.height > scroll.height)
         compose.onNodeWithTag(APPROVAL_TARGET_SCROLL_TAG).performTouchInput { swipeUp() }
         compose.onNodeWithText(text(R.string.attention_allow)).assertIsDisplayed()
@@ -340,6 +349,98 @@ class AttentionCardUiTest {
         compose.runOnIdle { state = onlineChatState(SessionStatus.RUNNING) }
         compose.onNodeWithTag("attention-panel").assertDoesNotExist()
         compose.onNodeWithTag("chat-input").assertIsEnabled()
+    }
+
+    /** 会话页审批弹窗可以暂时收起翻阅前面的过程（不取消审批），再从折叠条、「等你决定」或输入框展开；新事项到来自动展开。 */
+    @Test
+    fun approvalPanelFoldsToInspectStepsAndReopensForDecision() {
+        val first =
+            Attention(
+                "a-fold-1",
+                "visual-test",
+                AttentionKind.APPROVAL,
+                approval =
+                    Approval(
+                        "pwsh",
+                        "r",
+                        input = JsonObject(mapOf("command" to JsonPrimitive("cd 'E:\\Project\\backend'\nmvn -o -B package"))),
+                    ),
+                createdAt = 0,
+            )
+        val second =
+            first.copy(
+                attentionId = "a-fold-2",
+                approval = Approval("bash", "r", input = JsonObject(mapOf("command" to JsonPrimitive("npm test")))),
+            )
+        val history =
+            listOf(
+                ChatItem.Entry("u1", Message("u1", MessageRole.USER, listOf(TextPart("组装部署包")), 0)),
+                ChatItem.Entry(
+                    "m1",
+                    Message(
+                        "m1",
+                        MessageRole.ASSISTANT,
+                        listOf(
+                            ToolPart(
+                                "t1",
+                                "read",
+                                status = ToolStatus.DONE,
+                                input = JsonObject(mapOf("file_path" to JsonPrimitive("pom.xml"))),
+                                output = "<project/>",
+                            ),
+                            TextPart("离线仓库已能用，现在组装部署包。"),
+                        ),
+                        1,
+                    ),
+                ),
+            )
+        val decisions = mutableListOf<ApprovalDecision>()
+        var state by mutableStateOf(onlineChatState(SessionStatus.WAITING).copy(items = history, attention = listOf(first)))
+        compose.setContent {
+            KiteTheme {
+                ChatContent(
+                    state,
+                    null,
+                    Picker.Closed,
+                    ChatActions(),
+                    attentionActions = AttentionCardActions(onDecide = { _, d -> decisions += d }),
+                )
+            }
+        }
+        compose.onNodeWithTag("attention-panel").assertIsDisplayed()
+        compose.onNodeWithTag(ATTENTION_COLLAPSE_TAG).performClick()
+
+        // 收起后大弹窗和允许／拒绝都不在，换成单行黄条，也不会发出任何拒绝／取消请求
+        compose.onNodeWithTag("attention-panel").assertDoesNotExist()
+        compose.onNodeWithTag(ATTENTION_COLLAPSED_TAG).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.attention_allow)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.attention_reject)).assertDoesNotExist()
+        assertEquals(emptyList<ApprovalDecision>(), decisions)
+
+        // 收起期间可以展开查看前面的步骤
+        compose.onNodeWithTag("steps-summary").performClick()
+        compose.onNodeWithTag("steps-list").assertIsDisplayed()
+
+        // 点折叠条重新展开，点允许照常提交
+        compose.onNodeWithTag(ATTENTION_COLLAPSED_TAG).performClick()
+        compose.onNodeWithTag("attention-panel").assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.attention_allow)).performClick()
+        assertEquals(listOf(ApprovalDecision.ALLOW), decisions)
+
+        // 点「等你决定」或被拦住的输入框也能把收起的弹窗展开
+        compose.onNodeWithTag(ATTENTION_COLLAPSE_TAG).performClick()
+        compose.onNodeWithTag("waiting-line").performClick()
+        compose.onNodeWithTag("attention-panel").assertIsDisplayed()
+
+        compose.onNodeWithTag(ATTENTION_COLLAPSE_TAG).performClick()
+        compose.onNodeWithTag("chat-input").performClick()
+        compose.onNodeWithTag("attention-panel").assertIsDisplayed()
+
+        // 收起期间换成了新事项，自动重新展开
+        compose.onNodeWithTag(ATTENTION_COLLAPSE_TAG).performClick()
+        compose.onNodeWithTag(ATTENTION_COLLAPSED_TAG).assertIsDisplayed()
+        compose.runOnIdle { state = state.copy(attention = listOf(second)) }
+        compose.onNodeWithTag("attention-panel").assertIsDisplayed()
     }
 
     /**

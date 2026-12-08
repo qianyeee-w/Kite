@@ -30,7 +30,8 @@ cd android
 - lint 把警告也当成错误（`warningsAsErrors`）。关掉的检查写在 `app/build.gradle.kts` 和 `app/lint.xml` 中，每一项都注明了原因；不要为了让构建通过而随手关闭检查。
 - ktlint 的规则在 `android/.editorconfig`（`ktlint_official` 风格，Compose 函数允许大写开头）。
 - JVM 单元测试在运行时使用同版本的 `datastore-core-jvm`，避免 Android 存储后端在 Windows 的 mockable android.jar 中走不支持覆盖文件的 `renameTo`。APK 和真机测试仍使用 Android 后端；不要通过跳过存储测试来处理平台差异。
-- 调试包默认后缀仍为 `.debug`。手机上已有其他签名的调试包时，可通过 `kite.debugApplicationIdSuffix` 指定隔离后缀（例如 `.projecttest`），真机测试不会替换原包。
+- 调试包默认后缀仍为 `.debug`。手机上已有其他签名的调试包时，可通过 `kite.debugApplicationIdSuffix` 指定隔离后缀（例如 `.projecttest`），真机测试不会替换原包。用隔离后缀时只跑 `connectedDebugAndroidTest`：JVM 测试 `VersionTest.debugBuildIsMarked` 检查的就是 `.debug` 后缀，带着这个参数跑 `test` 会失败。
+- 真机测试期间屏幕要一直亮着：手机息屏时几乎所有界面测试都报「No compose hierarchies found」。跑之前 `adb shell svc power stayon true`，跑完改回 `false`。
 
 **提交前**：`test`、`lint ktlintCheck`、`assembleDebug` 必须通过；改了 `data/api/` 或之后的实时连接时，还要启动 dev-server 跑 `devServerTest`；改了证书校验（`data/net/`）、界面、Keystore 或前台服务时，还要在真机上跑 `connectedDebugAndroidTest`。
 

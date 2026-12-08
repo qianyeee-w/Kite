@@ -16,7 +16,7 @@ import {
   approvalOf, answerContent, configLists, isObject, mergeTool, planSteps, promptBlocks, questionOf, safeModes, toolPart, turnResult, turnUsage,
 } from './acp/mapping.js'
 import { AgentUnavailableError } from './acp/agent.js'
-import { RpcError } from './acp/rpc.js'
+import { RpcError, rpcErrorSummary } from './acp/rpc.js'
 
 /** 草稿推送的间隔 */
 const DRAFT_INTERVAL_MS = 100
@@ -336,7 +336,10 @@ export class HostSession {
       usage = turnUsage(result.usage)
     } catch (error) {
       if (error instanceof AgentUnavailableError) outcome = { result: 'interrupted' }
-      else if (error instanceof RpcError) outcome = { result: 'failed', error: 'agent 返回了错误' }
+      else if (error instanceof RpcError) {
+        this.#deps.log('warn', `会话 ${this.sessionId} 这一轮失败：${rpcErrorSummary(error)}`)
+        outcome = { result: 'failed', error: 'agent 返回了错误' }
+      }
       else throw error
     }
     await this.#endTurn(current, outcome, usage)

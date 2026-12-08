@@ -61,7 +61,7 @@ host/
 ## 约定
 
 - **ACP 只在 `src/acp/` 和 `session.js` 里出现**，外观层（`facade.js`）和 App 看不到 ACP 的格式。两个 agent 的差别按 ACP 的通用字段处理（`kind`、`category`、JSON Schema），不写 `if (agent === 'claude')` 这样的特例；确实需要时放进配置（例如 `planTool`）。
-- 安全约束见 `docs/security.md`「host」一节：权限模式每次打开会话都显式设置；「全部放行」类模式不给手机；不经手凭据；拒绝 agent 的 `fs/*`、`terminal/*` 请求；agent 的原始错误信息和 stderr 不进响应和日志。
+- 安全约束见 `docs/security.md`「host」一节：权限模式每次打开会话都显式设置；「全部放行」类模式不给手机；不经手凭据；拒绝 agent 的 `fs/*`、`terminal/*` 请求；agent 的原始错误信息不进响应，只经 `rpcErrorSummary`（`src/acp/rpc.js`，截断、脱敏）写进本机日志；stderr 不进响应和日志。
 - JSON-RPC 判断请求和通知看有没有 `id` 字段，不看真假（Claude Code 的适配器的请求 id 从 0 开始）。
 - 子进程直接启动，不经过 shell；Windows 上 npm 的 `.cmd` 包装不能直接 spawn，要写 node + 脚本路径。
 - 测试里的 agent 一律用 `test/fake-agent/`，真实 agent 只在冒烟测试里用。

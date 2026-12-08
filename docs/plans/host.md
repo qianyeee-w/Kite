@@ -1,6 +1,6 @@
 # 线 B：独立常驻程序 host（ADR 0017）
 
-> 状态：B1 已完成并合并；B2、B3 已完成，等真机验证（2026-11-30）。依据：[ADR 0017](../decisions/0017-standalone-host-multi-agent.md)、[Claude Code 的 ACP 实测](../research/claude-code-acp.md)、[Antigravity 的 ACP 实测](../research/antigravity-acp.md)、`protocol.md` 第 4 节「多个 agent」。
+> 状态：B1 已完成并合并；B2、B3 已完成（2026-11-30），真机验证通过（2026-12-01）。依据：[ADR 0017](../decisions/0017-standalone-host-multi-agent.md)、[Claude Code 的 ACP 实测](../research/claude-code-acp.md)、[Antigravity 的 ACP 实测](../research/antigravity-acp.md)、`protocol.md` 第 4 节「多个 agent」。
 
 ## 1. 目标和分步
 
