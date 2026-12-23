@@ -351,6 +351,36 @@ class HomeLayoutUiTest {
         }
     }
 
+    /** 会话列表里 DSH 的行不写 agent 名字，直接写结果；别的 agent 的行才写。 */
+    @Test fun onlyAgentsOtherThanDshAreNamedInTheRows() {
+        val dsh = AgentInfo(AgentInfo.DSH, "DeepSeek Harness")
+
+        fun done(
+            id: String,
+            agent: String?,
+        ) = SessionSummary(id, workspaceId = "p1", title = id, updatedAt = 0, lastTurn = LastTurn(TurnResult.STOPPED, 0), agent = agent)
+        val list = listOf(done("by-dsh", dsh.id), done("by-default", null), done("by-claude", claude.id))
+        render(list = list, attention = emptyMap(), agents = listOf(dsh, claude), grouping = HomeGrouping.TIME)
+        val stopped = text(R.string.turn_stopped)
+        listOf("by-dsh" to stopped, "by-default" to stopped, "by-claude" to "Claude Code $stopped").forEach { (id, line) ->
+            compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("recent:first/$id"))
+            compose.onNodeWithTag("recent-line:first/$id", useUnmergedTree = true).assertTextEquals(line)
+        }
+        save("home-agent-names")
+    }
+
+    /** 所有会话：项目名不重复时标题下面不写电脑名和路径；两台电脑上有同名的项目时写电脑名。 */
+    @Test fun allSessionsNameTheComputerOnlyForRepeatedProjects() {
+        val list = listOf(SessionSummary("a", workspaceId = "p1", updatedAt = 2), SessionSummary("b", workspaceId = "p2", updatedAt = 1))
+        val second = HostSlice("second", "笔记本", online, sessions = list.take(1), workspaces = workspaces)
+        renderAll(list, others = listOf(second))
+        compose.onNodeWithTag("all-group-note:project:first/p1", useUnmergedTree = true).assertTextEquals("开发电脑")
+        compose.onNodeWithTag("all-group-note:project:second/p1", useUnmergedTree = true).assertTextEquals("笔记本")
+        compose.onNodeWithTag("all-group:project:first/p2").assertIsDisplayed()
+        compose.onNodeWithTag("all-group-note:project:first/p2", useUnmergedTree = true).assertDoesNotExist()
+        save("all-sessions-repeated")
+    }
+
     /** 所有会话：没有「＋」的组（不在任何项目里的）也留出「＋」的位置，会话数和别的组右对齐。 */
     @Test fun allSessionsCountsLineUpWithAndWithoutThePlus() {
         renderAll(
@@ -1025,10 +1055,11 @@ class HomeLayoutUiTest {
 
     private fun renderAll(
         list: List<SessionSummary>,
+        others: List<HostSlice> = emptyList(),
         onSession: (String, String) -> Unit = { _, _ -> },
         onNewTask: (String, Workspace) -> Unit = { _, _ -> },
     ) {
-        val state = HomeState(listOf(HostSlice("first", "开发电脑", online, sessions = list, workspaces = workspaces)))
+        val state = HomeState(listOf(HostSlice("first", "开发电脑", online, sessions = list, workspaces = workspaces)) + others)
         compose.setContent {
             KiteTheme { AllSessionsContent(state, onBack = {}, onOpenSession = onSession, onNewTask = onNewTask) }
         }

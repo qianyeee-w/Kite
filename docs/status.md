@@ -27,10 +27,11 @@
 - 从「＋」开新任务时项目固定（用户提出）：卡片最上面只写项目名和位置，不再显示可选的项目，agent 只列那台电脑上的；从底部输入框打开时照旧可以选项目。
 - 连不上的电脑不再占首页（用户提出）：还有电脑连着时只在顶栏加一个小点，都没连上时才写完整说明；证书不匹配、需要重新配对的始终写（`HomeState.bannerHosts`、`hiddenProblem`）。
 - **修好 5 个失败的真机测试（2026-12-23）**：「放线」（12-06）之后没有跑过整套真机测试，之前记的「138 个全部通过」是改版前的结果。4 个是测试的问题：轮次结尾的文案改了、弹窗标题和按钮同名、「1 / N」要在未合并的语义树里找、测试用的 `kite.invalid` 会被代理解析成假地址（改用不合法的域名）。1 个是 App 的问题：改动对比里长按空行会引用旁边那一行（空行不可点、行高不到 48dp，触摸算到了相邻的行上），空行现在自己接住触摸。改界面后要在真机上跑整套 `connectedDebugAndroidTest`，CI 不跑。
+- 会话列表里 DSH 的行不写 agent 名字，只有别的 agent 才写（`rowAgentLabel`）；「所有会话」的组标题只写项目名，重名时才写电脑名或路径（`projectNotes`）。都是用户提出、选定的。
 
 静态稿里轮次上方的「DSH 回复」标签是新元素，没做。规格已同步到 `design/kite-concept/README.md` 第 4 节和第 7 节。云端没有 Android SDK，`test`、`lint ktlintCheck`、`assembleDebug` 靠 GitHub 上手动触发的 android 工作流；改过的界面测试（`HomeLayoutUiTest`、`ChatContentUiTest`）在 `androidTest`，要接手机跑。用户真机测过后补了项目组标题的修复（f04d5d7），自己合进了 main（PR #21）。
 
-**所有会话也收进白卡（2026-12-23，分支 `claude/project-thread-yifrup`，从合并后的 main 重开）**：用户说首页满意，但「所有会话」还是区分度小。每个项目组一张白卡，组与组之间留纸色空隙，去掉色带和细线；展开的组标题用浅底，和会话行、折叠的组分开。卡片按行拆成几个 item，列表仍逐行加载，测试标签不变。改前改后对比图在 `/mnt/project-files/design/所有会话改前改后.png`（项目共享文件夹，不在仓库里）。已合进 `fix/android-device-tests`（PR #22），没有「＋」的组也按「＋」的宽度留空，会话数右对齐；真机整套测试 169 个全过。
+**所有会话也收进白卡（2026-12-23，分支 `claude/project-thread-yifrup`，从合并后的 main 重开）**：用户说首页满意，但「所有会话」还是区分度小。每个项目组一张白卡，组与组之间留纸色空隙，去掉色带和细线；展开的组标题用浅底，和会话行、折叠的组分开。卡片按行拆成几个 item，列表仍逐行加载，测试标签不变。改前改后对比图在 `/mnt/project-files/design/所有会话改前改后.png`（项目共享文件夹，不在仓库里）。已合进 `fix/android-device-tests`（PR #22），没有「＋」的组也按「＋」的宽度留空，会话数右对齐；真机整套测试 171 个全过。
 
 创建／导入项目（[`plans/project-create-import.md`](plans/project-create-import.md)）和 Android 视觉改版（[`plans/android-visual-refresh.md`](plans/android-visual-refresh.md)）已实现，自动化检查都通过。还差的人工验证并入 M3：Windows Desktop 上创建／导入的手动流程并入 T7；视觉改版的人工走查和截图并入 T6。M3 的范围仍是自用、私有仓库、中文文档。
 

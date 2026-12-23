@@ -278,14 +278,48 @@ data class ProjectGroup(
     /** 项目名；「没放进项目」那一组为 null。 */
     val name: String?,
     val workspace: Workspace?,
-    /** 项目的路径（组标题下面一行，跟在电脑名后面）。 */
+    /** 项目的路径（同一台电脑上有同名的项目时写在组标题下面，见 [projectNotes]）。 */
     val path: String?,
     /** 最近有动静的在上。 */
     val sessions: List<HostSession>,
-) {
-    /** 这一组的会话在哪几台电脑上（「没放进项目」那一组的标题下面写这些电脑的名字）。 */
-    val hosts: List<String> get() = sessions.map { it.hostId }.distinct()
-}
+)
+
+/** 所有会话里重名的项目组标题下面要写什么才分得清。 */
+data class ProjectNote(
+    /** 别的电脑上也有同名的项目：写电脑名。 */
+    val computer: Boolean,
+    /** 同一台电脑的另一次配对（DSH 插件和 host）上有同名、同路径的项目：写是哪一次配对。 */
+    val pairing: Boolean,
+    /** 同一台电脑上有同名、不同路径的项目：写路径。 */
+    val path: Boolean,
+)
+
+/** 哪些组重名、各要写什么（键是组的 key）；不重名的组不在里面，标题只写项目名。[machineOf] 同 [sharedProjectNames]。 */
+fun projectNotes(
+    groups: List<ProjectGroup>,
+    machineOf: (hostId: String) -> String,
+): Map<String, ProjectNote> =
+    groups
+        .filter { it.name != null && it.hostId != null }
+        .groupBy { it.name }
+        .values
+        .filter { it.size > 1 }
+        .flatten()
+        .let { named ->
+            named.associate { group ->
+                val machine = machineOf(checkNotNull(group.hostId))
+                val (here, elsewhere) =
+                    named
+                        .filter { it.name == group.name && it.key != group.key }
+                        .partition { machineOf(checkNotNull(it.hostId)) == machine }
+                group.key to
+                    ProjectNote(
+                        computer = elsewhere.isNotEmpty(),
+                        pairing = here.any { it.path == group.path },
+                        path = here.any { it.path != group.path },
+                    )
+            }
+        }
 
 /**
  * 所有会话按项目分组（设计规格「所有会话」）：每台电脑上的每个项目一组，最近有动静的项目排在前面，组内按更新时间新的在上；

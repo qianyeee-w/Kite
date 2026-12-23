@@ -385,7 +385,7 @@ fun HomeContent(
                         RunningRow(
                             entry,
                             projectNameOf(entry.session, projects[entry.hostId].orEmpty()),
-                            agentLabel(state, entry.hostId, entry.session.agent),
+                            rowAgentLabel(state, entry.hostId, entry.session.agent),
                             first = index == 0,
                         ) { navigation.onOpenSession(entry.hostId, entry.session.sessionId) }
                     }
@@ -450,7 +450,7 @@ fun HomeContent(
                         ) {
                             ResultRow(
                                 entry,
-                                agent = agentLabel(state, entry.hostId, entry.session.agent),
+                                agent = rowAgentLabel(state, entry.hostId, entry.session.agent),
                                 // 按项目分组时组名就是项目，按时间时每行带项目胶囊
                                 project = if (byTime) projectNameOf(entry.session, projects[entry.hostId].orEmpty()) else null,
                                 unread = entry.key in sections.unread,

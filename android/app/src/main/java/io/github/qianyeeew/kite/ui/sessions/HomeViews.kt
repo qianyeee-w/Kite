@@ -169,6 +169,21 @@ internal fun agentLabel(
     }
 }
 
+/**
+ * 会话列表的行（正在做、最近结果、所有会话）里写的 agent 名字：DSH 的不写，直接写它在做什么或结果，
+ * 别的 agent 才写（[agentLabel]），免得每一行都以同一个名字开头。票据和会话页里仍写全名。
+ */
+@Composable
+internal fun rowAgentLabel(
+    state: HomeState,
+    hostId: String,
+    agent: String?,
+): String? {
+    val agents = state.host(hostId)?.agents.orEmpty()
+    val id = (agents.firstOrNull { it.id == agent } ?: agents.firstOrNull())?.id
+    return if (id == AgentInfo.DSH) null else agentLabel(state, hostId, agent)
+}
+
 /** agent 的名字用正文色 600，后面的话用 [color]。 */
 @Composable
 internal fun agentSentence(
