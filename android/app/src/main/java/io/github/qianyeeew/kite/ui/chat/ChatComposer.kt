@@ -75,6 +75,7 @@ import io.github.qianyeeew.kite.ui.common.ChoiceRow
 import io.github.qianyeeew.kite.ui.common.ComposerOption
 import io.github.qianyeeew.kite.ui.common.ComposerOptionDot
 import io.github.qianyeeew.kite.ui.common.ComposerOptionsRow
+import io.github.qianyeeew.kite.ui.common.DesignDivider
 import io.github.qianyeeew.kite.ui.common.KeyboardPanel
 import io.github.qianyeeew.kite.ui.common.LocalPanelDismiss
 import io.github.qianyeeew.kite.ui.common.StatusMark
@@ -139,6 +140,8 @@ fun ChatComposer(
     onAnswer: (Attention, questionId: String, text: String) -> Boolean = { _, _, _ -> false },
     /** 审批或多题提问的票据被收起时，点被拦住的输入框（「先处理上面的审批」）也把票据重新展开。 */
     onExpandAttention: (() -> Unit)? = null,
+    /** 输入框顶部的一条浅色带：会话在跑时是正在跑的那一步（[RunningLine]），和输入框连成一块。 */
+    top: (@Composable () -> Unit)? = null,
 ) {
     val colors = DesignTheme.colors
     // 带光标位置：程序放进去的文字（放回的消息、恢复的草稿）光标在末尾，接着写不会插到最前面
@@ -238,6 +241,15 @@ fun ChatComposer(
                 .animateContentSize(tween(160))
                 .testTag("chat-composer"),
         ) {
+            if (top != null) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(colors.tint)
+                        .padding(horizontal = 16.dp),
+                ) { top() }
+                DesignDivider(color = colors.cardDivider)
+            }
             Row(
                 Modifier
                     .fillMaxWidth()

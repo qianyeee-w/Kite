@@ -259,6 +259,15 @@ fun ChatContent(
     LaunchedEffect(collapseKey) { if (collapseKey == null) collapsedForKey = null }
     val attentionCollapsed = collapseKey != null && collapsedForKey == collapseKey
     val expandAttention = { collapsedForKey = null }
+    val blocks =
+        remember(
+            state.items,
+            state.turns,
+            state.hostId,
+            state.sessionId,
+        ) { chatBlocks(state.items, state.turns, state.hostId, state.sessionId) }
+    // 输入框在的时候（没有在长按菜单、另开确认或只读里），正在跑的一步放在输入框顶部
+    val runningInComposer = forking == null && actionsFor == null && state.readOnly == null && showsRunningLine(state)
 
     // 模型、审批方式的面板开着时，点输入区外面收起
     val panelDismiss = rememberPanelDismiss()
@@ -291,6 +300,7 @@ fun ChatContent(
                         }
                         MessageList(
                             state,
+                            blocks,
                             actions,
                             onCopied = { onCopied() },
                             modifier = Modifier.weight(1f),
@@ -298,6 +308,7 @@ fun ChatContent(
                             onLongPress = { actionsFor = it },
                             onDismissTarget = closeActions,
                             onExpandAttention = if (attentionCollapsed) expandAttention else null,
+                            runningInComposer = runningInComposer,
                         )
                     }
                     val choosing = actionsFor
@@ -344,6 +355,20 @@ fun ChatContent(
                                 attention = if (state.online) composerAttention(state.attention) else ComposerAttention.None,
                                 onAnswer = attentionActions.onAnswerWithCustom,
                                 onExpandAttention = if (attentionCollapsed) expandAttention else null,
+                                top =
+                                    if (runningInComposer) {
+                                        {
+                                            RunningLine(
+                                                currentStep(blocks),
+                                                tail = currentTurnTail(blocks),
+                                                replying = blocks.lastOrNull() is ChatBlock.Reply,
+                                                startedAt = state.runningTurn?.startedAt,
+                                                clockOffsetMillis = state.clockOffsetMillis,
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
                             )
                         }
                     }
@@ -373,7 +398,13 @@ private fun ChatTopBar(
                 viaRelay = stringResource(R.string.session_place_via_relay),
             ),
         )
-    DesignBackBar(actions.onBack, sessionTitleText(state.session?.title), subtitle, divider = true)
+    DesignBackBar(
+        actions.onBack,
+        sessionTitleText(state.session?.title),
+        subtitle,
+        divider = true,
+        background = DesignTheme.colors.panel,
+    )
 }
 
 /** [sessionPlace] 用的三个句式，各带 `%1$s`（前面的部分）和 `%2$s`。 */
@@ -409,10 +440,17 @@ fun sessionPlace(
     return line
 }
 
+/** 列表末尾那一行写的是「正在跑」（不是断线未确认，也不是停在审批或提问上）。 */
+private fun showsRunningLine(state: ChatState): Boolean =
+    state.running &&
+        !state.unconfirmed &&
+        !(state.session?.status == SessionStatus.WAITING && state.attention.isNotEmpty() && state.online)
+
 /** 最新的消息在底部（reverseLayout），滚到顶部附近时取更早的一页。 */
 @Composable
 private fun MessageList(
     state: ChatState,
+    blocks: List<ChatBlock>,
     actions: ChatActions,
     onCopied: () -> Unit,
     modifier: Modifier,
@@ -421,16 +459,11 @@ private fun MessageList(
     onLongPress: (ChatBlock.User) -> Unit = {},
     onDismissTarget: () -> Unit = {},
     onExpandAttention: (() -> Unit)? = null,
+    /** 正在跑的一步显示在输入框顶部（[RunningStrip]），列表末尾就不再写。 */
+    runningInComposer: Boolean = false,
 ) {
     val listState = rememberLazyListState()
     val focusManager = LocalFocusManager.current
-    val blocks =
-        remember(
-            state.items,
-            state.turns,
-            state.hostId,
-            state.sessionId,
-        ) { chatBlocks(state.items, state.turns, state.hostId, state.sessionId) }
     // 点了气泡里的图片：全屏看
     var viewing by remember { mutableStateOf<ImageRef?>(null) }
     viewing?.let { ImageViewer(it, onDismiss = { viewing = null }) }
@@ -481,7 +514,7 @@ private fun MessageList(
         } else if (state.session?.status == SessionStatus.WAITING && state.attention.isNotEmpty() && state.online) {
             // 停在审批或提问上：尾巴末端换成小风筝，写「等你决定」（设计规格「会话：审批改文件」）
             item(key = "waiting-line") { WaitingLine(tail = currentTurnTail(blocks), onClick = onExpandAttention) }
-        } else if (state.running) {
+        } else if (state.running && !runningInComposer) {
             item(key = "running-line") {
                 RunningLine(
                     currentStep(blocks),
