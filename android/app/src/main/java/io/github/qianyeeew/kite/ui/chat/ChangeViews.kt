@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -348,8 +349,11 @@ private fun DiffRow(
             .fillMaxWidth()
             .background(background)
             .let {
-                if (line.text.isBlank() || onQuote == null) {
+                if (onQuote == null) {
                     it
+                } else if (line.text.isBlank()) {
+                    // 空行没有可引用的字。它自己要接住触摸：行高不到 48，否则会算到上下可点的行头上，引用了旁边那一行
+                    it.pointerInput(Unit) {}
                 } else {
                     it.combinedClickable(
                         onLongClickLabel = quoteLabel,

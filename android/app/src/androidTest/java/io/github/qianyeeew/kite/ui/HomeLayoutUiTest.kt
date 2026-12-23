@@ -154,7 +154,8 @@ class HomeLayoutUiTest {
         // 等得最久的在最上面：审批先到，提问排在后面，只露出「下一件」
         compose.onNodeWithText(text(R.string.attention_run)).assertIsDisplayed()
         compose.onNodeWithText("./gradlew test").assertIsDisplayed()
-        compose.onNodeWithTag(HOME_TICKET_COUNTER_TAG).assertIsDisplayed()
+        // 「1 / N」在可点的标题里面，合并的语义树上找不到它
+        compose.onNodeWithTag(HOME_TICKET_COUNTER_TAG, useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithTag(HOME_NEXT_TAG).assertTextEquals(context.getString(R.string.home_ticket_next, "导入旧笔记"))
         compose.onNodeWithText("要保留旧笔记原来的时间戳吗？").assertDoesNotExist()
         compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("running:first/working"))

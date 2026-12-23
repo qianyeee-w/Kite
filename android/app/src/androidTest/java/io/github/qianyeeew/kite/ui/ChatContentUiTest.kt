@@ -420,17 +420,15 @@ class ChatContentUiTest {
             )
         render(onlineChatState().copy(items = numbered + more, turns = turns))
         val dot = context.getString(R.string.separator_dot)
-        val ended = context.getString(R.string.turn_ended)
+        val used = { duration: String -> context.getString(R.string.turn_used, duration) }
+        val second = used(context.getString(R.string.duration_seconds, 1))
         compose
             .onNodeWithText(
-                "$ended$dot${context.getString(R.string.duration_minutes, 4, 50)}$dot" +
+                "${used(context.getString(R.string.duration_minutes, 4, 50))}$dot" +
                     "${context.getString(R.string.usage_tokens, "61k")}$dot${context.getString(R.string.usage_cache_hit, 83)}",
             ).assertIsDisplayed()
-        compose
-            .onNodeWithText(
-                "$ended$dot${context.getString(R.string.duration_seconds, 1)}$dot${context.getString(R.string.usage_tokens, "15")}",
-            ).assertIsDisplayed()
-        compose.onNodeWithText("$ended$dot${context.getString(R.string.duration_seconds, 1)}").assertIsDisplayed()
+        compose.onNodeWithText("$second$dot${context.getString(R.string.usage_tokens, "15")}").assertIsDisplayed()
+        compose.onNodeWithText(second).assertIsDisplayed()
         save("chat-turn-usage")
     }
 
