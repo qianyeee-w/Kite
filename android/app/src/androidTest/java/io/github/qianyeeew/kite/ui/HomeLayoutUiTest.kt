@@ -63,6 +63,7 @@ import io.github.qianyeeew.kite.data.api.TurnResult
 import io.github.qianyeeew.kite.data.api.Workspace
 import io.github.qianyeeew.kite.data.host.HostAddress
 import io.github.qianyeeew.kite.data.live.LinkStatus
+import io.github.qianyeeew.kite.data.live.OfflineReason
 import io.github.qianyeeew.kite.ui.attention.AttentionCardActions
 import io.github.qianyeeew.kite.ui.attention.HOME_TICKET_COUNTER_TAG
 import io.github.qianyeeew.kite.ui.attention.HOME_TICKET_OPEN_TAG
@@ -402,7 +403,23 @@ class HomeLayoutUiTest {
         save("home-two-computers")
     }
 
-    /** 一台电脑没连上：最上面写它的名字和状态，它的会话照上次的内容显示；另一台照常能开新任务。 */
+    /** 一台电脑连不上、另一台连着：首页上不占地方，只在顶栏加个小点；电脑列表里写着「连不上」，它的会话还在。 */
+    @Test fun anUnreachableComputerOnlyAddsADotWhileAnotherIsOnline() {
+        render(
+            list = sessions.filter { it.status != SessionStatus.WAITING },
+            attention = emptyMap(),
+            others = listOf(laptop(status = LinkStatus.Offline(OfflineReason.UNREACHABLE, 1_000))),
+        )
+        compose.onNodeWithTag("home-status:second").assertDoesNotExist()
+        compose.onNodeWithTag("home-offline-dot", useUnmergedTree = true).assertIsDisplayed()
+        save("home-offline-dot")
+        compose.onNodeWithTag("home-host").performClick()
+        compose.onNodeWithTag("home-host:second").assertTextContains(text(R.string.host_menu_unreachable))
+        compose.runOnIdle { back!!.onBackPressed() }
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("recent:second/note"))
+    }
+
+    /** 一台电脑的证书不匹配：别的电脑连着也要写。最上面写它的名字和状态，它的会话照上次的内容显示；另一台照常能开新任务。 */
     @Test fun anOfflineComputerIsNamedAndDoesNotBlockTheOthers() {
         render(others = listOf(laptop(status = LinkStatus.FingerprintMismatch())))
         compose.onNodeWithTag("home-status:second").assertIsDisplayed()
@@ -869,8 +886,9 @@ class HomeLayoutUiTest {
         compose.onNodeWithTag("new-task-error").assertIsDisplayed()
     }
 
+    /** 只有一台电脑、又没连上：最上面写原因，不能开新任务，上次的会话还在。 */
     @Test fun disconnectedHostCannotCreateSessionButRetainsCachedConversations() {
-        render(offline = true)
+        render(offline = true, others = emptyList())
         compose.onNodeWithTag("home-new-session").assertIsNotEnabled()
         compose.onNodeWithTag("home-status:first").assertIsDisplayed()
         compose.onNodeWithText("检查连接恢复逻辑").assertIsDisplayed()

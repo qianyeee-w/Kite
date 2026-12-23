@@ -48,6 +48,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -331,8 +332,8 @@ fun HomeContent(
             navigation.hint?.let { hint ->
                 item(key = "hint") { Covered(covered, uncover, Modifier.padding(top = 10.dp, bottom = 2.dp)) { hint() } }
             }
-            // 没连上的电脑各写一段：不影响其他电脑，它的会话照上次的内容显示（变淡）
-            state.shown.filterNot { it.online }.forEach { host ->
+            // 都没连上、或者要重新配对的电脑各写一段。还有电脑连着时，连不上的只在顶栏加个小点，它的会话照上次的内容显示（变淡）
+            state.bannerHosts.forEach { host ->
                 item(key = "status:${host.hostId}") {
                     Covered(covered, uncover, Modifier.padding(top = 10.dp)) {
                         StatusBanner(
@@ -616,6 +617,16 @@ private fun HomeTopBar(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
+                state.hiddenProblem?.let { tone ->
+                    val label = stringResource(R.string.home_some_offline)
+                    Box(
+                        Modifier
+                            .size(7.dp)
+                            .background(tone.color(), CircleShape)
+                            .semantics { contentDescription = label }
+                            .testTag("home-offline-dot"),
+                    )
+                }
                 if (single) {
                     Icon(
                         painterResource(R.drawable.ic_dsh_chevron_right),
