@@ -237,8 +237,11 @@ fun BlockButton(
 
 /** 列表行之间、面板内部的分隔线。 */
 @Composable
-fun DesignDivider(modifier: Modifier = Modifier) {
-    HorizontalDivider(modifier, thickness = 1.dp, color = DesignTheme.colors.divider)
+fun DesignDivider(
+    modifier: Modifier = Modifier,
+    color: Color = DesignTheme.colors.divider,
+) {
+    HorizontalDivider(modifier, thickness = 1.dp, color = color)
 }
 
 /**
