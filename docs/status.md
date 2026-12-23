@@ -25,7 +25,9 @@
 - 会话页（单独一个提交，真机看后不喜欢可以直接 revert）：顶栏和计划条白底；正在跑的一步放进输入框顶部的浅色带（长按菜单、另开确认、只读时仍在对话末尾）。
 - 项目组标题（用户真机看后提出）：电脑名只在几台电脑上有同名项目时才写（同一台电脑的插件和 host 算一台），不再挤掉项目名；「＋」固定贴右、各组对齐；点「＋」（首页和「所有会话」）直接展开输入框并弹键盘，取代 2026-11-14「点＋只换提示，再点输入框才写」的约定。
 
-静态稿里轮次上方的「DSH 回复」标签是新元素，没做。规格已同步到 `design/kite-concept/README.md` 第 4 节和第 7 节。云端没有 Android SDK，`test`、`lint ktlintCheck`、`assembleDebug` 靠 GitHub 上手动触发的 android 工作流；改过的界面测试（`HomeLayoutUiTest`、`ChatContentUiTest`）在 `androidTest`，要接手机跑。还没开 PR，等用户真机看过再定。
+静态稿里轮次上方的「DSH 回复」标签是新元素，没做。规格已同步到 `design/kite-concept/README.md` 第 4 节和第 7 节。云端没有 Android SDK，`test`、`lint ktlintCheck`、`assembleDebug` 靠 GitHub 上手动触发的 android 工作流；改过的界面测试（`HomeLayoutUiTest`、`ChatContentUiTest`）在 `androidTest`，要接手机跑。用户真机测过后补了项目组标题的修复（f04d5d7），自己合进了 main（PR #21）。
+
+**所有会话也收进白卡（2026-12-23，分支 `claude/project-thread-yifrup`，从合并后的 main 重开）**：用户说首页满意，但「所有会话」还是区分度小。每个项目组一张白卡，组与组之间留纸色空隙，去掉色带和细线；展开的组标题用浅底，和会话行、折叠的组分开。卡片按行拆成几个 item，列表仍逐行加载，测试标签不变。改前改后对比图在 `/mnt/project-files/design/所有会话改前改后.png`（项目共享文件夹，不在仓库里）。只推分支，用户在本地跑真机测试后自己决定开 PR 和合并。
 
 创建／导入项目（[`plans/project-create-import.md`](plans/project-create-import.md)）和 Android 视觉改版（[`plans/android-visual-refresh.md`](plans/android-visual-refresh.md)）已实现，自动化检查都通过。还差的人工验证并入 M3：Windows Desktop 上创建／导入的手动流程并入 T7；视觉改版的人工走查和截图并入 T6。M3 的范围仍是自用、私有仓库、中文文档。
 
