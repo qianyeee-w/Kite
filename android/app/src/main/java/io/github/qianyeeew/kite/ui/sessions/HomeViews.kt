@@ -46,9 +46,11 @@ import io.github.qianyeeew.kite.R
 import io.github.qianyeeew.kite.data.api.AgentInfo
 import io.github.qianyeeew.kite.data.api.Attention
 import io.github.qianyeeew.kite.ui.DesignTheme
-import io.github.qianyeeew.kite.ui.common.DesignDivider
+import io.github.qianyeeew.kite.ui.common.CardEdge
 import io.github.qianyeeew.kite.ui.common.ProjectChip
 import io.github.qianyeeew.kite.ui.common.SectionHeader
+import io.github.qianyeeew.kite.ui.common.cardRowDivider
+import io.github.qianyeeew.kite.ui.common.cardSegment
 import io.github.qianyeeew.kite.ui.common.sessionTitleText
 
 /*
@@ -68,8 +70,8 @@ internal fun WaitingStack(
     ticket: @Composable () -> Unit,
 ) {
     Column(modifier.fillMaxWidth().testTag(HOME_WAITING_TAG)) {
-        SectionHeader(stringResource(R.string.home_section_waiting), Modifier.padding(horizontal = 2.dp))
-        Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        SectionHeader(stringResource(R.string.home_section_waiting), Modifier.padding(horizontal = 4.dp), count = total)
+        Box(Modifier.fillMaxWidth().padding(top = 10.dp)) {
             if (total > 1) {
                 Box(
                     Modifier
@@ -89,7 +91,7 @@ internal fun WaitingStack(
                 color = DesignTheme.colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 4.dp).testTag(HOME_NEXT_TAG),
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp).testTag(HOME_NEXT_TAG),
             )
         }
     }
@@ -190,22 +192,24 @@ internal fun RunningRow(
     entry: HostSession,
     project: String?,
     agent: String?,
+    first: Boolean,
     onOpen: () -> Unit,
 ) {
     val colors = DesignTheme.colors
     val session = entry.session
-    Column(Modifier.fillMaxWidth().testTag("running:${entry.key}")) {
+    Column(Modifier.fillMaxWidth().cardRowDivider(!first, colors.cardDivider).testTag("running:${entry.key}")) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .clickable(role = Role.Button, onClick = onOpen)
-                .padding(horizontal = 2.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 15.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     sessionTitleText(session.title),
                     style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
                     color = colors.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -225,7 +229,6 @@ internal fun RunningRow(
                 session.activity?.startedAt?.let { ElapsedText(it, Modifier.testTag("running-elapsed:${entry.key}")) }
             }
         }
-        DesignDivider()
     }
 }
 
@@ -233,12 +236,13 @@ internal fun RunningRow(
 @Composable
 internal fun RecentHeader(
     grouping: HomeGrouping,
+    count: Int,
     onGrouping: (HomeGrouping) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = DesignTheme.colors
-    Row(modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        SectionHeader(stringResource(R.string.home_section_recent), Modifier.weight(1f))
+    Row(modifier.fillMaxWidth().padding(start = 4.dp, end = 2.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        SectionHeader(stringResource(R.string.home_section_recent), Modifier.weight(1f), count = count)
         val label = stringResource(R.string.home_grouping)
         Row(
             Modifier
@@ -280,7 +284,7 @@ internal fun RecentHeader(
 }
 
 /**
- * 最近结果里一个项目组的标题：项目名（16 号 700）、电脑名（[hostName]，几台电脑合在一起看时才写）和「今天 N 个结果」，
+ * 最近结果里一个项目组的标题，也是这一组白卡的顶上一条（换底色）：项目名（15 号 700）、电脑名（[hostName]，几台电脑合在一起看时才写）和「今天 N 个结果」，
  * 右边「＋」（[onNewTask] 为 null 时没有）。
  */
 @Composable
@@ -295,16 +299,16 @@ internal fun RecentGroupHeader(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(top = 10.dp)
-            .heightIn(min = 36.dp)
-            .padding(start = 2.dp)
+            .background(colors.tint)
+            .heightIn(min = 48.dp)
+            .padding(start = 16.dp, end = 12.dp)
             .testTag("group:${group.key}"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             name,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = colors.text,
             maxLines = 1,
@@ -375,20 +379,21 @@ internal fun ResultRow(
     online: Boolean,
     time: String,
     modifier: Modifier = Modifier,
+    first: Boolean = false,
     onOpen: () -> Unit,
 ) {
     val colors = DesignTheme.colors
     val unreadLabel = stringResource(R.string.recent_unread)
     val session = entry.session
-    Column(modifier.fillMaxWidth().testTag("recent:${entry.key}")) {
+    Column(modifier.fillMaxWidth().cardRowDivider(!first, colors.cardDivider).testTag("recent:${entry.key}")) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .clickable(role = Role.Button, onClick = onOpen)
                 .semantics { if (unread) stateDescription = unreadLabel }
-                .padding(horizontal = 2.dp, vertical = 11.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -412,7 +417,6 @@ internal fun ResultRow(
                 )
             }
         }
-        DesignDivider()
     }
 }
 
@@ -449,21 +453,22 @@ internal fun MoreResults(
     Box(
         modifier
             .fillMaxWidth()
+            .cardRowDivider(true, DesignTheme.colors.cardDivider)
             .heightIn(min = 44.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 2.dp),
+            .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
             stringResource(R.string.home_group_more, count),
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.SemiBold,
-            color = DesignTheme.colors.text,
+            color = DesignTheme.colors.link,
         )
     }
 }
 
-/** 首页最底下的「所有会话」：52 高，色带的底色，右边一个小箭头。 */
+/** 首页最底下的「所有会话」：52 高的一张小白卡，右边一个小箭头。 */
 @Composable
 internal fun AllSessionsEntry(
     modifier: Modifier = Modifier,
@@ -474,8 +479,7 @@ internal fun AllSessionsEntry(
         modifier
             .fillMaxWidth()
             .height(52.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(colors.band)
+            .cardSegment(CardEdge.SINGLE, colors.panel, colors.panelBorder, radius = 16.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp)
             .testTag(HOME_ALL_SESSIONS_TAG),

@@ -14,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -96,6 +97,9 @@ data class DesignColors(
 
     /** 浮层的阴影颜色：主文字的 10%。 */
     val shadow: Color get() = text.copy(alpha = 0.1f)
+
+    /** 浮在内容上的输入框的阴影：浅色是墨色的 16%；深色的墨是浅色，换成黑色，描边另外负责轮廓。 */
+    val floatShadow: Color get() = if (page.luminance() < 0.5f) Color.Black.copy(alpha = 0.5f) else text.copy(alpha = 0.16f)
 
     /** 黄色票据上的字和实心风筝：墨色，两种明暗都一样（黄色不变）。 */
     val onKite: Color get() = KiteInk

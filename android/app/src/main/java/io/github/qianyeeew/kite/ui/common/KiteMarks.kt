@@ -26,10 +26,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -212,20 +218,145 @@ fun Tail(
     }
 }
 
-/** 分段小标题（等你、正在做、最近结果）：13/20，600，墨二。朗读时是标题。 */
+/**
+ * 分段标题（等你、正在做、最近结果）：17/24 粗体墨色，是首页各段的路标；后面跟这一段有几件（[count]，墨二）。
+ * 朗读时是标题。分段本身靠白卡和纸色空隙（[cardSegment]），不靠标题。
+ */
 @Composable
 fun SectionHeader(
     text: String,
     modifier: Modifier = Modifier,
+    count: Int? = null,
 ) {
-    Text(
-        text,
-        modifier.semantics { heading() },
-        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp),
-        fontWeight = FontWeight.SemiBold,
-        color = DesignTheme.colors.textSecondary,
-    )
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text,
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleLarge.copy(lineHeight = 24.sp),
+            fontWeight = FontWeight.Bold,
+            color = DesignTheme.colors.text,
+        )
+        if (count != null && count > 0) {
+            Text(
+                count.toString(),
+                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
+                fontWeight = FontWeight.SemiBold,
+                color = DesignTheme.colors.textSecondary,
+                modifier = Modifier.testTag(SECTION_COUNT_TAG),
+            )
+        }
+    }
 }
+
+/** 一张白卡在 LazyColumn 里拆成几项时，这一项在卡里的位置。 */
+enum class CardEdge {
+    /** 只有这一项，四角都圆。 */
+    SINGLE,
+
+    /** 第一项：上面两个角圆。 */
+    TOP,
+
+    /** 中间：没有圆角，只画左右两边的描边。 */
+    MIDDLE,
+
+    /** 最后一项：下面两个角圆。 */
+    BOTTOM,
+    ;
+
+    companion object {
+        /** 一张卡里第 [index] 项（共 [count] 项）的位置。 */
+        fun of(
+            index: Int,
+            count: Int,
+        ): CardEdge =
+            when {
+                count <= 1 -> SINGLE
+                index == 0 -> TOP
+                index == count - 1 -> BOTTOM
+                else -> MIDDLE
+            }
+    }
+}
+
+/**
+ * 首页的白卡（设计规格「分隔」）：白底、1dp 描边、18dp 圆角。一张卡的几行是 LazyColumn 里的几项，
+ * 每一项按 [edge] 画自己那一段的底色和描边，拼起来是一张完整的卡，接缝处不画线。卡里行与行之间的细线由行自己画。
+ */
+fun Modifier.cardSegment(
+    edge: CardEdge,
+    fill: Color,
+    border: Color,
+    radius: Dp = CARD_RADIUS,
+): Modifier {
+    val shape =
+        when (edge) {
+            CardEdge.SINGLE -> RoundedCornerShape(radius)
+            CardEdge.TOP -> RoundedCornerShape(topStart = radius, topEnd = radius)
+            CardEdge.MIDDLE -> RectangleShape
+            CardEdge.BOTTOM -> RoundedCornerShape(bottomStart = radius, bottomEnd = radius)
+        }
+    return clip(shape).background(fill).drawWithContent {
+        drawContent()
+        val w = 1.dp.toPx()
+        val h = w / 2
+        val r = radius.toPx()
+        val right = size.width - h
+        val bottom = size.height - h
+        val stroke = Stroke(width = w)
+        when (edge) {
+            CardEdge.SINGLE ->
+                drawRoundRect(
+                    border,
+                    topLeft = Offset(h, h),
+                    size = Size(size.width - w, size.height - w),
+                    cornerRadius = CornerRadius(r - h),
+                    style = stroke,
+                )
+            CardEdge.TOP -> {
+                val path =
+                    Path().apply {
+                        moveTo(h, size.height)
+                        lineTo(h, r)
+                        arcTo(Rect(h, h, 2 * r - h, 2 * r - h), 180f, 90f, false)
+                        lineTo(size.width - r, h)
+                        arcTo(Rect(size.width - 2 * r + h, h, right, 2 * r - h), 270f, 90f, false)
+                        lineTo(right, size.height)
+                    }
+                drawPath(path, border, style = stroke)
+            }
+            CardEdge.MIDDLE -> {
+                drawLine(border, Offset(h, 0f), Offset(h, size.height), strokeWidth = w)
+                drawLine(border, Offset(right, 0f), Offset(right, size.height), strokeWidth = w)
+            }
+            CardEdge.BOTTOM -> {
+                val path =
+                    Path().apply {
+                        moveTo(h, 0f)
+                        lineTo(h, size.height - r)
+                        arcTo(Rect(h, size.height - 2 * r + h, 2 * r - h, bottom), 180f, -90f, false)
+                        lineTo(size.width - r, bottom)
+                        arcTo(Rect(size.width - 2 * r + h, size.height - 2 * r + h, right, bottom), 90f, -90f, false)
+                        lineTo(right, 0f)
+                    }
+                drawPath(path, border, style = stroke)
+            }
+        }
+    }
+}
+
+/** 白卡的圆角。 */
+val CARD_RADIUS = 18.dp
+
+/** 白卡里行与行之间的细线：画在行的顶上（卡里第一行不画）。 */
+fun Modifier.cardRowDivider(
+    show: Boolean,
+    color: Color,
+): Modifier =
+    if (!show) {
+        this
+    } else {
+        drawBehind { drawLine(color, Offset(0f, 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), strokeWidth = 1.dp.toPx()) }
+    }
 
 /**
  * 色带：一页里换一段（首页「正在做」和「最近结果」之间等）。8dp 通栏，上下各留 [spacing]。
@@ -350,4 +481,7 @@ fun Modifier.tinted(): Modifier = background(DesignTheme.colors.tint)
 
 const val TAIL_TAG = "tail"
 const val SECTION_BAND_TAG = "section-band"
+
+/** 分段标题后面的数量。 */
+const val SECTION_COUNT_TAG = "section-count"
 const val CENTERED_LINE_TAG = "centered-line"

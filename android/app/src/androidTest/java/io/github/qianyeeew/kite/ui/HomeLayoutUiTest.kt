@@ -159,7 +159,8 @@ class HomeLayoutUiTest {
         compose.onNodeWithTag("running:first/working").assertIsDisplayed()
         // 正在做的会话不在最近结果里重复出现
         compose.onNodeWithTag("recent:first/working").assertDoesNotExist()
-        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag(SECTION_BAND_TAG))
+        // 正在做和最近结果各是一张白卡，中间是纸色空隙，不再有色带
+        compose.onAllNodesWithTag(SECTION_BAND_TAG, useUnmergedTree = true).assertCountEquals(0)
         compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("recent:first/tools"))
         compose.onNodeWithText(text(R.string.home_section_recent)).assertIsDisplayed()
         compose.onNodeWithText("工具脚本").assertIsDisplayed()

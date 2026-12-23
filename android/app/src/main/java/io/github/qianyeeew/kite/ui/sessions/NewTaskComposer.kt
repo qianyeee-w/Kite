@@ -147,20 +147,21 @@ internal fun NewTaskBar(
     onClick: () -> Unit,
 ) {
     val colors = DesignTheme.colors
-    val shape = RoundedCornerShape(27.dp)
+    val shape = RoundedCornerShape(28.dp)
+    // 浮在内容上面：不再是一条贴底的灰栏，靠阴影和描边从纸上浮起来（深色下阴影看不出，靠描边）
     Column(Modifier.fillMaxWidth().background(colors.page)) {
-        DesignDivider()
         Row(
             Modifier
-                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
+                .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 14.dp)
                 .fillMaxWidth()
-                .height(54.dp)
+                .height(56.dp)
+                .shadow(12.dp, shape, ambientColor = colors.floatShadow, spotColor = colors.floatShadow)
                 .clip(shape)
                 .background(colors.panel, shape)
                 .border(if (targeted) 1.5.dp else 1.dp, if (targeted) colors.text else colors.panelBorder, shape)
                 .clickable(enabled = enabled, onClickLabel = hint, role = Role.Button, onClick = onClick)
                 .alpha(if (enabled) 1f else DISABLED)
-                .padding(start = 20.dp, end = 7.dp)
+                .padding(start = 20.dp, end = 8.dp)
                 .testTag("home-new-session"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
