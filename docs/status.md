@@ -4,7 +4,7 @@
 
 > 给新加入的 agent：读完根目录的 `AGENTS.md` 后读这一份。它记录项目做到了哪里、我们怎么协作，以及开发中踩过的坑。每完成一个阶段或做出重要决定，都要更新这份文件。
 
-最后更新：2026-12-07（界面规格「放线」K1–K9、P1–P3 全部完成，用户真机走查通过；线 B 真机验收通过，ADR 0015–0017 这一阶段结束；线 B：host B1–B3 完成；中继线 A 验收通过；中继 App 端 A3；中继电脑端 A2；中继服务端 A1；协议加入多 agent 和中继；抽出 packages/core；改名为 Kite；发布 v0.1.0；确定下一阶段：改名 Kite、中继、多 agent，ADR 0015–0017；rc.2 走查的问题修进 rc.3；新版界面第一批 A1–A7 和第二批 B1–B6 全部完成，第三批 C1 完成，下一项 C2（图片附件）；M3 进行中：T1–T5 完成，`v0.1.0-rc.1` 已发布；新增开发优先级建议）
+最后更新：2026-12-23（功能区区分度：配色台阶、首页白卡、会话页顶栏，等用户真机看；界面规格「放线」K1–K9、P1–P3 全部完成，用户真机走查通过；线 B 真机验收通过，ADR 0015–0017 这一阶段结束；线 B：host B1–B3 完成；中继线 A 验收通过；中继 App 端 A3；中继电脑端 A2；中继服务端 A1；协议加入多 agent 和中继；抽出 packages/core；改名为 Kite；发布 v0.1.0；确定下一阶段：改名 Kite、中继、多 agent，ADR 0015–0017；rc.2 走查的问题修进 rc.3；新版界面第一批 A1–A7 和第二批 B1–B6 全部完成，第三批 C1 完成，下一项 C2（图片附件）；M3 进行中：T1–T5 完成，`v0.1.0-rc.1` 已发布；新增开发优先级建议）
 
 ## 1. 进度
 
@@ -17,6 +17,14 @@
 | **M3 v1 发布** | **完成**（`v0.1.0` 已发布，清单还剩两项没勾） | `docs/plans/m3-release.md` |
 
 **当前进度（2026-12-07）**：`v0.1.0` 已发布（M3 还剩两项没勾，见下面「发布 v0.1.0」）。之后的几项都已完成：改名 Kite、中继（线 A，用户验收通过）、host（线 B，B1–B3 在 `main` 上，2026-12-01 用户按 [`plans/host-device-verification.md`](plans/host-device-verification.md) 真机验收通过）、界面规格「放线」（K1–K9、P1–P3，用户真机走查通过，2026-12-07 经 PR #14 合进 `main`）。这些都还没有发新版本。**通知里直接审批（2026-12-07，ADR 0018）已完成，用户真机验收通过**：审批通知带「拒绝」「允许」（agent 给了时还有「以后都允许」，先确认），提问通知带「解锁后回答」；锁屏时两道解锁检查，解锁后在线、事项还在才提交，不重试不排队。方案、做法和真机验收清单在 [`plans/notification-actions.md`](plans/notification-actions.md)。**准备发 v0.2.0（2026-12-07，用户确认）**：host 和 App、插件共用版本号一起发布（ADR 0019，发布工作流多打 `kite-host-X.Y.Z.tgz`），CHANGELOG 写好 0.2.0 一节，README 补上 host 和中继，版本号改为 `0.2.0-rc.1`。开发分支已经由 PR #14 合进 `main`。**之后的小改动（2026-12-08）**：会话页的审批和提问票据可以「收起」成一行黄条，先翻看上面的运行过程（设计规格 `design/kite-concept/README.md` 第 7 屏）；host 把 agent 返回的 JSON-RPC 错误截断、脱敏后写进本机日志（`security.md`「host」一节）。另外补上了只在本地、没进 `main` 的两个提交：host 真机验收的记录，修正过时的界面测试。下一步（每步先问用户）：推标签 `v0.2.0-rc.1`，用户走查后发正式版。
+
+**功能区区分度（2026-12-23，分支 `claude/project-thread-yifrup`，基于 `feat/attention-fold`）**：用户觉得手机上各功能区一眼分不开，又不想多加颜色。先做了改前改后的静态稿（私有画布 https://claude.ai/artifact/8vfEo9A34UeuRsjQHfZcse ，带每一屏的控件清单），用户看后说「开始改」。只改样式和排列，不删功能，分四个提交：
+- 配色：拉开纸、白卡和描边的明暗台阶，新增「卡内线」`cardDivider`；`DesignColorsTest` 新增白卡、描边对纸的最低对比度。
+- 首页：每段收进白卡（「最近结果」每个项目组一张），段标题 17 号粗体带数量，去掉「正在做」和「最近结果」之间的色带，底部新任务输入框改成带阴影的浮起胶囊。
+- 会话页：过程那一行改成浅灰圆角块，改动卡片的标题行用浅底。
+- 会话页（单独一个提交，真机看后不喜欢可以直接 revert）：顶栏和计划条白底；正在跑的一步放进输入框顶部的浅色带（长按菜单、另开确认、只读时仍在对话末尾）。
+
+静态稿里轮次上方的「DSH 回复」标签是新元素，没做。规格已同步到 `design/kite-concept/README.md` 第 4 节和第 7 节。云端没有 Android SDK，`test`、`lint ktlintCheck`、`assembleDebug` 靠 GitHub 上手动触发的 android 工作流；改过的界面测试（`HomeLayoutUiTest`、`ChatContentUiTest`）在 `androidTest`，要接手机跑。还没开 PR，等用户真机看过再定。
 
 创建／导入项目（[`plans/project-create-import.md`](plans/project-create-import.md)）和 Android 视觉改版（[`plans/android-visual-refresh.md`](plans/android-visual-refresh.md)）已实现，自动化检查都通过。还差的人工验证并入 M3：Windows Desktop 上创建／导入的手动流程并入 T7；视觉改版的人工走查和截图并入 T6。M3 的范围仍是自用、私有仓库、中文文档。
 
