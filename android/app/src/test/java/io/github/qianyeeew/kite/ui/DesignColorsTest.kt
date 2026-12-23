@@ -13,11 +13,12 @@ class DesignColorsTest {
         val c = LightDesignColors
         val expected =
             mapOf(
-                "page" to (c.page to 0xF2F4F7),
+                "page" to (c.page to 0xEAEDF2),
                 "panel" to (c.panel to 0xFFFFFF),
-                "panelBorder" to (c.panelBorder to 0xDDE1E8),
+                "panelBorder" to (c.panelBorder to 0xD3D8E0),
                 "focusBorder" to (c.focusBorder to 0x2448D8),
-                "divider" to (c.divider to 0xDDE1E8),
+                "divider" to (c.divider to 0xD3D8E0),
+                "cardDivider" to (c.cardDivider to 0xE7EAEF),
                 "text" to (c.text to 0x161B2E),
                 "textSecondary" to (c.textSecondary to 0x565D72),
                 "kite" to (c.kite to 0xFFC83D),
@@ -26,10 +27,10 @@ class DesignColorsTest {
                 "dangerMark" to (c.dangerMark to 0xC8371D),
                 "run" to (c.run to 0x2E5BFF),
                 "link" to (c.link to 0x2448D8),
-                "band" to (c.band to 0xE6E9EF),
-                "tint" to (c.tint to 0xF4F5F8),
-                "userBubble" to (c.userBubble to 0xE1E6F3),
-                "stepMuted" to (c.stepMuted to 0x8B93A6),
+                "band" to (c.band to 0xDFE3EA),
+                "tint" to (c.tint to 0xF4F6F9),
+                "userBubble" to (c.userBubble to 0xDCE4F8),
+                "stepMuted" to (c.stepMuted to 0x767E92),
                 "diffAdded" to (c.diffAdded to 0xE3F3E7),
                 "diffRemoved" to (c.diffRemoved to 0xFCE8E3),
             )
@@ -41,9 +42,10 @@ class DesignColorsTest {
         val c = DarkDesignColors
         val expected =
             mapOf(
-                "page" to (c.page to 0x10131C),
-                "panel" to (c.panel to 0x191D29),
-                "divider" to (c.divider to 0x262C3B),
+                "page" to (c.page to 0x0E1119),
+                "panel" to (c.panel to 0x1B2030),
+                "divider" to (c.divider to 0x2A3143),
+                "cardDivider" to (c.cardDivider to 0x262C3D),
                 "text" to (c.text to 0xE9ECF3),
                 "textSecondary" to (c.textSecondary to 0xA3AABB),
                 "kite" to (c.kite to 0xFFC83D),
@@ -51,7 +53,7 @@ class DesignColorsTest {
                 "danger" to (c.danger to 0xFF876B),
                 "run" to (c.run to 0x7D9BFF),
                 "link" to (c.link to 0x8FA8FF),
-                "band" to (c.band to 0x191D29),
+                "band" to (c.band to 0x1B2030),
             )
         expected.forEach { (name, pair) -> assertEquals(name, Color(0xFF000000 or pair.second.toLong()), pair.first) }
     }
