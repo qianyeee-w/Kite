@@ -29,8 +29,11 @@ import io.github.qianyeeew.kite.ui.attention.Resolution
 import io.github.qianyeeew.kite.ui.chat.pendingAttention
 import io.github.qianyeeew.kite.ui.common.toPhoneTime
 import io.github.qianyeeew.kite.ui.hosts.MachineGroup
+import io.github.qianyeeew.kite.ui.hosts.StatusTone
 import io.github.qianyeeew.kite.ui.hosts.groupByMachine
 import io.github.qianyeeew.kite.ui.hosts.machineKeys
+import io.github.qianyeeew.kite.ui.hosts.menuStatus
+import io.github.qianyeeew.kite.ui.hosts.offersRepair
 import io.github.qianyeeew.kite.ui.hosts.statusOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -104,6 +107,18 @@ data class HomeState(
 
     /** 显示的几次配对（筛选到一台电脑时是它的几次配对）。 */
     val shown: List<HostSlice> = activeFilter?.let { key -> hosts.filter { it.machine == key } } ?: hosts
+
+    /**
+     * 要在首页最上面写连接状态的几次配对。还有电脑连着时，连不上的不写（只在顶栏加个小点，见 [hiddenProblem]）；
+     * 证书不匹配、需要重新配对的始终写：它们不会自己恢复，要用户处理。
+     */
+    val bannerHosts: List<HostSlice> =
+        shown.any { it.online }.let { anyOnline ->
+            shown.filter { !it.online && (!anyOnline || it.status.offersRepair) }
+        }
+
+    /** 没写在首页上的连接问题里最要紧的一种，顶栏的小点用它的颜色；没有时为 null。 */
+    val hiddenProblem: StatusTone? = (shown - bannerHosts.toSet()).mapNotNull { menuStatus(it.status)?.tone }.maxOrNull()
 
     /** 显示的电脑上的所有会话。 */
     val sessions: List<HostSession> = shown.flatMap { host -> host.sessions.map { HostSession(host.hostId, it) } }

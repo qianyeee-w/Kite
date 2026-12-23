@@ -169,6 +169,21 @@ internal fun agentLabel(
     }
 }
 
+/**
+ * 会话列表的行（正在做、最近结果、所有会话）里写的 agent 名字：DSH 的不写，直接写它在做什么或结果，
+ * 别的 agent 才写（[agentLabel]），免得每一行都以同一个名字开头。票据和会话页里仍写全名。
+ */
+@Composable
+internal fun rowAgentLabel(
+    state: HomeState,
+    hostId: String,
+    agent: String?,
+): String? {
+    val agents = state.host(hostId)?.agents.orEmpty()
+    val id = (agents.firstOrNull { it.id == agent } ?: agents.firstOrNull())?.id
+    return if (id == AgentInfo.DSH) null else agentLabel(state, hostId, agent)
+}
+
 /** agent 的名字用正文色 600，后面的话用 [color]。 */
 @Composable
 internal fun agentSentence(
@@ -349,6 +364,9 @@ internal fun RecentGroupHeader(
 /** 项目组标题里项目名后面那句最宽多少：电脑名再长也不挤项目名。 */
 private val GROUP_NOTE_MAX = 120.dp
 
+/** 「＋」占的宽高；没有「＋」的组标题按它留空，右边的字才对得齐。 */
+internal val PLUS_RING_SIZE = 44.dp
+
 /** 项目组标题右边的「＋」：44 的点击区，里面一个 30 的细圈，按下时圈缩小。[targeted]：新任务要放进这个项目，圈里垫一层浅填充。 */
 @Composable
 internal fun PlusRing(
@@ -361,7 +379,7 @@ internal fun PlusRing(
     val source = remember { MutableInteractionSource() }
     Box(
         modifier
-            .size(44.dp)
+            .size(PLUS_RING_SIZE)
             .clip(CircleShape)
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },

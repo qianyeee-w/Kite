@@ -19,6 +19,7 @@ import io.github.qianyeeew.kite.data.live.LinkStatus
 import io.github.qianyeeew.kite.data.live.OfflineReason
 import io.github.qianyeeew.kite.data.live.PairingReason
 import io.github.qianyeeew.kite.ui.FakePairer.Companion.host
+import io.github.qianyeeew.kite.ui.hosts.StatusTone
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -133,6 +134,39 @@ class HomeViewModelTest {
             vm.chooseFilter(null)
             assertNull(withTimeout(5_000) { vm.state.first { it?.filter == null } }!!.activeFilter)
         }
+
+    /** 还有电脑连着时，连不上的不占首页，只有顶栏的小点；重连时在「连接中」和「连不上」之间来回变，结果一样。 */
+    @Test
+    fun anUnreachableComputerIsOnlyADotWhileAnotherIsOnline() {
+        val good = HostSlice("h1", "台式机", LinkStatus.Online(HostAddress("10.0.0.1", 3190)))
+        for (status in listOf(LinkStatus.Offline(OfflineReason.UNREACHABLE, 1_000), LinkStatus.Connecting)) {
+            val bad = HostSlice("h2", "笔记本", status)
+            val home = HomeState(listOf(good, bad))
+            assertEquals(emptyList<HostSlice>(), home.bannerHosts)
+            assertEquals(StatusTone.NORMAL, home.hiddenProblem)
+            // 只看这一台、或者一台都没连上：写完整的说明，不再加点
+            for (alone in listOf(home.copy(filter = "h2"), HomeState(listOf(bad)))) {
+                assertEquals(listOf(bad), alone.bannerHosts)
+                assertNull(alone.hiddenProblem)
+            }
+        }
+        val old = HostSlice("h3", "旧电脑", LinkStatus.DshIncompatible("9.0.0"))
+        assertEquals(StatusTone.WAITING, HomeState(listOf(good, old)).hiddenProblem)
+        assertNull(HomeState(listOf(good)).hiddenProblem)
+        assertEquals(emptyList<HostSlice>(), HomeState(listOf(good)).bannerHosts)
+    }
+
+    /** 【反向】证书不匹配、配对失效不能悄悄藏起来：别的电脑连着时也要写在首页上。 */
+    @Test
+    fun aRefusedOrRevokedComputerIsAlwaysShown() {
+        val good = HostSlice("h1", "台式机", LinkStatus.Online(HostAddress("10.0.0.1", 3190)))
+        for (status in listOf(LinkStatus.FingerprintMismatch(), LinkStatus.NeedsPairing(PairingReason.TOKEN_REVOKED))) {
+            val bad = HostSlice("h2", "笔记本", status)
+            val home = HomeState(listOf(good, bad))
+            assertEquals(listOf(bad), home.bannerHosts)
+            assertNull(home.hiddenProblem)
+        }
+    }
 
     /** 新任务默认开在上次那台电脑上，它没连上时换成在线的；点过项目组的「＋」就开在那个项目的电脑上。 */
     @Test

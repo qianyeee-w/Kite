@@ -27,6 +27,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -63,6 +64,7 @@ import io.github.qianyeeew.kite.data.api.TurnResult
 import io.github.qianyeeew.kite.data.api.Workspace
 import io.github.qianyeeew.kite.data.host.HostAddress
 import io.github.qianyeeew.kite.data.live.LinkStatus
+import io.github.qianyeeew.kite.data.live.OfflineReason
 import io.github.qianyeeew.kite.ui.attention.AttentionCardActions
 import io.github.qianyeeew.kite.ui.attention.HOME_TICKET_COUNTER_TAG
 import io.github.qianyeeew.kite.ui.attention.HOME_TICKET_OPEN_TAG
@@ -154,7 +156,8 @@ class HomeLayoutUiTest {
         // 等得最久的在最上面：审批先到，提问排在后面，只露出「下一件」
         compose.onNodeWithText(text(R.string.attention_run)).assertIsDisplayed()
         compose.onNodeWithText("./gradlew test").assertIsDisplayed()
-        compose.onNodeWithTag(HOME_TICKET_COUNTER_TAG).assertIsDisplayed()
+        // 「1 / N」在可点的标题里面，合并的语义树上找不到它
+        compose.onNodeWithTag(HOME_TICKET_COUNTER_TAG, useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithTag(HOME_NEXT_TAG).assertTextEquals(context.getString(R.string.home_ticket_next, "导入旧笔记"))
         compose.onNodeWithText("要保留旧笔记原来的时间戳吗？").assertDoesNotExist()
         compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("running:first/working"))
@@ -348,6 +351,55 @@ class HomeLayoutUiTest {
         }
     }
 
+    /** 会话列表里 DSH 的行不写 agent 名字，直接写结果；别的 agent 的行才写。 */
+    @Test fun onlyAgentsOtherThanDshAreNamedInTheRows() {
+        val dsh = AgentInfo(AgentInfo.DSH, "DeepSeek Harness")
+
+        fun done(
+            id: String,
+            agent: String?,
+        ) = SessionSummary(id, workspaceId = "p1", title = id, updatedAt = 0, lastTurn = LastTurn(TurnResult.STOPPED, 0), agent = agent)
+        val list = listOf(done("by-dsh", dsh.id), done("by-default", null), done("by-claude", claude.id))
+        render(list = list, attention = emptyMap(), agents = listOf(dsh, claude), grouping = HomeGrouping.TIME)
+        val stopped = text(R.string.turn_stopped)
+        listOf("by-dsh" to stopped, "by-default" to stopped, "by-claude" to "Claude Code $stopped").forEach { (id, line) ->
+            compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("recent:first/$id"))
+            compose.onNodeWithTag("recent-line:first/$id", useUnmergedTree = true).assertTextEquals(line)
+        }
+        save("home-agent-names")
+    }
+
+    /** 所有会话：项目名不重复时标题下面不写电脑名和路径；两台电脑上有同名的项目时写电脑名。 */
+    @Test fun allSessionsNameTheComputerOnlyForRepeatedProjects() {
+        val list = listOf(SessionSummary("a", workspaceId = "p1", updatedAt = 2), SessionSummary("b", workspaceId = "p2", updatedAt = 1))
+        val second = HostSlice("second", "笔记本", online, sessions = list.take(1), workspaces = workspaces)
+        renderAll(list, others = listOf(second))
+        compose.onNodeWithTag("all-group-note:project:first/p1", useUnmergedTree = true).assertTextEquals("开发电脑")
+        compose.onNodeWithTag("all-group-note:project:second/p1", useUnmergedTree = true).assertTextEquals("笔记本")
+        compose.onNodeWithTag("all-group:project:first/p2").assertIsDisplayed()
+        compose.onNodeWithTag("all-group-note:project:first/p2", useUnmergedTree = true).assertDoesNotExist()
+        save("all-sessions-repeated")
+    }
+
+    /** 所有会话：没有「＋」的组（不在任何项目里的）也留出「＋」的位置，会话数和别的组右对齐。 */
+    @Test fun allSessionsCountsLineUpWithAndWithoutThePlus() {
+        renderAll(
+            list =
+                listOf(
+                    SessionSummary("in-project", workspaceId = "p1", title = "项目里的", updatedAt = 2),
+                    SessionSummary("loose", title = "没放进项目的", updatedAt = 1),
+                ),
+        )
+        compose.onAllNodes(hasTestTag("all-new-task:project:first/p1")).assertCountEquals(1)
+        val counts =
+            compose
+                .onAllNodesWithText(context.getString(R.string.all_sessions_count, 1), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .map { it.boundsInRoot.right }
+        assertEquals(2, counts.size)
+        assertEquals(counts[0], counts[1], 1f)
+    }
+
     /** 多台电脑时顶栏写「全部电脑」，点了可以只看一台，也可以回到全部电脑（落地方案 K5）。 */
     @Test fun hostMenuFiltersComputers() {
         val filters = mutableListOf<String?>()
@@ -401,7 +453,23 @@ class HomeLayoutUiTest {
         save("home-two-computers")
     }
 
-    /** 一台电脑没连上：最上面写它的名字和状态，它的会话照上次的内容显示；另一台照常能开新任务。 */
+    /** 一台电脑连不上、另一台连着：首页上不占地方，只在顶栏加个小点；电脑列表里写着「连不上」，它的会话还在。 */
+    @Test fun anUnreachableComputerOnlyAddsADotWhileAnotherIsOnline() {
+        render(
+            list = sessions.filter { it.status != SessionStatus.WAITING },
+            attention = emptyMap(),
+            others = listOf(laptop(status = LinkStatus.Offline(OfflineReason.UNREACHABLE, 1_000))),
+        )
+        compose.onNodeWithTag("home-status:second").assertDoesNotExist()
+        compose.onNodeWithTag("home-offline-dot", useUnmergedTree = true).assertIsDisplayed()
+        save("home-offline-dot")
+        compose.onNodeWithTag("home-host").performClick()
+        compose.onNodeWithTag("home-host:second").assertTextContains(text(R.string.host_menu_unreachable))
+        compose.runOnIdle { back!!.onBackPressed() }
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("recent:second/note"))
+    }
+
+    /** 一台电脑的证书不匹配：别的电脑连着也要写。最上面写它的名字和状态，它的会话照上次的内容显示；另一台照常能开新任务。 */
     @Test fun anOfflineComputerIsNamedAndDoesNotBlockTheOthers() {
         render(others = listOf(laptop(status = LinkStatus.FingerprintMismatch())))
         compose.onNodeWithTag("home-status:second").assertIsDisplayed()
@@ -597,8 +665,8 @@ class HomeLayoutUiTest {
     }
 
     /**
-     * 点项目组名右边的加号：输入框直接展开、选中这个项目，写好后建在这个项目里。
-     * 返回键先收起，底部提示「在 <项目> 工作区新建任务」；再按一次取消这次的项目。
+     * 点项目组名右边的加号：输入框直接展开，项目已经定了，只写它的名字和位置、不能选，写好后建在这个项目里。
+     * 返回键先收起，底部提示「在 <项目> 工作区新建任务」；再按一次取消这次的项目，之后从底部打开又能选项目。
      */
     @Test fun plusOnAProjectGroupTargetsThatProject() {
         val started = mutableListOf<Pair<String, ProjectPick>>()
@@ -622,17 +690,28 @@ class HomeLayoutUiTest {
         compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("group:project:first/p2"))
         compose.onNodeWithTag("group-new-task:project:first/p2").performClick()
         compose.onNodeWithTag("new-task").assertIsDisplayed()
-        compose.onNodeWithTag("new-task-where", useUnmergedTree = true).assertTextEquals("开发电脑 E:/tools")
+        assertPinned("工具脚本", "开发电脑 E:/tools")
         compose.onNodeWithTag("new-task-input").assertIsFocused()
         save("new-task-target")
         // 返回键先收起，项目还留着；再按一次取消
         compose.runOnIdle { back!!.onBackPressed() }
         compose.onNodeWithTag("new-task").assertDoesNotExist()
         barText().assertTextEquals(context.getString(R.string.new_task_in_project, "工具脚本"))
+        compose.onNodeWithTag("home-new-session").performClick()
+        assertPinned("工具脚本", "开发电脑 E:/tools")
+        compose.runOnIdle { back!!.onBackPressed() }
         compose.runOnIdle { back!!.onBackPressed() }
         barText().assertTextEquals(text(R.string.home_new_task))
+        compose.onNodeWithTag("home-new-session").performClick()
+        compose.onNodeWithTag("new-task-pinned").assertDoesNotExist()
+        // 取消以后自己选的项目不算定下的，还能换
+        compose.onNodeWithTag("new-task-project:first/p2").performClick()
+        compose.onNodeWithTag("new-task-project:first/p1").assertIsDisplayed()
+        compose.onNodeWithTag("new-task-more").assertExists()
+        compose.runOnIdle { back!!.onBackPressed() }
+        compose.runOnIdle { back!!.onBackPressed() }
         compose.onNodeWithTag("group-new-task:project:first/p2").performClick()
-        compose.runOnIdle { assertEquals(2, expanded) }
+        compose.runOnIdle { assertEquals(4, expanded) }
         compose.onNodeWithTag("new-task-hint").assertDoesNotExist()
         compose.onNodeWithTag("new-task-start").assertIsNotEnabled()
         compose.onNodeWithTag("new-task-input").performTextInput("清理脚本")
@@ -643,11 +722,32 @@ class HomeLayoutUiTest {
     /** 从「所有会话」点加号回来：输入框展开一次，收起后不会自己再展开。 */
     @Test fun aRequestFromAllSessionsOpensTheNewTaskOnce() {
         var request by mutableStateOf(true)
-        render(openNewTask = { request }, onNewTaskOpened = { request = false })
+        render(
+            openNewTask = { request },
+            onNewTaskOpened = { request = false },
+            newTask = { NewTaskState(project = ProjectPick.Existing(workspaces[1])) },
+        )
         compose.onNodeWithTag("new-task").assertIsDisplayed()
+        assertPinned("工具脚本", "开发电脑 E:/tools")
         compose.runOnIdle { assertEquals(false, request) }
         compose.onNodeWithTag("new-task-scrim").performClick()
         compose.onNodeWithTag("new-task").assertDoesNotExist()
+    }
+
+    /** 从「＋」进来时只能交给项目所在电脑上的 agent：选别的电脑上的会换掉项目。 */
+    @Test fun aPinnedProjectOnlyOffersTheAgentsOnItsComputer() {
+        var task by mutableStateOf(NewTaskState())
+        render(
+            agents = listOf(claude, AgentInfo("codex", "Codex")),
+            others = listOf(laptop()),
+            newTask = { task },
+            onTargetProject = { _, workspace -> task = task.copy(project = ProjectPick.Existing(workspace)) },
+        )
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("group:project:first/p2"))
+        compose.onNodeWithTag("group-new-task:project:first/p2").performClick()
+        compose.onNodeWithTag("new-task-agent").performClick()
+        compose.onNodeWithTag("new-task-agent:first/codex").assertIsDisplayed()
+        compose.onNodeWithTag("new-task-agent:second/claude-code").assertDoesNotExist()
     }
 
     /** 各组的「＋」在同一条竖线上，和项目名长短、有没有「今天 N 个结果」无关；电脑名再长，不同名的项目也不写它。 */
@@ -836,12 +936,25 @@ class HomeLayoutUiTest {
         compose.onNodeWithTag("new-task-error").assertIsDisplayed()
     }
 
+    /** 只有一台电脑、又没连上：最上面写原因，不能开新任务，上次的会话还在。 */
     @Test fun disconnectedHostCannotCreateSessionButRetainsCachedConversations() {
-        render(offline = true)
+        render(offline = true, others = emptyList())
         compose.onNodeWithTag("home-new-session").assertIsNotEnabled()
         compose.onNodeWithTag("home-status:first").assertIsDisplayed()
         compose.onNodeWithText("检查连接恢复逻辑").assertIsDisplayed()
         compose.onNodeWithTag("home-list").performScrollToNode(hasText("清理临时目录"))
+    }
+
+    /** 项目已经定了：写着它的名字和位置，没有可选的项目和「更多」。 */
+    private fun assertPinned(
+        name: String,
+        where: String,
+    ) {
+        compose.onNodeWithTag("new-task-pinned").assertTextEquals(name)
+        compose.onNodeWithTag("new-task-where").assertTextEquals(where)
+        compose.onNodeWithTag("new-task-project:first/p1").assertDoesNotExist()
+        compose.onNodeWithTag("new-task-project:first/p2").assertDoesNotExist()
+        compose.onNodeWithTag("new-task-more").assertDoesNotExist()
     }
 
     /** 收起的新任务输入框里的文字。它被合并进了整条输入框的按钮语义，要在未合并的树里找。 */
@@ -942,10 +1055,11 @@ class HomeLayoutUiTest {
 
     private fun renderAll(
         list: List<SessionSummary>,
+        others: List<HostSlice> = emptyList(),
         onSession: (String, String) -> Unit = { _, _ -> },
         onNewTask: (String, Workspace) -> Unit = { _, _ -> },
     ) {
-        val state = HomeState(listOf(HostSlice("first", "开发电脑", online, sessions = list, workspaces = workspaces)))
+        val state = HomeState(listOf(HostSlice("first", "开发电脑", online, sessions = list, workspaces = workspaces)) + others)
         compose.setContent {
             KiteTheme { AllSessionsContent(state, onBack = {}, onOpenSession = onSession, onNewTask = onNewTask) }
         }

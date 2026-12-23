@@ -7,7 +7,7 @@ import io.github.qianyeeew.kite.R
 import io.github.qianyeeew.kite.data.live.LinkStatus
 import io.github.qianyeeew.kite.ui.DesignTheme
 
-/** 状态文字的颜色（设计规格 7.7）：次要文字、等你（字）、危险。 */
+/** 状态文字的颜色（设计规格 7.7）：次要文字、等你（字）、危险。按要紧程度从轻到重排，首页取最重的一种。 */
 enum class StatusTone { NORMAL, WAITING, DANGER }
 
 data class StatusText(

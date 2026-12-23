@@ -10,6 +10,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -77,7 +78,8 @@ class PairingSecurityUiTest {
         compose.onNodeWithTag("host-rename").assertDoesNotExist()
         // 「重新配对」先选方式，「移除这台电脑」先确认
         compose.onNodeWithTag("refused-repair").performClick()
-        compose.onNodeWithText(text(R.string.repair_method_title)).assertExists()
+        // 弹窗标题和页面上的按钮都叫「重新配对」，按标签排除按钮
+        compose.onNode(hasText(text(R.string.repair_method_title)) and !hasTestTag("refused-repair")).assertExists()
     }
 
     /** 已拒绝连接页上没有继续连接的入口（红线第 2 条）：能点的只有返回、重新配对、移除这台电脑。 */

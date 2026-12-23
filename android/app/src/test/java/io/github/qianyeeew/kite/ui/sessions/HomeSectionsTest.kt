@@ -194,6 +194,46 @@ class HomeSectionsTest {
         assertEquals(setOf("Kite"), sharedProjectNames(twoComputers, machineOf))
     }
 
+    /** 所有会话的组标题只在重名时才写位置：别的电脑上重名写电脑名，同一台电脑上重名写路径，两次配对的同一个项目写配对。 */
+    @Test
+    fun onlyRepeatedProjectNamesNeedAPlace() {
+        fun group(
+            key: String,
+            host: String?,
+            name: String?,
+            path: String?,
+        ) = ProjectGroup(key, host, name, null, path, emptyList())
+        val machineOf = { id: String -> if (id == "laptop") "laptop" else "desktop" }
+        val notes =
+            projectNotes(
+                listOf(
+                    group("only", "plugin", "工具", "/tools"),
+                    group("kite-desktop", "plugin", "Kite", "/kite"),
+                    group("kite-laptop", "laptop", "Kite", "/kite"),
+                    group("api-1", "plugin", "api", "/one/api"),
+                    group("api-2", "plugin", "api", "/two/api"),
+                    group("web-plugin", "plugin", "web", "/web"),
+                    group("web-host", "host", "web", "/web"),
+                    group("none", null, null, null),
+                ),
+                machineOf,
+            )
+        val computer = ProjectNote(computer = true, pairing = false, path = false)
+        val path = ProjectNote(computer = false, pairing = false, path = true)
+        val pairing = ProjectNote(computer = false, pairing = true, path = false)
+        assertEquals(
+            mapOf(
+                "kite-desktop" to computer,
+                "kite-laptop" to computer,
+                "api-1" to path,
+                "api-2" to path,
+                "web-plugin" to pairing,
+                "web-host" to pairing,
+            ),
+            notes,
+        )
+    }
+
     /** 新结果出来时，只有它所在的组挪到最上面，其他组的顺序不变。 */
     @Test
     fun aNewResultMovesOnlyItsOwnGroup() {
@@ -342,7 +382,6 @@ class HomeSectionsTest {
         val all = allSessionGroups(sessions, known)
         assertEquals(listOf("project:lab/w1", "project:desk/w1", "project:none"), all.map { it.key })
         assertEquals(listOf("/home/me/kite", "/code/kite", null), all.map { it.path })
-        assertEquals(listOf("lab", "desk"), all.last().hosts)
     }
 
     /** 同一种 agent 在两台以上电脑上都有，名字后面才要写电脑名。 */

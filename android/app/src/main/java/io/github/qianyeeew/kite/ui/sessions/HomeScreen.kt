@@ -48,6 +48,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -238,10 +239,13 @@ fun HomeContent(
     // 新任务：写过的字在收起后保留（设计规格 7.6）
     var taskText by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf(false) }
+    // 这次是从项目组的「＋」进来的：项目已经定了，展开后不再让人选
+    var fromPlus by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(newTask.started) {
         newTask.started?.let {
             taskText = ""
             expanded = false
+            fromPlus = false
             newTaskActions.onStarted(it)
         }
     }
@@ -251,6 +255,7 @@ fun HomeContent(
     }
     LaunchedEffect(openNewTask) {
         if (openNewTask) {
+            fromPlus = true
             expand()
             onNewTaskOpened()
         }
@@ -258,7 +263,10 @@ fun HomeContent(
     BackHandler(enabled = expanded && !moreOpen) { expanded = false }
     // 选过项目、又收起了：返回键先取消这次的项目
     val target = newTask.project
-    BackHandler(enabled = !expanded && target != null) { newTaskActions.onClearProject() }
+    BackHandler(enabled = !expanded && target != null) {
+        fromPlus = false
+        newTaskActions.onClearProject()
+    }
     val hint = newTaskHint(target)
     BackHandler(enabled = panel != null) { panel = null }
     val listState = rememberLazyListState()
@@ -324,8 +332,8 @@ fun HomeContent(
             navigation.hint?.let { hint ->
                 item(key = "hint") { Covered(covered, uncover, Modifier.padding(top = 10.dp, bottom = 2.dp)) { hint() } }
             }
-            // 没连上的电脑各写一段：不影响其他电脑，它的会话照上次的内容显示（变淡）
-            state.shown.filterNot { it.online }.forEach { host ->
+            // 都没连上、或者要重新配对的电脑各写一段。还有电脑连着时，连不上的只在顶栏加个小点，它的会话照上次的内容显示（变淡）
+            state.bannerHosts.forEach { host ->
                 item(key = "status:${host.hostId}") {
                     Covered(covered, uncover, Modifier.padding(top = 10.dp)) {
                         StatusBanner(
@@ -377,7 +385,7 @@ fun HomeContent(
                         RunningRow(
                             entry,
                             projectNameOf(entry.session, projects[entry.hostId].orEmpty()),
-                            agentLabel(state, entry.hostId, entry.session.agent),
+                            rowAgentLabel(state, entry.hostId, entry.session.agent),
                             first = index == 0,
                         ) { navigation.onOpenSession(entry.hostId, entry.session.sessionId) }
                     }
@@ -423,6 +431,7 @@ fun HomeContent(
                                             // 点「＋」：选中这个项目，输入框直接展开、弹出键盘
                                             {
                                                 onTargetProject(checkNotNull(hostId), workspace)
+                                                fromPlus = true
                                                 expand()
                                             }
                                         },
@@ -441,7 +450,7 @@ fun HomeContent(
                         ) {
                             ResultRow(
                                 entry,
-                                agent = agentLabel(state, entry.hostId, entry.session.agent),
+                                agent = rowAgentLabel(state, entry.hostId, entry.session.agent),
                                 // 按项目分组时组名就是项目，按时间时每行带项目胶囊
                                 project = if (byTime) projectNameOf(entry.session, projects[entry.hostId].orEmpty()) else null,
                                 unread = entry.key in sections.unread,
@@ -475,15 +484,19 @@ fun HomeContent(
     }
     if (expanded) {
         val selected = taskProject(state.taskHost, target ?: defaultProject)
+        // 选择丢了（例如进程被系统回收）就回到可以选项目的样子，不把默认的项目当成定下的
+        val pinned = fromPlus && target is ProjectPick.Existing
         val agent = taskSlice?.agents?.let { agents -> agents.firstOrNull { it.id == newTask.agent } ?: agents.firstOrNull() }
         val choices =
             NewTaskChoices(
                 chips = projectChips(recentProjects(state.hosts, state.taskHost), selected),
                 selected = selected,
                 where = listOfNotNull(taskSlice?.name, selected?.workspace?.path?.let(::displayDirectory)).joinToString(" "),
-                agentGroups = agentGroups(state.hosts),
+                // 项目定了就只列它那里的 agent：选别处的会换掉项目
+                agentGroups = agentGroups(if (pinned) listOfNotNull(taskSlice) else state.hosts),
                 agentHost = state.taskHost,
                 agent = agent,
+                pinned = pinned,
             )
         // 展开时后面的首页盖一层页面底色，点外面收起，已输入的内容保留。选项面板开着时，点外面先只收起面板
         val panelDismiss = rememberPanelDismiss()
@@ -604,6 +617,16 @@ private fun HomeTopBar(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
+                state.hiddenProblem?.let { tone ->
+                    val label = stringResource(R.string.home_some_offline)
+                    Box(
+                        Modifier
+                            .size(7.dp)
+                            .background(tone.color(), CircleShape)
+                            .semantics { contentDescription = label }
+                            .testTag("home-offline-dot"),
+                    )
+                }
                 if (single) {
                     Icon(
                         painterResource(R.drawable.ic_dsh_chevron_right),

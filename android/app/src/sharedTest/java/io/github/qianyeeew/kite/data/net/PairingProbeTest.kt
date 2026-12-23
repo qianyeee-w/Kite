@@ -65,8 +65,9 @@ class PairingProbeTest {
 
     @Test
     fun reportsUnreachableForUnknownHost() {
-        // .invalid 是保留的顶级域名，不会被解析
-        assertEquals(PairingProbe.Result.Unreachable, PairingProbe().probeBlocking("kite.invalid", 3190))
+        // 一段超过 63 个字符的域名不合法，在本机就解析失败。不用 kite.invalid：有的代理会给不存在的域名也返回假地址
+        val host = "a".repeat(64) + ".invalid"
+        assertEquals(PairingProbe.Result.Unreachable, PairingProbe().probeBlocking(host, 3190))
     }
 
     @Test

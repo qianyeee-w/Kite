@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,9 +52,11 @@ import io.github.qianyeeew.kite.data.api.Workspace
 import io.github.qianyeeew.kite.ui.CodeTextStyles
 import io.github.qianyeeew.kite.ui.DesignTheme
 import io.github.qianyeeew.kite.ui.attention.displayDirectory
+import io.github.qianyeeew.kite.ui.common.CardEdge
 import io.github.qianyeeew.kite.ui.common.DesignDivider
 import io.github.qianyeeew.kite.ui.common.KiteMark
-import io.github.qianyeeew.kite.ui.common.SectionBand
+import io.github.qianyeeew.kite.ui.common.cardRowDivider
+import io.github.qianyeeew.kite.ui.common.cardSegment
 import io.github.qianyeeew.kite.ui.common.relativeTime
 import io.github.qianyeeew.kite.ui.common.sessionTitleText
 
@@ -73,9 +75,11 @@ fun AllSessionsScreen(
 
 /**
  * 按项目分组看全部会话（首页筛选到一台电脑时只有那台的）：最近有动静的项目排在前面，不在任何项目里的会话
- * 归到最后一组「没放进项目」。两台电脑上的项目即使同名也分开。组标题是项目名，下面一行是电脑和路径，右边是会话数和「＋」（在这个项目里开新任务），点标题折叠或展开；
+ * 归到最后一组「没放进项目」。两台电脑上的项目即使同名也分开。组标题是项目名（重名时下面一行写电脑名或路径，[projectNotes]），右边是会话数和「＋」（在这个项目里开新任务），点标题折叠或展开；
  * 一开始只展开第一组。展开的组先列最近 [ALL_GROUP_ROWS] 条，「显示更早的 N 个会话」列出其余的。
- * 展开的组和下面的组之间隔一条色带，折叠的组之间是细线。正在做的会话前面有一个风蓝的小点，在等你的是小风筝。
+ * 每组一张白卡（和首页一样），卡与卡之间留纸色空隙，展开的组前后空得多一些。展开的组标题换成浅底，和下面的会话行分开；
+ * 折叠的组只有白底的标题。卡片按行拆成几个 item（[cardSegment]），列表仍然逐行加载。
+ * 正在做的会话前面有一个风蓝的小点，在等你的是小风筝。
  */
 @Composable
 fun AllSessionsContent(
@@ -86,6 +90,7 @@ fun AllSessionsContent(
 ) {
     val colors = DesignTheme.colors
     val groups = remember(state.sessions, state.workspaces) { allSessionGroups(state.sessions, state.workspaces) }
+    val notes = remember(groups, state.hosts) { projectNotes(groups) { state.host(it)?.machine ?: it } }
     // 展开的组；null 是还没动过，只展开第一组
     var opened by rememberSaveable { mutableStateOf<List<String>?>(null) }
     val open = opened ?: listOfNotNull(groups.firstOrNull()?.key)
@@ -108,20 +113,33 @@ fun AllSessionsContent(
     ) { padding ->
         LazyColumn(
             Modifier.padding(padding).fillMaxSize().testTag("all-sessions-list"),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
         ) {
             groups.forEachIndexed { index, group ->
                 val expanded = group.key in open
-                if (index > 0) {
-                    item(key = "sep:${group.key}") {
-                        if (expanded || groups[index - 1].key in open) SectionBand(spacing = 12.dp, bleed = 20.dp) else DesignDivider()
+                val shown =
+                    when {
+                        !expanded -> emptyList()
+                        group.key in full -> group.sessions
+                        else -> group.sessions.take(ALL_GROUP_ROWS)
                     }
-                }
+                val rest = if (expanded) group.sessions.size - shown.size else 0
+                // 标题、会话行、「显示更早的」各是卡片的一段
+                val parts = 1 + shown.size + (if (rest > 0) 1 else 0)
+                val gap =
+                    when {
+                        index == 0 -> 0.dp
+                        expanded || groups[index - 1].key in open -> 20.dp
+                        else -> 8.dp
+                    }
                 item(key = "group:${group.key}") {
                     ProjectGroupHeader(
                         group,
-                        // 「没放进项目」可能跨几台电脑：都写上
-                        hostNames = group.hosts.mapNotNull { state.host(it)?.name },
+                        modifier =
+                            Modifier
+                                .padding(top = gap)
+                                .cardSegment(CardEdge.of(0, parts), colors.panel, colors.panelBorder),
+                        note = notes[group.key]?.let { noteText(it, group, state) },
                         expanded = expanded,
                         onToggle = { opened = if (expanded) open - group.key else open + group.key },
                         onNewTask =
@@ -131,38 +149,36 @@ fun AllSessionsContent(
                     )
                 }
                 if (expanded) {
-                    val shown = if (group.key in full) group.sessions else group.sessions.take(ALL_GROUP_ROWS)
-                    items(shown, key = { "session:${it.key}" }) { entry ->
+                    itemsIndexed(shown, key = { _, it -> "session:${it.key}" }) { row, entry ->
                         SessionRow(
                             entry,
-                            agent = agentLabel(state, entry.hostId, entry.session.agent),
+                            agent = rowAgentLabel(state, entry.hostId, entry.session.agent),
                             unread = entry.key in state.sections.unread,
                             draft = state.host(entry.hostId)?.drafts?.get(entry.session.sessionId),
                             online = online(entry.hostId),
                             now = now,
+                            modifier = Modifier.cardSegment(CardEdge.of(1 + row, parts), colors.panel, colors.panelBorder),
                         ) { onOpenSession(entry.hostId, entry.session.sessionId) }
                     }
-                    val rest = group.sessions.size - shown.size
                     if (rest > 0) {
                         item(key = "earlier:${group.key}") {
-                            Column {
-                                DesignDivider()
-                                Box(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 44.dp)
-                                        .clickable(role = Role.Button) { full = full + group.key }
-                                        .padding(horizontal = 2.dp)
-                                        .testTag("all-earlier:${group.key}"),
-                                    contentAlignment = Alignment.CenterStart,
-                                ) {
-                                    Text(
-                                        stringResource(R.string.all_sessions_earlier, rest),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = colors.text,
-                                    )
-                                }
+                            Box(
+                                Modifier
+                                    .cardSegment(CardEdge.BOTTOM, colors.panel, colors.panelBorder)
+                                    .fillMaxWidth()
+                                    .cardRowDivider(true, colors.cardDivider)
+                                    .heightIn(min = 44.dp)
+                                    .clickable(role = Role.Button) { full = full + group.key }
+                                    .padding(horizontal = 16.dp)
+                                    .testTag("all-earlier:${group.key}"),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                Text(
+                                    stringResource(R.string.all_sessions_earlier, rest),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.link,
+                                )
                             }
                         }
                     }
@@ -213,28 +229,57 @@ private fun AllSessionsTopBar(
     }
 }
 
-/** 项目组标题：项目名（17 号 700），下面电脑和路径（等宽 12），右边会话数和展开箭头；再右边「＋」。 */
+/** 重名的项目组标题下面那一行：电脑名（或哪一次配对）、路径，只写分得清要用的。 */
+@Composable
+private fun noteText(
+    note: ProjectNote,
+    group: ProjectGroup,
+    state: HomeState,
+): String? {
+    val host = state.host(group.hostId)
+    val computer =
+        when {
+            host == null -> null
+            note.pairing -> pairingName(host, state.hosts)
+            note.computer -> host.name
+            else -> null
+        }
+    val path = group.path?.takeIf { note.path }?.let(::displayDirectory)
+    return listOfNotNull(computer, path).joinToString(" ").ifEmpty { null }
+}
+
+/**
+ * 项目组标题：项目名（17 号 700），重名时下面写电脑名或路径（[note]，等宽 12），右边会话数和展开箭头；再右边「＋」。
+ * 展开时是浅底（和下面白底的会话行分开），折叠时和卡片一样白。
+ */
 @Composable
 private fun ProjectGroupHeader(
     group: ProjectGroup,
-    hostNames: List<String>,
+    note: String?,
     expanded: Boolean,
     onToggle: () -> Unit,
     onNewTask: (() -> Unit)?,
+    modifier: Modifier = Modifier,
 ) {
     val colors = DesignTheme.colors
     val name = group.name ?: stringResource(R.string.home_group_no_project)
-    val where = listOfNotNull(hostNames.joinToString("、"), group.path?.let(::displayDirectory)).joinToString(" ")
-    Row(Modifier.fillMaxWidth().testTag("all-group:${group.key}"), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(if (expanded) colors.tint else colors.panel)
+            .padding(end = 8.dp)
+            .testTag("all-group:${group.key}"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Row(
             Modifier
                 .weight(1f)
-                .heightIn(min = 64.dp)
+                .heightIn(min = 56.dp)
                 .clickable(
                     role = Role.Button,
                     onClickLabel = stringResource(if (expanded) R.string.home_group_collapse else R.string.home_group_expand, name),
                     onClick = onToggle,
-                ).padding(horizontal = 2.dp, vertical = 8.dp),
+                ).padding(start = 16.dp, end = 2.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -247,13 +292,16 @@ private fun ProjectGroupHeader(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    where,
-                    style = CodeTextStyles.command.copy(fontSize = 12.sp, lineHeight = 17.sp),
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                note?.let {
+                    Text(
+                        it,
+                        style = CodeTextStyles.command.copy(fontSize = 12.sp, lineHeight = 17.sp),
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("all-group-note:${group.key}"),
+                    )
+                }
             }
             Text(
                 stringResource(R.string.all_sessions_count, group.sessions.size),
@@ -276,14 +324,14 @@ private fun ProjectGroupHeader(
                 onNewTask,
             )
         } else {
-            Spacer(Modifier.width(39.dp))
+            Spacer(Modifier.width(PLUS_RING_SIZE))
         }
     }
 }
 
 /**
- * 所有会话的一行：上面一条细线；会话名（没看过的 700）、时间；第二行正在做的前面一个风蓝小点、在等你的前面一个小风筝，
- * 然后是 agent 加它在做什么或最后的结果。
+ * 所有会话的一行（白卡里）：上面一条卡内细线；会话名（没看过的 700）、时间；第二行正在做的前面一个风蓝小点、在等你的前面一个小风筝，
+ * 然后是它在做什么或最后的结果，不是 DSH 的前面写 agent 名字（[rowAgentLabel]）。
  */
 @Composable
 private fun SessionRow(
@@ -293,6 +341,7 @@ private fun SessionRow(
     draft: String?,
     online: Boolean,
     now: Long,
+    modifier: Modifier = Modifier,
     onOpen: () -> Unit,
 ) {
     val colors = DesignTheme.colors
@@ -300,15 +349,14 @@ private fun SessionRow(
     val session = entry.session
     val waiting = session.status == SessionStatus.WAITING || session.attention.isNotEmpty()
     val running = !waiting && online && session.status == SessionStatus.RUNNING
-    Column(Modifier.fillMaxWidth().testTag("all:${entry.key}")) {
-        DesignDivider()
+    Column(modifier.fillMaxWidth().cardRowDivider(true, colors.cardDivider).testTag("all:${entry.key}")) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .clickable(role = Role.Button, onClick = onOpen)
                 .semantics { if (unread) stateDescription = unreadLabel }
-                .padding(horizontal = 2.dp, vertical = 11.dp),
+                .padding(horizontal = 16.dp, vertical = 11.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

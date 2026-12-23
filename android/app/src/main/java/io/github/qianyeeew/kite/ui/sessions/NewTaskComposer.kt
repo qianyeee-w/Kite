@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -124,6 +125,8 @@ data class NewTaskChoices(
     val agentGroups: List<AgentGroup> = emptyList(),
     val agentHost: String? = null,
     val agent: AgentInfo? = null,
+    /** 从项目组的「＋」进来：项目已经定了，最上面只写它的名字和位置，不能换。 */
+    val pinned: Boolean = false,
 )
 
 /** 新任务输入框的占位文字：点过某个项目时是「在 kite 里交给 agent 一件新事」，否则是「交给 agent 一件新事」。 */
@@ -259,16 +262,20 @@ internal fun NewTaskComposer(
                 .background(colors.panel, card)
                 .border(1.5.dp, colors.text, card),
         ) {
-            ProjectRow(
-                choices,
-                enabled = !state.starting,
-                onChoose = { actions.onChooseProject(it.hostId, it.pick()) },
-                onMore = {
-                    menu = null
-                    agentsOpen = false
-                    onMore()
-                },
-            )
+            if (choices.pinned) {
+                PinnedProject(choices)
+            } else {
+                ProjectRow(
+                    choices,
+                    enabled = !state.starting,
+                    onChoose = { actions.onChooseProject(it.hostId, it.pick()) },
+                    onMore = {
+                        menu = null
+                        agentsOpen = false
+                        onMore()
+                    },
+                )
+            }
             DesignDivider()
             Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp)) {
                 AgentLine(choices.agent?.name, agentsOpen, enabled = !state.starting && choices.agentGroups.isNotEmpty()) {
@@ -428,6 +435,49 @@ internal fun NewTaskComposer(
     }
 }
 
+/** 从项目组的「＋」进来时的卡片上半部分：一行字，项目名和它在哪，不能点。 */
+@Composable
+private fun PinnedProject(choices: NewTaskChoices) {
+    val colors = DesignTheme.colors
+    Row(
+        Modifier.fillMaxWidth().background(colors.tint).padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            choices.selected?.workspace?.title ?: stringResource(R.string.new_task_no_project),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = colors.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            // 名字先量，剩下的宽度都给位置
+            modifier = Modifier.widthIn(max = PINNED_NAME_MAX).testTag("new-task-pinned"),
+        )
+        ProjectWhere(choices.where, Modifier.weight(1f))
+    }
+}
+
+/** 项目名最多多宽：名字再长也给位置留一段。 */
+private val PINNED_NAME_MAX = 200.dp
+
+/** 项目在哪台电脑、哪个路径，靠右写。 */
+@Composable
+private fun ProjectWhere(
+    where: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        where,
+        style = CodeTextStyles.command.copy(fontSize = 12.sp, lineHeight = 17.sp),
+        color = DesignTheme.colors.textSecondary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.End,
+        modifier = modifier.testTag("new-task-where"),
+    )
+}
+
 /** 卡片上半部分：「放进项目」、选中的项目在哪；最近用过的项目和「更多」。 */
 @Composable
 private fun ProjectRow(
@@ -446,15 +496,7 @@ private fun ProjectRow(
                 color = colors.textSecondary,
                 maxLines = 1,
             )
-            Text(
-                choices.where,
-                style = CodeTextStyles.command.copy(fontSize = 12.sp, lineHeight = 17.sp),
-                color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.End,
-                modifier = Modifier.weight(1f).padding(start = 10.dp).testTag("new-task-where"),
-            )
+            ProjectWhere(choices.where, Modifier.weight(1f).padding(start = 10.dp))
         }
         Row(
             Modifier
