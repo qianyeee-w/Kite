@@ -162,6 +162,24 @@ class HomeViewModelTest {
             assertEquals(listOf("h1"), savedHosts)
         }
 
+    /** 「所有会话」里点「＋」：选中项目，请求首页展开输入框；首页展开后清掉，不会再展开一次。首页自己的「＋」不走这个请求。 */
+    @Test
+    fun allSessionsPlusAsksTheHomeToOpenTheNewTaskOnce() =
+        runBlocking<Unit> {
+            val vm = viewModel()
+            states.value = mapOf("h1" to online(), "h2" to online())
+            withTimeout(5_000) { vm.state.first { it?.hosts?.size == 2 } }
+            val kite = Workspace("w1", "Kite", "/code/kite")
+            vm.targetProject("h2", kite)
+            assertEquals(false, vm.openNewTask.value)
+            vm.openNewTaskIn("h2", kite)
+            assertEquals(true, vm.openNewTask.value)
+            assertEquals("h2", withTimeout(5_000) { vm.state.first { it?.taskHost == "h2" } }!!.taskHost)
+            assertEquals(ProjectPick.Existing(kite), withTimeout(5_000) { vm.newTask.first { it.project != null } }.project)
+            vm.newTaskOpened()
+            assertEquals(false, vm.openNewTask.value)
+        }
+
     /** 选了另一台电脑上的 agent 或项目：新任务换到那台电脑上，原来那台上这次选的项目丢掉。 */
     @Test
     fun choosingAnAgentOrProjectOnAnotherComputerMovesTheNewTask() =

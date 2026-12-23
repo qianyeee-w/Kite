@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -265,6 +266,10 @@ class HomeViewModel(
 
     /** 点过项目组「＋」的那台电脑（新任务开在它上面）。 */
     private val chosenHost = MutableStateFlow<String?>(null)
+    private val openRequest = MutableStateFlow(false)
+
+    /** 「所有会话」里点了「＋」：首页要展开新任务。展开后由 [newTaskOpened] 清掉。 */
+    val openNewTask: StateFlow<Boolean> = openRequest.asStateFlow()
 
     private val runningSince = RunningSince()
 
@@ -390,6 +395,20 @@ class HomeViewModel(
         hostId: String,
         workspace: Workspace,
     ) = chooseProject(hostId, ProjectPick.Existing(workspace))
+
+    /** 「所有会话」里项目组的「＋」：选中这个项目，回到首页时展开输入框。 */
+    fun openNewTaskIn(
+        hostId: String,
+        workspace: Workspace,
+    ) {
+        targetProject(hostId, workspace)
+        openRequest.value = true
+    }
+
+    /** 首页已经展开了输入框。 */
+    fun newTaskOpened() {
+        openRequest.value = false
+    }
 
     /**
      * 输入框里选了项目（最上面那一排、「放进哪个项目」、项目组的「＋」）：新任务开在这个项目的电脑上。

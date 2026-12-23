@@ -9,6 +9,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -255,6 +257,9 @@ class ChatContentUiTest {
         render(onlineChatState(SessionStatus.RUNNING).copy(items = running))
         compose.onNodeWithTag("running-line").assertIsDisplayed()
         compose.onNodeWithText("${context.getString(R.string.chat_step_run)} npm test").assertIsDisplayed()
+        // 正在跑的一步在输入框顶部，不在对话列表末尾
+        compose.onNode(hasTestTag("running-line") and hasAnyAncestor(hasTestTag("chat-composer"))).assertIsDisplayed()
+        compose.onNode(hasTestTag("running-line") and hasAnyAncestor(hasTestTag("chat-message-list"))).assertDoesNotExist()
     }
 
     @Test

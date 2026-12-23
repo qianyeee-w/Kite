@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -66,6 +66,7 @@ import io.github.qianyeeew.kite.ui.attention.HomeTicket
 import io.github.qianyeeew.kite.ui.attention.Resolution
 import io.github.qianyeeew.kite.ui.attention.displayDirectory
 import io.github.qianyeeew.kite.ui.chat.LocalImagePreparer
+import io.github.qianyeeew.kite.ui.common.CardEdge
 import io.github.qianyeeew.kite.ui.common.ChoiceChevron
 import io.github.qianyeeew.kite.ui.common.ChoiceRow
 import io.github.qianyeeew.kite.ui.common.Covered
@@ -74,8 +75,8 @@ import io.github.qianyeeew.kite.ui.common.InlinePanel
 import io.github.qianyeeew.kite.ui.common.KiteMark
 import io.github.qianyeeew.kite.ui.common.LocalPanelDismiss
 import io.github.qianyeeew.kite.ui.common.PillButton
-import io.github.qianyeeew.kite.ui.common.SectionBand
 import io.github.qianyeeew.kite.ui.common.SectionHeader
+import io.github.qianyeeew.kite.ui.common.cardSegment
 import io.github.qianyeeew.kite.ui.common.dismissPanelOnOutsideTap
 import io.github.qianyeeew.kite.ui.common.relativeTime
 import io.github.qianyeeew.kite.ui.common.rememberPanelDismiss
@@ -115,6 +116,7 @@ fun HomeScreen(
     val defaultProject by viewModel.defaultProject.collectAsStateWithLifecycle()
     val project by viewModel.projects.collectAsStateWithLifecycle()
     val attentionNotice by viewModel.notice.collectAsStateWithLifecycle()
+    val openNewTask by viewModel.openNewTask.collectAsStateWithLifecycle()
     val preparer = LocalImagePreparer.current
     // 项目名来自电脑上登记的项目；输入框下面常驻模型和审批方式。页面可见时、有电脑连上时刷新
     val online =
@@ -168,6 +170,8 @@ fun HomeScreen(
             onGrouping = viewModel::chooseGrouping,
             onFilter = viewModel::chooseFilter,
             onTargetProject = viewModel::targetProject,
+            openNewTask = openNewTask,
+            onNewTaskOpened = viewModel::newTaskOpened,
             onDismissReconnect = viewModel::dismissReconnect,
             attentionNotice = attentionNotice,
             onDismissAttentionNotice = viewModel::dismissNotice,
@@ -216,8 +220,11 @@ fun HomeContent(
     onGrouping: (HomeGrouping) -> Unit = {},
     /** 顶栏选了只看一台电脑（null 是全部电脑）。 */
     onFilter: (hostId: String?) -> Unit = {},
-    /** 项目组的「＋」：新任务开在这个项目所在的电脑上。 */
+    /** 项目组的「＋」：新任务开在这个项目所在的电脑上，输入框随即展开。 */
     onTargetProject: (hostId: String, Workspace) -> Unit = { _, _ -> },
+    /** 从「所有会话」点「＋」回来：展开输入框，展开后用 [onNewTaskOpened] 清掉，只生效一次。 */
+    openNewTask: Boolean = false,
+    onNewTaskOpened: () -> Unit = {},
     onDismissReconnect: () -> Unit = {},
     attentionNotice: Resolution? = null,
     onDismissAttentionNotice: () -> Unit = {},
@@ -238,8 +245,18 @@ fun HomeContent(
             newTaskActions.onStarted(it)
         }
     }
+    val expand = {
+        expanded = true
+        newTaskActions.onExpand()
+    }
+    LaunchedEffect(openNewTask) {
+        if (openNewTask) {
+            expand()
+            onNewTaskOpened()
+        }
+    }
     BackHandler(enabled = expanded && !moreOpen) { expanded = false }
-    // 点过某个项目的加号、还没开始写：返回键先取消这次的项目
+    // 选过项目、又收起了：返回键先取消这次的项目
     val target = newTask.project
     BackHandler(enabled = !expanded && target != null) { newTaskActions.onClearProject() }
     val hint = newTaskHint(target)
@@ -281,10 +298,7 @@ fun HomeContent(
             if (!expanded) {
                 Covered(panel != null, uncover) {
                     Column(Modifier.fillMaxWidth().background(colors.page).navigationBarsPadding()) {
-                        NewTaskBar(taskText, hint, targeted = target is ProjectPick.Existing, enabled = online) {
-                            expanded = true
-                            newTaskActions.onExpand()
-                        }
+                        NewTaskBar(taskText, hint, targeted = target is ProjectPick.Existing, enabled = online, onClick = expand)
                     }
                 }
             }
@@ -302,7 +316,7 @@ fun HomeContent(
         LazyColumn(
             Modifier.padding(padding).fillMaxSize().testTag("home-list"),
             state = listState,
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 24.dp),
         ) {
             item(key = "host-panel") {
                 HostPanel(state, onFilter, navigation.onOpenSettings, visible = panel == HomePanel.HOSTS, onDone = uncover)
@@ -345,60 +359,86 @@ fun HomeContent(
             }
             if (sections.running.isNotEmpty()) {
                 item(key = "running-heading") {
-                    Covered(covered, uncover, Modifier.padding(top = if (sections.waiting.isEmpty()) 6.dp else 24.dp)) {
+                    Covered(covered, uncover, Modifier.padding(top = if (sections.waiting.isEmpty()) 6.dp else 28.dp)) {
                         SectionHeader(
                             stringResource(R.string.home_section_running),
-                            Modifier.padding(start = 2.dp, end = 2.dp, bottom = 2.dp),
+                            Modifier.padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
+                            count = sections.running.size,
                         )
                     }
                 }
-                items(sections.running, key = { "running:${it.key}" }) { entry ->
-                    Covered(covered, uncover) {
+                // 正在做的几行拼成一张白卡
+                itemsIndexed(sections.running, key = { _, it -> "running:${it.key}" }) { index, entry ->
+                    Covered(
+                        covered,
+                        uncover,
+                        Modifier.cardSegment(CardEdge.of(index, sections.running.size), colors.panel, colors.panelBorder),
+                    ) {
                         RunningRow(
                             entry,
                             projectNameOf(entry.session, projects[entry.hostId].orEmpty()),
                             agentLabel(state, entry.hostId, entry.session.agent),
+                            first = index == 0,
                         ) { navigation.onOpenSession(entry.hostId, entry.session.sessionId) }
                     }
                 }
             }
             if (sections.recent.isNotEmpty()) {
-                // 上面是还在进行的事，下面是做完的事，中间隔一条通栏的色带
+                // 上面是还在进行的事，下面是做完的事：各自的白卡之间留一段纸色空隙，不再用色带
                 val active = sections.waiting.isNotEmpty() || sections.running.isNotEmpty()
-                if (active) item(key = "band") { Covered(covered, uncover) { SectionBand(bleed = 20.dp) } }
                 item(key = "recent-heading") {
                     Covered(
                         covered,
                         uncover,
-                        Modifier.padding(top = if (active) 0.dp else 6.dp),
-                    ) { RecentHeader(state.grouping, onGrouping) }
+                        Modifier.padding(top = if (active) 28.dp else 6.dp),
+                    ) { RecentHeader(state.grouping, sections.recent.size, onGrouping) }
                 }
                 val byTime = state.grouping == HomeGrouping.TIME
                 val limit = homeRowLimit(state.grouping)
-                recentGroups(sections.recent, state.grouping, state.workspaces, now).forEach { group ->
+                val groups = recentGroups(sections.recent, state.grouping, state.workspaces, now)
+                val sharedNames = sharedProjectNames(groups) { state.host(it)?.machine ?: it }
+                groups.forEachIndexed { groupIndex, group ->
+                    // 一组一张白卡：按项目时组标题是卡的顶上一条，下面是几行和「还有 N 个结果」；按时间时只有一组，没有组标题
+                    val shown = group.sessions.take(limit)
+                    val more = group.sessions.size - limit
+                    val parts = (if (byTime) 0 else 1) + shown.size + (if (more > 0) 1 else 0)
+                    val gap = if (groupIndex > 0) 10.dp else 0.dp
                     if (!byTime) {
                         item(key = "group:${group.key}") {
-                            Covered(covered, uncover) {
+                            Covered(
+                                covered,
+                                uncover,
+                                Modifier.padding(top = gap).cardSegment(CardEdge.of(0, parts), colors.panel, colors.panelBorder),
+                            ) {
                                 val hostId = group.hostId
                                 RecentGroupHeader(
                                     group,
-                                    // 项目名后面写电脑名：两台电脑上可能有同名的项目
-                                    hostName = hostId?.takeIf { many && state.activeFilter == null }?.let { state.host(it)?.name },
+                                    // 几台电脑上有同名的项目时才写电脑名
+                                    hostName = hostId?.takeIf { group.name in sharedNames }?.let { state.host(it)?.name },
                                     targeted =
                                         hostId == state.taskHost &&
                                             (target as? ProjectPick.Existing)?.workspace?.workspaceId == group.workspace?.workspaceId,
                                     onNewTask =
                                         group.workspace?.takeIf { hostId != null && state.host(hostId)?.online == true }?.let { workspace ->
-                                            // 点「＋」：输入框提示「在 <项目> 工作区新建任务」，不弹键盘；点输入框再开始写
-                                            { onTargetProject(checkNotNull(hostId), workspace) }
+                                            // 点「＋」：选中这个项目，输入框直接展开、弹出键盘
+                                            {
+                                                onTargetProject(checkNotNull(hostId), workspace)
+                                                expand()
+                                            }
                                         },
                                 )
                             }
                         }
                     }
-                    items(group.sessions.take(limit), key = { "recent:${it.key}" }) { entry ->
+                    itemsIndexed(shown, key = { _, it -> "recent:${it.key}" }) { index, entry ->
                         val host = state.host(entry.hostId)
-                        Covered(covered, uncover) {
+                        val part = index + if (byTime) 0 else 1
+                        val top = if (byTime && index == 0) gap else 0.dp
+                        Covered(
+                            covered,
+                            uncover,
+                            Modifier.padding(top = top).cardSegment(CardEdge.of(part, parts), colors.panel, colors.panelBorder),
+                        ) {
                             ResultRow(
                                 entry,
                                 agent = agentLabel(state, entry.hostId, entry.session.agent),
@@ -409,13 +449,13 @@ fun HomeContent(
                                 online = host?.online == true,
                                 time = relativeTime(resultTime(entry.session), now),
                                 modifier = stale(entry.hostId),
+                                first = part == 0,
                             ) { navigation.onOpenSession(entry.hostId, entry.session.sessionId) }
                         }
                     }
-                    val more = group.sessions.size - limit
                     if (more > 0) {
                         item(key = "more:${group.key}") {
-                            Covered(covered, uncover) {
+                            Covered(covered, uncover, Modifier.cardSegment(CardEdge.BOTTOM, colors.panel, colors.panelBorder)) {
                                 MoreResults(more, Modifier.testTag("group-more:${group.key}"), navigation.onOpenAllSessions)
                             }
                         }
@@ -424,7 +464,7 @@ fun HomeContent(
             }
             if (state.sessions.isNotEmpty()) {
                 item(key = "all-sessions") {
-                    Covered(covered, uncover, Modifier.padding(top = 14.dp)) { AllSessionsEntry(onClick = navigation.onOpenAllSessions) }
+                    Covered(covered, uncover, Modifier.padding(top = 16.dp)) { AllSessionsEntry(onClick = navigation.onOpenAllSessions) }
                 }
             }
             val nothing = state.sessions.isEmpty() && sections.waiting.isEmpty()

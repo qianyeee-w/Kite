@@ -246,8 +246,8 @@ fun AppNavigation(
                 onBack = { nav.popBackStack() },
                 onOpenSession = { hostId, sessionId -> nav.navigate(SessionRoute(hostId, sessionId)) },
                 onNewTask = { hostId, workspace ->
-                    // 回到首页，新任务开在这个项目所在的电脑上，输入框提示「在 <项目> 工作区新建任务」
-                    viewModel.targetProject(hostId, workspace)
+                    // 回到首页，新任务开在这个项目所在的电脑上，输入框直接展开
+                    viewModel.openNewTaskIn(hostId, workspace)
                     nav.popBackStack()
                 },
             )

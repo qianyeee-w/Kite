@@ -88,11 +88,14 @@ fun StepsView(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 44.dp)
-                .clip(RoundedCornerShape(8.dp))
+                // 过程折成一条浅色的可点的条，和回复正文分开：一眼看出「这里能展开」
+                .clip(RoundedCornerShape(14.dp))
+                .background(colors.fill)
                 .clickable(
                     onClickLabel = stringResource(if (open) R.string.chat_steps_collapse else R.string.chat_steps_expand),
                     role = Role.Button,
                 ) { open = !open }
+                .padding(start = 14.dp, end = 12.dp)
                 .testTag("steps-summary"),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -102,7 +105,7 @@ fun StepsView(
                 summary,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = if (open) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (open) colors.text else colors.textSecondary,
+                color = colors.text,
                 modifier = Modifier.weight(1f),
             )
             if (open) {

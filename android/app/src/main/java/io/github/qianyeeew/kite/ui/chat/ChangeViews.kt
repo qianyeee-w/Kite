@@ -78,6 +78,7 @@ fun ChangeCard(
         Row(
             Modifier
                 .fillMaxWidth()
+                .background(colors.tint)
                 .heightIn(min = 44.dp)
                 .clickable(role = Role.Button, onClickLabel = open) { onOpen(0) }
                 .padding(horizontal = 14.dp),
@@ -93,7 +94,7 @@ fun ChangeCard(
             Text(open, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = colors.link)
         }
         block.files.take(CHANGE_CARD_FILES).forEachIndexed { index, file ->
-            DesignDivider()
+            DesignDivider(color = colors.cardDivider)
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -117,7 +118,7 @@ fun ChangeCard(
         }
         val more = block.files.size - CHANGE_CARD_FILES
         if (more > 0) {
-            DesignDivider()
+            DesignDivider(color = colors.cardDivider)
             Text(
                 stringResource(R.string.chat_changes_more, more),
                 style = MaterialTheme.typography.bodySmall,

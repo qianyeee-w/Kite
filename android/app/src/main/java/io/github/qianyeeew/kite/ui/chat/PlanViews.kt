@@ -1,5 +1,6 @@
 package io.github.qianyeeew.kite.ui.chat
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -80,8 +81,9 @@ fun PlanStrip(
             else -> stringResource(R.string.plan_goal) to goal?.objective
         }
     val blocked = steps.isEmpty() && goal?.status == GoalStatus.BLOCKED
-    Column(Modifier.fillMaxWidth().testTag(PLAN_STRIP_TAG)) {
-        DesignDivider()
+    // 白底，和会话页的顶栏连成一块；和顶栏之间只用卡内的浅分隔
+    Column(Modifier.fillMaxWidth().background(colors.panel).testTag(PLAN_STRIP_TAG)) {
+        DesignDivider(color = colors.cardDivider)
         Row(
             Modifier
                 .fillMaxWidth()

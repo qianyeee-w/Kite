@@ -237,8 +237,11 @@ fun BlockButton(
 
 /** 列表行之间、面板内部的分隔线。 */
 @Composable
-fun DesignDivider(modifier: Modifier = Modifier) {
-    HorizontalDivider(modifier, thickness = 1.dp, color = DesignTheme.colors.divider)
+fun DesignDivider(
+    modifier: Modifier = Modifier,
+    color: Color = DesignTheme.colors.divider,
+) {
+    HorizontalDivider(modifier, thickness = 1.dp, color = color)
 }
 
 /**
@@ -386,7 +389,7 @@ const val STATUS_LOADING_TAG = "status-loading"
 /**
  * 顶栏（设计规格 docs/design/kite-concept/README.md 第 7 节）：左边返回（图标 22），右边是对象名（16/22，600）和一行灰字（12.5）。
  * 顶部只放名字和返回，操作都在屏幕下半部分。只有返回键的页面不传 [title]。
- * [divider] 时底下有一条细线，把顶栏和滚动的内容分开（会话页、看改动）。
+ * [divider] 时底下有一条细线，把顶栏和滚动的内容分开（会话页、看改动）；会话页的顶栏还是白底（[background]）。
  */
 @Composable
 fun DesignBackBar(
@@ -394,9 +397,11 @@ fun DesignBackBar(
     title: String? = null,
     subtitle: String? = null,
     divider: Boolean = false,
+    /** 底色，默认和页面一样。会话页传白（panel），让顶栏和下面的对话分开。 */
+    background: Color = DesignTheme.colors.page,
 ) {
     val colors = DesignTheme.colors
-    Column(Modifier.fillMaxWidth().background(colors.page).windowInsetsPadding(WindowInsets.statusBars)) {
+    Column(Modifier.fillMaxWidth().background(background).windowInsetsPadding(WindowInsets.statusBars)) {
         Row(
             Modifier
                 .fillMaxWidth()
