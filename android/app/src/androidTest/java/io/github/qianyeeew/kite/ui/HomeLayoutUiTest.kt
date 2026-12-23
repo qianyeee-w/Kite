@@ -27,6 +27,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -348,6 +349,25 @@ class HomeLayoutUiTest {
             assertEquals(listOf("old-6"), opened)
             assertEquals(listOf("first" to workspaces[1]), started)
         }
+    }
+
+    /** 所有会话：没有「＋」的组（不在任何项目里的）也留出「＋」的位置，会话数和别的组右对齐。 */
+    @Test fun allSessionsCountsLineUpWithAndWithoutThePlus() {
+        renderAll(
+            list =
+                listOf(
+                    SessionSummary("in-project", workspaceId = "p1", title = "项目里的", updatedAt = 2),
+                    SessionSummary("loose", title = "没放进项目的", updatedAt = 1),
+                ),
+        )
+        compose.onAllNodes(hasTestTag("all-new-task:project:first/p1")).assertCountEquals(1)
+        val counts =
+            compose
+                .onAllNodesWithText(context.getString(R.string.all_sessions_count, 1), useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .map { it.boundsInRoot.right }
+        assertEquals(2, counts.size)
+        assertEquals(counts[0], counts[1], 1f)
     }
 
     /** 多台电脑时顶栏写「全部电脑」，点了可以只看一台，也可以回到全部电脑（落地方案 K5）。 */

@@ -303,7 +303,7 @@ private fun ProjectGroupHeader(
                 onNewTask,
             )
         } else {
-            Spacer(Modifier.width(39.dp))
+            Spacer(Modifier.width(PLUS_RING_SIZE))
         }
     }
 }
