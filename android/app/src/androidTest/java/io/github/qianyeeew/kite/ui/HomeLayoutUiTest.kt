@@ -598,8 +598,8 @@ class HomeLayoutUiTest {
     }
 
     /**
-     * 点项目组名右边的加号：输入框直接展开、选中这个项目，写好后建在这个项目里。
-     * 返回键先收起，底部提示「在 <项目> 工作区新建任务」；再按一次取消这次的项目。
+     * 点项目组名右边的加号：输入框直接展开，项目已经定了，只写它的名字和位置、不能选，写好后建在这个项目里。
+     * 返回键先收起，底部提示「在 <项目> 工作区新建任务」；再按一次取消这次的项目，之后从底部打开又能选项目。
      */
     @Test fun plusOnAProjectGroupTargetsThatProject() {
         val started = mutableListOf<Pair<String, ProjectPick>>()
@@ -623,17 +623,28 @@ class HomeLayoutUiTest {
         compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("group:project:first/p2"))
         compose.onNodeWithTag("group-new-task:project:first/p2").performClick()
         compose.onNodeWithTag("new-task").assertIsDisplayed()
-        compose.onNodeWithTag("new-task-where", useUnmergedTree = true).assertTextEquals("开发电脑 E:/tools")
+        assertPinned("工具脚本", "开发电脑 E:/tools")
         compose.onNodeWithTag("new-task-input").assertIsFocused()
         save("new-task-target")
         // 返回键先收起，项目还留着；再按一次取消
         compose.runOnIdle { back!!.onBackPressed() }
         compose.onNodeWithTag("new-task").assertDoesNotExist()
         barText().assertTextEquals(context.getString(R.string.new_task_in_project, "工具脚本"))
+        compose.onNodeWithTag("home-new-session").performClick()
+        assertPinned("工具脚本", "开发电脑 E:/tools")
+        compose.runOnIdle { back!!.onBackPressed() }
         compose.runOnIdle { back!!.onBackPressed() }
         barText().assertTextEquals(text(R.string.home_new_task))
+        compose.onNodeWithTag("home-new-session").performClick()
+        compose.onNodeWithTag("new-task-pinned").assertDoesNotExist()
+        // 取消以后自己选的项目不算定下的，还能换
+        compose.onNodeWithTag("new-task-project:first/p2").performClick()
+        compose.onNodeWithTag("new-task-project:first/p1").assertIsDisplayed()
+        compose.onNodeWithTag("new-task-more").assertExists()
+        compose.runOnIdle { back!!.onBackPressed() }
+        compose.runOnIdle { back!!.onBackPressed() }
         compose.onNodeWithTag("group-new-task:project:first/p2").performClick()
-        compose.runOnIdle { assertEquals(2, expanded) }
+        compose.runOnIdle { assertEquals(4, expanded) }
         compose.onNodeWithTag("new-task-hint").assertDoesNotExist()
         compose.onNodeWithTag("new-task-start").assertIsNotEnabled()
         compose.onNodeWithTag("new-task-input").performTextInput("清理脚本")
@@ -644,11 +655,32 @@ class HomeLayoutUiTest {
     /** 从「所有会话」点加号回来：输入框展开一次，收起后不会自己再展开。 */
     @Test fun aRequestFromAllSessionsOpensTheNewTaskOnce() {
         var request by mutableStateOf(true)
-        render(openNewTask = { request }, onNewTaskOpened = { request = false })
+        render(
+            openNewTask = { request },
+            onNewTaskOpened = { request = false },
+            newTask = { NewTaskState(project = ProjectPick.Existing(workspaces[1])) },
+        )
         compose.onNodeWithTag("new-task").assertIsDisplayed()
+        assertPinned("工具脚本", "开发电脑 E:/tools")
         compose.runOnIdle { assertEquals(false, request) }
         compose.onNodeWithTag("new-task-scrim").performClick()
         compose.onNodeWithTag("new-task").assertDoesNotExist()
+    }
+
+    /** 从「＋」进来时只能交给项目所在电脑上的 agent：选别的电脑上的会换掉项目。 */
+    @Test fun aPinnedProjectOnlyOffersTheAgentsOnItsComputer() {
+        var task by mutableStateOf(NewTaskState())
+        render(
+            agents = listOf(claude, AgentInfo("codex", "Codex")),
+            others = listOf(laptop()),
+            newTask = { task },
+            onTargetProject = { _, workspace -> task = task.copy(project = ProjectPick.Existing(workspace)) },
+        )
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("group:project:first/p2"))
+        compose.onNodeWithTag("group-new-task:project:first/p2").performClick()
+        compose.onNodeWithTag("new-task-agent").performClick()
+        compose.onNodeWithTag("new-task-agent:first/codex").assertIsDisplayed()
+        compose.onNodeWithTag("new-task-agent:second/claude-code").assertDoesNotExist()
     }
 
     /** 各组的「＋」在同一条竖线上，和项目名长短、有没有「今天 N 个结果」无关；电脑名再长，不同名的项目也不写它。 */
@@ -843,6 +875,18 @@ class HomeLayoutUiTest {
         compose.onNodeWithTag("home-status:first").assertIsDisplayed()
         compose.onNodeWithText("检查连接恢复逻辑").assertIsDisplayed()
         compose.onNodeWithTag("home-list").performScrollToNode(hasText("清理临时目录"))
+    }
+
+    /** 项目已经定了：写着它的名字和位置，没有可选的项目和「更多」。 */
+    private fun assertPinned(
+        name: String,
+        where: String,
+    ) {
+        compose.onNodeWithTag("new-task-pinned").assertTextEquals(name)
+        compose.onNodeWithTag("new-task-where").assertTextEquals(where)
+        compose.onNodeWithTag("new-task-project:first/p1").assertDoesNotExist()
+        compose.onNodeWithTag("new-task-project:first/p2").assertDoesNotExist()
+        compose.onNodeWithTag("new-task-more").assertDoesNotExist()
     }
 
     /** 收起的新任务输入框里的文字。它被合并进了整条输入框的按钮语义，要在未合并的树里找。 */
