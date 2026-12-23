@@ -44,11 +44,13 @@ data class DesignColors(
     val fill: Color,
     /** 代码块、改动对比、命令输出的底。 */
     val codeBackground: Color,
-    /** 细线：同一段里的行之间。 */
+    /** 细线：同一段里的行之间（直接铺在纸上的列表）。 */
     val divider: Color,
+    /** 白卡里行与行之间的细线，比 [divider] 浅一档（白底上不用那么深就看得见）。 */
+    val cardDivider: Color,
     /** 墨：正文、标题、主按钮的底色、尾巴里改文件的那几根。 */
     val text: Color,
-    /** 墨二：说明、时间、图标。在纸上对比度约 6.4:1，新加的灰色文字不要比它浅。 */
+    /** 墨二：说明、时间、图标。在纸上对比度约 5.6:1，新加的灰色文字不要比它浅。 */
     val textSecondary: Color,
     /** 鸢黄：只用于轮到你（票据底色、风筝记号）。上面的字一律用 [onKite]、[onKiteSecondary]，不放白字。 */
     val kite: Color,
@@ -66,7 +68,7 @@ data class DesignColors(
     val link: Color,
     /** 色带：一页里换一段时的 8dp 通栏。 */
     val band: Color,
-    /** 换底色：一块里的一部分（新任务卡片里「放进项目」那部分）。 */
+    /** 换底色：一块里的一部分（新任务卡片里「放进项目」那部分、首页白卡里的项目组标题、输入框顶部正在跑的那一步）。 */
     val tint: Color,
     /** 浅蓝灰：你发的消息、引用。 */
     val userBubble: Color,
@@ -115,67 +117,69 @@ private val KiteAdded = Color(0xFF1F6B3B)
 
 internal val LightDesignColors =
     DesignColors(
-        page = Color(0xFFF2F4F7),
+        page = Color(0xFFEAEDF2),
         panel = Color(0xFFFFFFFF),
-        panelBorder = Color(0xFFDDE1E8),
+        panelBorder = Color(0xFFD3D8E0),
         focusBorder = Color(0xFF2448D8),
-        fill = Color(0xFFE3E6EC),
-        codeBackground = Color(0xFFE9ECF1),
-        divider = Color(0xFFDDE1E8),
+        fill = Color(0xFFDFE4EB),
+        codeBackground = Color(0xFFE4E8EE),
+        divider = Color(0xFFD3D8E0),
+        cardDivider = Color(0xFFE7EAEF),
         text = Color(0xFF161B2E),
         textSecondary = Color(0xFF565D72),
         kite = Color(0xFFFFC83D),
         waitingText = Color(0xFF8C5B00),
-        kiteStack = Color(0xFFFFE9AE),
+        kiteStack = Color(0xFFFFD866),
         danger = Color(0xFFB42A12),
         dangerMark = Color(0xFFC8371D),
         run = Color(0xFF2E5BFF),
         link = Color(0xFF2448D8),
-        band = Color(0xFFE6E9EF),
-        tint = Color(0xFFF4F5F8),
-        userBubble = Color(0xFFE1E6F3),
-        stepMuted = Color(0xFF8B93A6),
-        spinnerTrack = Color(0xFFCDD2DC),
-        ringTrack = Color(0xFFDDE1E8),
+        band = Color(0xFFDFE3EA),
+        tint = Color(0xFFF4F6F9),
+        userBubble = Color(0xFFDCE4F8),
+        stepMuted = Color(0xFF767E92),
+        spinnerTrack = Color(0xFFC5CCD7),
+        ringTrack = Color(0xFFDFE4EB),
         ringProgress = Color(0xFF565D72),
         addedText = Color(0xFF1F6B3B),
         diffAdded = Color(0xFFE3F3E7),
         diffRemoved = Color(0xFFFCE8E3),
         codeString = Color(0xFF46607A),
-        imagePlaceholder = Color(0xFFE3E6EC),
+        imagePlaceholder = Color(0xFFDFE4EB),
     )
 
 /** 深色按设计规格第 4 节；表里没有的几项（胶囊、色带、改动对比等）按同样的关系补，真机看过后再调。 */
 internal val DarkDesignColors =
     DesignColors(
-        page = Color(0xFF10131C),
-        panel = Color(0xFF191D29),
-        panelBorder = Color(0xFF262C3B),
+        page = Color(0xFF0E1119),
+        panel = Color(0xFF1B2030),
+        panelBorder = Color(0xFF2A3143),
         focusBorder = Color(0xFF8FA8FF),
-        fill = Color(0xFF232838),
-        codeBackground = Color(0xFF1E2230),
-        divider = Color(0xFF262C3B),
+        fill = Color(0xFF2A3145),
+        codeBackground = Color(0xFF141823),
+        divider = Color(0xFF2A3143),
+        cardDivider = Color(0xFF262C3D),
         text = Color(0xFFE9ECF3),
         textSecondary = Color(0xFFA3AABB),
         kite = Color(0xFFFFC83D),
         waitingText = Color(0xFFFFD873),
-        kiteStack = Color(0xFF6E5A27),
+        kiteStack = Color(0xFF8A6E2A),
         danger = Color(0xFFFF876B),
         dangerMark = Color(0xFFFF876B),
         run = Color(0xFF7D9BFF),
         link = Color(0xFF8FA8FF),
-        band = Color(0xFF191D29),
-        tint = Color(0xFF1E2230),
-        userBubble = Color(0xFF232A40),
-        stepMuted = Color(0xFF5D6579),
-        spinnerTrack = Color(0xFF343B4F),
-        ringTrack = Color(0xFF262C3B),
+        band = Color(0xFF1B2030),
+        tint = Color(0xFF161A27),
+        userBubble = Color(0xFF24305A),
+        stepMuted = Color(0xFF6E768C),
+        spinnerTrack = Color(0xFF343C52),
+        ringTrack = Color(0xFF2A3143),
         ringProgress = Color(0xFFA3AABB),
         addedText = Color(0xFF7FD49A),
         diffAdded = Color(0xFF1B3224),
         diffRemoved = Color(0xFF3A2320),
         codeString = Color(0xFF9DB4CC),
-        imagePlaceholder = Color(0xFF232838),
+        imagePlaceholder = Color(0xFF2A3145),
     )
 
 val LocalDesignColors = staticCompositionLocalOf { LightDesignColors }

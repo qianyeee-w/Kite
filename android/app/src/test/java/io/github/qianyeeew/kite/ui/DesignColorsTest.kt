@@ -129,6 +129,21 @@ class DesignColorsTest {
         }
     }
 
+    /**
+     * 功能区靠明暗台阶分开（不加新的彩色）：白卡要从纸上浮起来，描边比纸深一档，
+     * 卡里的细线比描边浅、但和白卡分得开。这些台阶太小，首页各段又会糊成一片。
+     */
+    @Test
+    fun cardsStandOutFromThePage() {
+        for ((theme, c) in listOf("light" to LightDesignColors, "dark" to DarkDesignColors)) {
+            assertTrue("$theme: panel on page", contrast(c.panel, c.page) >= 1.12)
+            assertTrue("$theme: card border on page", contrast(c.panelBorder, c.page) >= 1.2)
+            assertTrue("$theme: card divider on panel", contrast(c.cardDivider, c.panel) >= 1.05)
+            val divider = contrast(c.cardDivider, c.panel)
+            assertTrue("$theme: card divider is quieter than the border", divider < contrast(c.panelBorder, c.panel))
+        }
+    }
+
     /** Material 组件也只用设计里的颜色：主按钮是主文字色，待处理不用错误色。 */
     @Test
     fun materialSchemeIsDerivedFromDesignColors() {
