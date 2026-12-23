@@ -116,6 +116,7 @@ fun HomeScreen(
     val defaultProject by viewModel.defaultProject.collectAsStateWithLifecycle()
     val project by viewModel.projects.collectAsStateWithLifecycle()
     val attentionNotice by viewModel.notice.collectAsStateWithLifecycle()
+    val openNewTask by viewModel.openNewTask.collectAsStateWithLifecycle()
     val preparer = LocalImagePreparer.current
     // 项目名来自电脑上登记的项目；输入框下面常驻模型和审批方式。页面可见时、有电脑连上时刷新
     val online =
@@ -169,6 +170,8 @@ fun HomeScreen(
             onGrouping = viewModel::chooseGrouping,
             onFilter = viewModel::chooseFilter,
             onTargetProject = viewModel::targetProject,
+            openNewTask = openNewTask,
+            onNewTaskOpened = viewModel::newTaskOpened,
             onDismissReconnect = viewModel::dismissReconnect,
             attentionNotice = attentionNotice,
             onDismissAttentionNotice = viewModel::dismissNotice,
@@ -217,8 +220,11 @@ fun HomeContent(
     onGrouping: (HomeGrouping) -> Unit = {},
     /** 顶栏选了只看一台电脑（null 是全部电脑）。 */
     onFilter: (hostId: String?) -> Unit = {},
-    /** 项目组的「＋」：新任务开在这个项目所在的电脑上。 */
+    /** 项目组的「＋」：新任务开在这个项目所在的电脑上，输入框随即展开。 */
     onTargetProject: (hostId: String, Workspace) -> Unit = { _, _ -> },
+    /** 从「所有会话」点「＋」回来：展开输入框，展开后用 [onNewTaskOpened] 清掉，只生效一次。 */
+    openNewTask: Boolean = false,
+    onNewTaskOpened: () -> Unit = {},
     onDismissReconnect: () -> Unit = {},
     attentionNotice: Resolution? = null,
     onDismissAttentionNotice: () -> Unit = {},
@@ -239,8 +245,18 @@ fun HomeContent(
             newTaskActions.onStarted(it)
         }
     }
+    val expand = {
+        expanded = true
+        newTaskActions.onExpand()
+    }
+    LaunchedEffect(openNewTask) {
+        if (openNewTask) {
+            expand()
+            onNewTaskOpened()
+        }
+    }
     BackHandler(enabled = expanded && !moreOpen) { expanded = false }
-    // 点过某个项目的加号、还没开始写：返回键先取消这次的项目
+    // 选过项目、又收起了：返回键先取消这次的项目
     val target = newTask.project
     BackHandler(enabled = !expanded && target != null) { newTaskActions.onClearProject() }
     val hint = newTaskHint(target)
@@ -282,10 +298,7 @@ fun HomeContent(
             if (!expanded) {
                 Covered(panel != null, uncover) {
                     Column(Modifier.fillMaxWidth().background(colors.page).navigationBarsPadding()) {
-                        NewTaskBar(taskText, hint, targeted = target is ProjectPick.Existing, enabled = online) {
-                            expanded = true
-                            newTaskActions.onExpand()
-                        }
+                        NewTaskBar(taskText, hint, targeted = target is ProjectPick.Existing, enabled = online, onClick = expand)
                     }
                 }
             }
@@ -382,7 +395,9 @@ fun HomeContent(
                 }
                 val byTime = state.grouping == HomeGrouping.TIME
                 val limit = homeRowLimit(state.grouping)
-                recentGroups(sections.recent, state.grouping, state.workspaces, now).forEachIndexed { groupIndex, group ->
+                val groups = recentGroups(sections.recent, state.grouping, state.workspaces, now)
+                val sharedNames = sharedProjectNames(groups) { state.host(it)?.machine ?: it }
+                groups.forEachIndexed { groupIndex, group ->
                     // 一组一张白卡：按项目时组标题是卡的顶上一条，下面是几行和「还有 N 个结果」；按时间时只有一组，没有组标题
                     val shown = group.sessions.take(limit)
                     val more = group.sessions.size - limit
@@ -398,15 +413,18 @@ fun HomeContent(
                                 val hostId = group.hostId
                                 RecentGroupHeader(
                                     group,
-                                    // 项目名后面写电脑名：两台电脑上可能有同名的项目
-                                    hostName = hostId?.takeIf { many && state.activeFilter == null }?.let { state.host(it)?.name },
+                                    // 几台电脑上有同名的项目时才写电脑名
+                                    hostName = hostId?.takeIf { group.name in sharedNames }?.let { state.host(it)?.name },
                                     targeted =
                                         hostId == state.taskHost &&
                                             (target as? ProjectPick.Existing)?.workspace?.workspaceId == group.workspace?.workspaceId,
                                     onNewTask =
                                         group.workspace?.takeIf { hostId != null && state.host(hostId)?.online == true }?.let { workspace ->
-                                            // 点「＋」：输入框提示「在 <项目> 工作区新建任务」，不弹键盘；点输入框再开始写
-                                            { onTargetProject(checkNotNull(hostId), workspace) }
+                                            // 点「＋」：选中这个项目，输入框直接展开、弹出键盘
+                                            {
+                                                onTargetProject(checkNotNull(hostId), workspace)
+                                                expand()
+                                            }
                                         },
                                 )
                             }

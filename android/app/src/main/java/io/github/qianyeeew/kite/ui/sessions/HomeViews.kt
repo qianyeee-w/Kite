@@ -3,6 +3,7 @@ package io.github.qianyeeew.kite.ui.sessions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +53,7 @@ import io.github.qianyeeew.kite.ui.common.ProjectChip
 import io.github.qianyeeew.kite.ui.common.SectionHeader
 import io.github.qianyeeew.kite.ui.common.cardRowDivider
 import io.github.qianyeeew.kite.ui.common.cardSegment
+import io.github.qianyeeew.kite.ui.common.pressScale
 import io.github.qianyeeew.kite.ui.common.sessionTitleText
 
 /*
@@ -284,8 +287,9 @@ internal fun RecentHeader(
 }
 
 /**
- * 最近结果里一个项目组的标题，也是这一组白卡的顶上一条（换底色）：项目名（15 号 700）、电脑名（[hostName]，几台电脑合在一起看时才写）和「今天 N 个结果」，
- * 右边「＋」（[onNewTask] 为 null 时没有）。
+ * 最近结果里一个项目组的标题，也是这一组白卡的顶上一条（换底色）：项目名（15 号 700），后面「今天 N 个结果」，
+ * 最右边「＋」（[onNewTask] 为 null 时没有）。项目名放得下就写全；「＋」贴着右边，各组在同一条竖线上。
+ * [hostName] 只在几台电脑上有同名的项目时才有（[sharedProjectNames]）：代替「今天 N 个结果」，太长时截断它，不挤项目名。
  */
 @Composable
 internal fun RecentGroupHeader(
@@ -304,27 +308,33 @@ internal fun RecentGroupHeader(
             .padding(start = 16.dp, end = 12.dp)
             .testTag("group:${group.key}"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            name,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = colors.text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        val today = group.today.takeIf { it > 0 }?.let { stringResource(R.string.home_group_today_count, it) }
-        listOfNotNull(hostName, today).takeIf { it.isNotEmpty() }?.let { parts ->
+        Row(
+            Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(
-                parts.joinToString("，"),
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.textSecondary,
+                name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = colors.text,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false).testTag("group-name:${group.key}"),
             )
+            val note = hostName ?: group.today.takeIf { it > 0 }?.let { stringResource(R.string.home_group_today_count, it) }
+            note?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = GROUP_NOTE_MAX).testTag("group-note:${group.key}"),
+                )
+            }
         }
-        Box(Modifier.weight(1f))
         if (onNewTask != null) {
             PlusRing(
                 stringResource(R.string.new_task_in_project_action, name),
@@ -336,7 +346,10 @@ internal fun RecentGroupHeader(
     }
 }
 
-/** 项目组标题右边的「＋」：44 的点击区，里面一个 30 的细圈。[targeted]：刚点过它，圈里垫一层浅填充。 */
+/** 项目组标题里项目名后面那句最宽多少：电脑名再长也不挤项目名。 */
+private val GROUP_NOTE_MAX = 120.dp
+
+/** 项目组标题右边的「＋」：44 的点击区，里面一个 30 的细圈，按下时圈缩小。[targeted]：新任务要放进这个项目，圈里垫一层浅填充。 */
 @Composable
 internal fun PlusRing(
     label: String,
@@ -345,16 +358,18 @@ internal fun PlusRing(
     onClick: () -> Unit,
 ) {
     val colors = DesignTheme.colors
+    val source = remember { MutableInteractionSource() }
     Box(
         modifier
             .size(44.dp)
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
+                .pressScale(source)
                 .size(30.dp)
                 .background(if (targeted) colors.fill else Color.Transparent, CircleShape)
                 .border(1.5.dp, colors.spinnerTrack, CircleShape),

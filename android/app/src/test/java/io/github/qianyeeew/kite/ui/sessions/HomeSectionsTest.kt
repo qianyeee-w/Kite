@@ -178,6 +178,22 @@ class HomeSectionsTest {
         assertEquals(listOf("w2", "w1", null, null), groups.map { it.workspace?.workspaceId })
     }
 
+    /** 组标题只在两台以上电脑有同名的项目时写电脑名；同一台电脑上的 DSH 插件和 host 算一台。 */
+    @Test
+    fun onlyProjectNamesOnSeveralComputersNeedTheComputerName() {
+        val all = mapOf("plugin" to workspaces, "host" to workspaces, "laptop" to workspaces.take(1))
+        val recent =
+            on(ended("a", endedAt = 5, workspaceId = "w1"), ended("b", endedAt = 4, workspaceId = "w2"), host = "plugin") +
+                on(ended("c", endedAt = 3, workspaceId = "w1"), ended("d", endedAt = 2, workspaceId = "w2"), host = "host") +
+                on(ended("e", endedAt = 1), host = "laptop")
+        val machineOf = { id: String -> if (id == "laptop") "laptop" else "desktop" }
+        val sameComputer = recentGroups(recent, HomeGrouping.PROJECT, all, now = 0)
+        assertEquals(emptySet<String>(), sharedProjectNames(sameComputer, machineOf))
+        val laptop = on(ended("f", endedAt = 0, workspaceId = "w1"), host = "laptop")
+        val twoComputers = recentGroups(recent + laptop, HomeGrouping.PROJECT, all, now = 0)
+        assertEquals(setOf("Kite"), sharedProjectNames(twoComputers, machineOf))
+    }
+
     /** 新结果出来时，只有它所在的组挪到最上面，其他组的顺序不变。 */
     @Test
     fun aNewResultMovesOnlyItsOwnGroup() {

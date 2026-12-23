@@ -9,11 +9,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -33,6 +35,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.qianyeeew.kite.R
 import io.github.qianyeeew.kite.data.api.Activity
@@ -594,17 +597,19 @@ class HomeLayoutUiTest {
     }
 
     /**
-     * 点项目组名右边的加号：输入框提示「在 <项目> 工作区新建任务」；点输入框提示消失，写好后建在这个项目里。
-     * 没点加号时用上一次的项目；返回键取消这次的项目。
+     * 点项目组名右边的加号：输入框直接展开、选中这个项目，写好后建在这个项目里。
+     * 返回键先收起，底部提示「在 <项目> 工作区新建任务」；再按一次取消这次的项目。
      */
     @Test fun plusOnAProjectGroupTargetsThatProject() {
         val started = mutableListOf<Pair<String, ProjectPick>>()
+        var expanded = 0
         var task by mutableStateOf(NewTaskState())
         render(
             newTask = { task },
             onTargetProject = { _, workspace -> task = task.copy(project = ProjectPick.Existing(workspace)) },
             newTaskActions =
                 NewTaskActions(
+                    onExpand = { expanded++ },
                     onChooseProject = { _, pick -> task = task.copy(project = pick) },
                     onClearProject = { task = task.copy(project = null) },
                     onStart = { text, pick ->
@@ -616,19 +621,78 @@ class HomeLayoutUiTest {
         barText().assertTextEquals(text(R.string.home_new_task))
         compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("group:project:first/p2"))
         compose.onNodeWithTag("group-new-task:project:first/p2").performClick()
+        compose.onNodeWithTag("new-task").assertIsDisplayed()
+        compose.onNodeWithTag("new-task-where", useUnmergedTree = true).assertTextEquals("开发电脑 E:/tools")
+        compose.onNodeWithTag("new-task-input").assertIsFocused()
+        save("new-task-target")
+        // 返回键先收起，项目还留着；再按一次取消
+        compose.runOnIdle { back!!.onBackPressed() }
+        compose.onNodeWithTag("new-task").assertDoesNotExist()
         barText().assertTextEquals(context.getString(R.string.new_task_in_project, "工具脚本"))
-        // 返回键取消，再点一次加号
         compose.runOnIdle { back!!.onBackPressed() }
         barText().assertTextEquals(text(R.string.home_new_task))
         compose.onNodeWithTag("group-new-task:project:first/p2").performClick()
-        save("new-task-target")
-        compose.onNodeWithTag("home-new-session").performClick()
-        compose.onNodeWithTag("new-task-input").performClick()
+        compose.runOnIdle { assertEquals(2, expanded) }
         compose.onNodeWithTag("new-task-hint").assertDoesNotExist()
         compose.onNodeWithTag("new-task-start").assertIsNotEnabled()
         compose.onNodeWithTag("new-task-input").performTextInput("清理脚本")
         compose.onNodeWithTag("new-task-start").performClick()
         compose.runOnIdle { assertEquals(listOf("清理脚本" to ProjectPick.Existing(workspaces[1])), started) }
+    }
+
+    /** 从「所有会话」点加号回来：输入框展开一次，收起后不会自己再展开。 */
+    @Test fun aRequestFromAllSessionsOpensTheNewTaskOnce() {
+        var request by mutableStateOf(true)
+        render(openNewTask = { request }, onNewTaskOpened = { request = false })
+        compose.onNodeWithTag("new-task").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(false, request) }
+        compose.onNodeWithTag("new-task-scrim").performClick()
+        compose.onNodeWithTag("new-task").assertDoesNotExist()
+    }
+
+    /** 各组的「＋」在同一条竖线上，和项目名长短、有没有「今天 N 个结果」无关；电脑名再长，不同名的项目也不写它。 */
+    @Test fun plusButtonsLineUpAndComputerNamesOnlyMarkSharedProjects() {
+        val long = "DESKTOP-6P76P1G-WITH-A-VERY-LONG-NAME"
+        val now = System.currentTimeMillis()
+
+        fun ended(
+            id: String,
+            workspace: String,
+            at: Long,
+        ) = SessionSummary(id, workspaceId = workspace, title = id, updatedAt = at, lastTurn = LastTurn(TurnResult.COMPLETED, at))
+        val other =
+            HostSlice(
+                "second",
+                long,
+                online,
+                sessions = listOf(ended("same", "q1", now), ended("only", "q2", 1)),
+                workspaces = listOf(Workspace("q1", "工具脚本", "D:/tools"), Workspace("q2", "club_manage", "D:/club")),
+            )
+        render(list = listOf(ended("tools", "p2", 3), ended("kite", "p1", 2)), attention = emptyMap(), others = listOf(other))
+        val keys = listOf("second/q1", "first/p2", "first/p1", "second/q2").map { "project:$it" }
+        val lefts =
+            keys.map { key ->
+                compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("group:$key"))
+                compose
+                    .onNodeWithTag("group-new-task:$key")
+                    .fetchSemanticsNode()
+                    .boundsInRoot.left
+            }
+        assertEquals(lefts.toString(), 1, lefts.distinct().size)
+        // 两台电脑上都有「工具脚本」：写电脑名，太长时截断它，项目名写全
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("group:${keys[0]}"))
+        compose.onNodeWithTag("group-note:${keys[0]}").assertTextEquals(long)
+        val layout = mutableListOf<TextLayoutResult>()
+        compose
+            .onNodeWithTag("group-name:${keys[0]}")
+            .fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult]
+            .action!!(layout)
+        assertEquals(false, layout.single().isLineEllipsized(0))
+        // 只有一台电脑上有的项目不写电脑名
+        compose.onNodeWithTag("home-list").performScrollToNode(hasTestTag("group:${keys[3]}"))
+        compose.onNodeWithTag("group-note:${keys[3]}").assertDoesNotExist()
+        save("home-shared-projects")
     }
 
     /** 没点加号：用上一次的项目。 */
@@ -819,6 +883,8 @@ class HomeLayoutUiTest {
         newTaskProject: () -> ProjectPick = { ProjectPick.Existing(workspaces[0]) },
         newTaskActions: NewTaskActions = NewTaskActions(),
         onTargetProject: (String, Workspace) -> Unit = { _, _ -> },
+        openNewTask: () -> Boolean = { false },
+        onNewTaskOpened: () -> Unit = {},
         onProject: (ProjectMode) -> Unit = {},
         onSettings: () -> Unit = {},
         agents: List<AgentInfo> = emptyList(),
@@ -866,6 +932,8 @@ class HomeLayoutUiTest {
                     onGrouping = onGrouping,
                     onFilter = onFilter,
                     onTargetProject = onTargetProject,
+                    openNewTask = openNewTask(),
+                    onNewTaskOpened = onNewTaskOpened,
                     onDismissReconnect = onDismissReconnect,
                 )
             }

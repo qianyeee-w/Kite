@@ -239,6 +239,22 @@ fun recentGroups(
         } + none.map { (_, list) -> RecentGroup(NO_PROJECT_GROUP, null, null, null, list, countToday(list)) }
 }
 
+/**
+ * 在两台以上电脑上都有的项目名：只有这些组的标题要写电脑名，其他的项目名自己就分得清。
+ * [machineOf] 把一次配对换成它所在的电脑：同一台电脑上的 DSH 插件和 host 算一台。
+ */
+fun sharedProjectNames(
+    groups: List<RecentGroup>,
+    machineOf: (hostId: String) -> String,
+): Set<String> =
+    groups
+        .mapNotNull { group -> group.name?.let { name -> group.hostId?.let { name to machineOf(it) } } }
+        .distinct()
+        .groupingBy { (name, _) -> name }
+        .eachCount()
+        .filterValues { it > 1 }
+        .keys
+
 /** 项目组的标识：电脑加项目；不在项目里时为 null。 */
 private fun groupKey(entry: HostSession): String? = projectKey(entry.session)?.let { "${entry.hostId}/$it" }
 

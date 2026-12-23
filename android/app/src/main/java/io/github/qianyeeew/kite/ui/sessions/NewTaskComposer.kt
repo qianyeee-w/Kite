@@ -136,7 +136,7 @@ internal fun newTaskHint(target: ProjectPick?): String =
 
 /**
  * 收起时（画板 `Main` 底部）：一条白色的长条，写着占位文字（写过的字留着），右边是墨色的圆和加号。点了原地展开。
- * [targeted]：点过某个项目的「＋」，描边变成墨色，提示这次要放进那个项目。
+ * [targeted]：选过项目又收起了，描边变成墨色，提示这次要放进那个项目。
  */
 @Composable
 internal fun NewTaskBar(
